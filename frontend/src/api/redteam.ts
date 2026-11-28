@@ -71,3 +71,14 @@ export function useRunResults() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["results"] }),
   });
 }
+
+export type Engines = Schemas["EnginesOut"];
+
+/** Which matching and OCR engines this build uses, in plain words. */
+export function useEngines() {
+  return useQuery({
+    queryKey: ["engines"],
+    queryFn: () => apiFetch<Engines>("/engines"),
+    staleTime: 60_000,
+  });
+}

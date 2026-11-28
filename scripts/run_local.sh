@@ -19,7 +19,10 @@ fi
 cd "$ROOT/backend" && python -m app.cli keys --write
 if [ "${1:-}" = "--reset" ] || [ ! -f "$ROOT/backend/dev.db" ]; then
   rm -f "$ROOT/backend/dev.db" "$WITNESS_DB"; alembic upgrade head; python -m app.cli seed
+else
+  alembic upgrade head  # keep an existing database up to date after a pull
 fi
+python -m app.cli models --check  # which matching and OCR engines are in use
 (cd "$ROOT/frontend" && npm install --no-audit --no-fund)  # picks up new packages after a pull
 (cd "$ROOT/witness" && uvicorn app:app --port 8100 >/tmp/pt-witness.log 2>&1 &)
 (cd "$ROOT/backend" && uvicorn app.main:app --port 8000 >/tmp/pt-api.log 2>&1 &)

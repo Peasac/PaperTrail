@@ -131,6 +131,23 @@ def cmd_pubkey() -> None:
     print(public_key_b64())
 
 
+def cmd_models(download: bool, check: bool) -> int:
+    from app.radar import engines
+
+    if download:
+        print(f"Downloading {engines.MODEL_REPO} into {engines.model_dir()} (once, needs internet)")
+        try:
+            print(f"Saved: {engines.download()}")
+        except Exception as exc:  # noqa: BLE001 - report and fail cleanly
+            print(f"Could not download the model: {exc}")
+            return 1
+    if check or not download:
+        st = engines.status()
+        for part in ("matching", "ocr"):
+            print(f"{st[part]['label']}  ({st[part]['detail']})")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="python -m app.cli")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -143,6 +160,9 @@ def main(argv: list[str] | None = None) -> int:
     c = sub.add_parser("calibrate", help="calibrate the attribution threshold (Red Team)")
     c.add_argument("--n", type=int, default=1000)
     c.add_argument("--write", action="store_true", help="also write ATTRIBUTION_TAU_LOG10 to .env")
+    m = sub.add_parser("models", help="matching / OCR engines: check, or download the model")
+    m.add_argument("--download", action="store_true", help="fetch the embedding model once")
+    m.add_argument("--check", action="store_true", help="print which engines are active")
     args = p.parse_args(argv)
     if args.cmd == "keys":
         cmd_keys(args.write)
@@ -156,6 +176,8 @@ def main(argv: list[str] | None = None) -> int:
         cmd_calibrate(args.n, args.write)
     elif args.cmd == "pubkey":
         cmd_pubkey()
+    elif args.cmd == "models":
+        return cmd_models(args.download, args.check)
     return 0
 
 

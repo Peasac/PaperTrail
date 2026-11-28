@@ -22,6 +22,7 @@ import { useResults, useRunResults, type Rate } from "@/api/redteam";
 import { BentoGrid, Tile, TileLabel, WorkArea } from "@/components/Bento";
 import { Button } from "@/components/Button";
 import { DataTable } from "@/components/DataTable";
+import { EngineLine } from "@/components/EngineLine";
 import { EmptyState, LoadingTile } from "@/components/States";
 import { StatTile } from "@/components/StatTile";
 import { StatusChip, StatusMark } from "@/components/StatusChip";
@@ -78,6 +79,16 @@ export default function ResultsPage() {
             Every number here comes from our own Red Team runs against this system, failures
             included. Run them again at any time.
           </p>
+          <div className="mt-2">
+            {r?.engines ? (
+              <>
+                <EngineLine engines={r.engines} />
+                <p className="text-[11px] text-umber">engines used for the last run</p>
+              </>
+            ) : (
+              <EngineLine />
+            )}
+          </div>
           {r ? (
             <div className="mt-5 grid grid-cols-2 gap-4">
               <StatTile

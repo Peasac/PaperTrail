@@ -1171,6 +1171,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/engines": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Engines
+     * @description Which matching and OCR engines this build uses, in plain words.
+     */
+    get: operations["get_engines_api_engines_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/evidence/{leak_id}.pdf": {
     parameters: {
       query?: never;
@@ -1989,6 +2009,20 @@ export interface components {
       /** Others */
       others: number[];
     };
+    /** EngineInfo */
+    EngineInfo: {
+      /** Engine */
+      engine: string;
+      /** Label */
+      label: string;
+      /** Detail */
+      detail: string;
+    };
+    /** EnginesOut */
+    EnginesOut: {
+      matching: components["schemas"]["EngineInfo"];
+      ocr: components["schemas"]["EngineInfo"];
+    };
     /** ExposureResult */
     ExposureResult: {
       /** Paper Version */
@@ -2771,6 +2805,7 @@ export interface components {
       leakwatch: components["schemas"]["LeakWatchResult"];
       false_leads: components["schemas"]["FalseLeadResult"];
       leak_clock: components["schemas"]["LeakClockResult"];
+      engines?: components["schemas"]["EnginesOut"] | null;
       /** Seconds */
       seconds: number;
     };
@@ -5460,6 +5495,26 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ResultsRunOut"];
+        };
+      };
+    };
+  };
+  get_engines_api_engines_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EnginesOut"];
         };
       };
     };

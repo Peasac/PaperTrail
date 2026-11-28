@@ -16,7 +16,7 @@ from typing import Any
 
 import numpy as np
 
-from app.core.config import REPO_ROOT, settings
+from app.core.config import REPO_ROOT
 from app.dna.schemas import MatchTarget
 from app.radar.split import LeakQuestion
 from app.radar.text import close, normalise, numbers
@@ -194,9 +194,11 @@ def _perm(leak_opts: list[str], opts: list[str]) -> list[int] | None:
 
 def _embedding_model() -> Any:
     """The guide's multilingual model, only if installed and present locally (no downloads)."""
-    path = settings.MODELS_DIR / "paraphrase-multilingual-MiniLM-L12-v2"
-    if not path.exists():
+    from app.radar import engines
+
+    if engines.matching()["engine"] != "embedding":
         return None
+    path = engines.model_dir()
     try:
         from sentence_transformers import SentenceTransformer
     except ImportError:

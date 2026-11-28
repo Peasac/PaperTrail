@@ -46,7 +46,12 @@ if ($Reset -or -not (Test-Path $db)) {
   if (Test-Path $env:WITNESS_DB) { Remove-Item $env:WITNESS_DB }
   & (Join-Path $venv "Scripts\alembic.exe") upgrade head
   & $py -m app.cli seed
+} else {
+  & (Join-Path $venv "Scripts\alembic.exe") upgrade head  # keep an existing database up to date after a pull
 }
+Write-Host ""
+& $py -m app.cli models --check   # which matching and OCR engines are in use
+Write-Host "(Better matching: pip install -e `"backend[forensics]`" then python -m app.cli models --download)"
 Pop-Location
 
 Push-Location "$root\frontend"

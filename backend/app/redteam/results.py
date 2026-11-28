@@ -377,6 +377,9 @@ def run_all(db: Session, actor_id: uuid.UUID | None, seed: int = 7) -> dict[str,
     result["leak_clock"] = {
         k: (clock.iso(v) if hasattr(v, "isoformat") else v) for k, v in lc.items()
     }
+    from app.radar import engines
+
+    result["engines"] = engines.status()  # which engines produced these numbers
     result["seconds"] = round(time.perf_counter() - t0, 1)
     db.add(
         models.RedTeamRun(

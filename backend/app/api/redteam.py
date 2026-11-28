@@ -262,6 +262,17 @@ class LeakClockResult(BaseModel):
     rebuilt_at: str | None = None
 
 
+class EngineInfo(BaseModel):
+    engine: str
+    label: str
+    detail: str
+
+
+class EnginesOut(BaseModel):
+    matching: EngineInfo
+    ocr: EngineInfo
+
+
 class ResultsBody(BaseModel):
     exposure: ExposureResult
     attribution: list[ChannelResult]
@@ -273,6 +284,7 @@ class ResultsBody(BaseModel):
     leakwatch: LeakWatchResult
     false_leads: FalseLeadResult
     leak_clock: LeakClockResult
+    engines: EnginesOut | None = None  # older runs did not record it
     seconds: float
 
 
@@ -331,3 +343,13 @@ def run_results(
     db.commit()  # the worker reads the flag from its own session
     background.add_task(_run_results, user.id)
     return ResultsRunOut(running=True)
+
+
+@router.get("/engines", response_model=EnginesOut)
+def get_engines(
+    _: models.User = require_role("investigator", "admin", "official"),
+) -> EnginesOut:
+    """Which matching and OCR engines this build uses, in plain words."""
+    from app.radar import engines
+
+    return EnginesOut.model_validate(engines.status())

@@ -14,6 +14,7 @@ import { useQuarantineItems } from "@/api/compiler";
 import { useRequestReveal } from "@/api/privacy";
 import { RevealList } from "@/components/Reveals";
 import { useBlobUrl, openPdf } from "@/api/files";
+import { EngineLine } from "@/components/EngineLine";
 import { evidenceUrl, useAttribution, useLeak, useLeaks, useUploadLeak } from "@/api/radar";
 import { BentoGrid, Tile, TileLabel, WorkArea } from "@/components/Bento";
 import { Button } from "@/components/Button";
@@ -223,6 +224,9 @@ export default function ForensicLabPage() {
           <h1 className="display text-[1.5rem] md:text-display-md">
             What leaked, and from which copy
           </h1>
+          <div className="mt-1">
+            <EngineLine />
+          </div>
           <div className="mt-4">
             {!selected ? (
               <EmptyState title="No leak yet">Upload a photo, PDF or text to start.</EmptyState>
@@ -546,7 +550,9 @@ export default function ForensicLabPage() {
         actions={
           L?.engine ? (
             <span className="text-xs text-umber">
-              matcher: {L.engine === "tfidf" ? "local n-gram model" : "multilingual embeddings"}
+              {L.engine === "tfidf"
+                ? "Matching: local text model"
+                : "Matching: multilingual embeddings"}
             </span>
           ) : undefined
         }

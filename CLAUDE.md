@@ -180,6 +180,7 @@ cd backend && pip install -e ".[dev]"     # add ,forensics,watch for LeakRadar /
 python -m app.cli keys --write            # fills the blank keys in .env
 alembic upgrade head
 python -m app.cli seed                    # cast, physical chain, question bank, papers, booklets...
+python -m app.cli models --check          # which matching / OCR engines are active (--download fetches the embedding model)
 uvicorn app.main:app --reload             # API on :8000, docs at /docs
 cd ../witness && uvicorn app:app --port 8100
 cd ../frontend && npm install && npm run dev   # UI on :5173

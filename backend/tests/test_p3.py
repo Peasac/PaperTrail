@@ -293,3 +293,29 @@ def models_user(db: Session, code: str) -> models.User:
     u = db.scalar(select(models.User).where(models.User.code == code))
     assert u is not None
     return u
+
+
+def test_engines_are_reported_in_plain_words(
+    api: TestClient,
+    tmp_path: object,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    from app.cli import main as cli
+    from app.core.config import settings
+    from app.radar import engines
+
+    monkeypatch.setattr(settings, "MODELS_DIR", tmp_path)  # no weights there
+    r = api.get("/api/engines", headers=login(api, "investigator")).json()
+    assert (
+        r["matching"]["engine"] == "tfidf"
+        and r["matching"]["label"] == "Matching: local text model"
+    )
+    assert r["ocr"]["label"].startswith("OCR: ")
+    assert cli(["models", "--check"]) == 0
+    assert "Matching: local text model" in capsys.readouterr().out
+    # weights alone are not enough: the package must be installed too
+    (engines.model_dir() / "config.json").parent.mkdir(parents=True)
+    (engines.model_dir() / "config.json").write_text("{}")
+    expected = "embedding" if engines._installed("sentence_transformers") else "tfidf"
+    assert engines.matching()["engine"] == expected
