@@ -44,7 +44,7 @@ if ($Reset -or -not (Test-Path $db)) {
 Pop-Location
 
 Push-Location "$root\frontend"
-if (-not (Test-Path "node_modules")) { npm install --no-audit --no-fund }
+npm install --no-audit --no-fund  # quick when nothing changed; picks up new packages after a pull
 Pop-Location
 
 $uv = Join-Path $venv "Scripts\uvicorn.exe"
