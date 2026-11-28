@@ -310,6 +310,12 @@ export default function ForensicLabPage() {
             <ErrorState error={att.error} onRetry={() => att.refetch()} />
           ) : A ? (
             <>
+              {A.booklet_chain && A.status !== "lead" && (
+                <p className="mb-2 text-sm">
+                  This is a page of a printed booklet: no insider copy explains it. Follow the
+                  booklet chain to the envelope and who handled it.
+                </p>
+              )}
               <div className="mb-2 flex items-center gap-2">
                 <StatusChip tone={attributionTone[A.status] ?? "neutral"} label={A.status_label} />
                 <span className="text-xs text-umber">threshold log10 LR {A.tau_log10}</span>

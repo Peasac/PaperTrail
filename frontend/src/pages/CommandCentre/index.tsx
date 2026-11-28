@@ -115,7 +115,7 @@ export default function CommandCentrePage() {
                 ["Leaks today", s.counts.leaks_today],
                 [
                   "Worst insider exposure",
-                  s.worst_exposure_pct != null ? pct(s.worst_exposure_pct) : "Not compiled",
+                  s.worst_exposure_pct != null ? pct(s.worst_exposure_pct, 1) : "Not compiled",
                 ],
               ] as const
             ).map(([k, v]) => (

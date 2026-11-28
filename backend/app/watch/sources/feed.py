@@ -7,6 +7,7 @@ Attachments are rendered from our own renderers and cached in STORAGE_DIR/feed.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import random
 from datetime import timedelta
@@ -30,7 +31,12 @@ def posts() -> list[dict]:  # type: ignore[type-arg]
 def render(db: Session, att: dict) -> bytes:  # type: ignore[type-arg]
     cache = settings.STORAGE_DIR / "feed"
     cache.mkdir(parents=True, exist_ok=True)
-    key = "-".join(str(att.get(k, "")) for k in ("render", "booklet_id", "user_code", "seed"))
+    # renders depend on this database's codebook and booklets: key on them too
+    book = db.scalar(select(models.CodebookEntry.id).order_by(models.CodebookEntry.id).limit(1))
+    qr = db.scalar(select(models.Booklet.qr_payload).order_by(models.Booklet.id).limit(1))
+    ident = hashlib.sha256(f"{book}|{qr}".encode()).hexdigest()[:10]
+    parts = [str(att.get(k, "")) for k in ("render", "booklet_id", "user_code", "seed")]
+    key = "-".join([*parts, ident])
     path = cache / f"{key}.jpg"
     if path.exists():
         return path.read_bytes()
