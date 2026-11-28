@@ -2865,7 +2865,7 @@ export interface components {
        * Kind
        * @enum {string}
        */
-      kind: "next" | "other" | "again" | "forged";
+      kind: "next" | "other" | "again" | "forged" | "rest";
     };
     /** PackIn */
     PackIn: {
