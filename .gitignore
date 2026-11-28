@@ -1,0 +1,34 @@
+# secrets
+.env
+.secrets/
+*.session
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.db
+*.sqlite3
+
+# node
+node_modules/
+dist/
+.vite/
+
+# generated data and runtime files
+data/seeds/*.json
+data/seeds/*.csv
+!data/seeds/.gitkeep
+backend/storage/
+witness/data/
+
+# os / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

@@ -2,7 +2,7 @@
 
 This file splits the build between three people and fixes every **contract** between them up front: HTTP routes with inputs and outputs, the Python functions one person's module calls in another's, and the ledger event names. If everyone builds to these contracts, each person can work alone and integration is mostly wiring.
 
-Read with: [`PAPERTRAIL_PROJECT_GUIDE.md`](PAPERTRAIL_PROJECT_GUIDE.md) (full design) and [`CLAUDE.md`](CLAUDE.md) (rules). The rules in CLAUDE.md apply to every task here.
+Read with: [`docs/PAPERTRAIL_PROJECT_GUIDE.md`](docs/PAPERTRAIL_PROJECT_GUIDE.md) (full design), [`docs/DESIGN.md`](docs/DESIGN.md) (design system: bento layout, palette, 3D rules, shared components) and [`CLAUDE.md`](CLAUDE.md) (rules). The rules in CLAUDE.md apply to every task here.
 
 ---
 
@@ -19,6 +19,7 @@ Read with: [`PAPERTRAIL_PROJECT_GUIDE.md`](PAPERTRAIL_PROJECT_GUIDE.md) (full de
 9. Demo script ownership
 10. Definition of done
 11. Deployment
+12. Changes since the first draft
 
 ---
 
@@ -30,8 +31,8 @@ Each person owns a **vertical slice**: backend package, its routes, its tests **
 |---|---|---|---|
 | Modules | Witness Ledger (4), SealChain (9) | ExposureGuard (1), Risk Compiler (2), PaperDNA (3), Phoenix (7) | LeakRadar (5), Attribution (6), Red Team Lab & Evidence Desk (8), LeakWatch (10) |
 | Backend packages | `core/`, `db/`, `ledger/`, `seals/`, `main.py`, `witness/` | `exposure/`, `compiler/`, `dna/`, `phoenix/` | `radar/`, `attribution/`, `redteam/`, `evidence/`, `watch/` |
-| Also owns | Docker Compose, `.env.example`, auth, demo clock, DB models + migrations, CI checks, `scripts/` | `data/generate.py`, seeds, `python -m app.cli seed`, public corpus | `data/feed/`, our test Telegram channel, Monte Carlo + τ calibration |
-| Frontend | App shell, router, theme, `src/api/` client, Login, Command Centre (HQ), SealChain HQ map, `/scan`, Ledger Explorer | Question Workspace, Exposure Graph, Risk Compiler, Phoenix | Forensic Lab, LeakWatch feed, Red Team Lab, evidence export button |
+| Also owns | Docker Compose, `.env.example`, auth, demo clock, DB models + migrations, CI checks, `scripts/`, `data/cast.json`, `docs/DESIGN.md` and the shared frontend components | `data/generate.py`, seeds, `python -m app.cli seed`, public corpus | `data/feed/`, our test Telegram channel, Monte Carlo + τ calibration |
+| Frontend | App shell, router, theme, shared components (DESIGN.md section 7), `src/api/` client, Login, Command Centre (HQ), SealChain HQ map, `/scan`, Ledger Explorer | Question Workspace, Exposure Graph, Risk Compiler, Phoenix | Forensic Lab, LeakWatch feed, Red Team Lab, evidence export button |
 | Demo steps | 1, 7, 9 | 2, 3, 4, 6 | 5, 8, 10 |
 
 ---
@@ -43,7 +44,8 @@ Each person owns a **vertical slice**: backend package, its routes, its tests **
 3. **Types from OpenAPI.** P1 adds `npm run gen:api`, which runs `openapi-typescript http://localhost:8000/openapi.json -o src/api/schema.ts`. Rerun it after any schema change. Never hand-write response types.
 4. **Shared files have one owner.**
    - `db/models.py` and migrations: **P1**. Others ask for a column and P1 adds it (fast turnaround, same hour).
-   - `core/*`, `main.py` router registration, `frontend/src/api/client.ts`, theme, router: **P1**.
+   - `core/*`, `main.py` router registration, `frontend/src/api/client.ts`, theme, router, `frontend/src/components/` (shared components): **P1**.
+   - `docs/DESIGN.md`: **P1**. Every screen follows it; propose changes in a PR that edits it.
    - Each person adds their own hooks in `frontend/src/api/<module>.ts`.
 5. **Branches and PRs.** `p1/<topic>`, `p2/<topic>`, `p3/<topic>`. Small PRs into `main`. Each PR is reviewed by one other person (P1→P2, P2→P3, P3→P1). `pytest -q`, `ruff check .`, `npm run lint` and `npm run typecheck` pass before merge.
 6. **No cross-package imports except section 5.** If you need something from another person's module, it goes through a function listed in section 5 (or you add one there first).
@@ -59,7 +61,7 @@ Each person owns a **vertical slice**: backend package, its routes, its tests **
 - IDs: UUID strings internally. People are shown by `user_code` (`T-07`), packets by `packet_id` (`E-4471`), booklets by `booklet_id` (32-bit int).
 - Errors: FastAPI default `{"detail": "..."}`, or `{"detail": {"rule": "...", "message": "..."}}` for rule violations. Codes: `400` bad input, `401` no token, `403` wrong role or `DEMO_MODE` off, `404` not found, `409` rule blocked.
 - Every status the UI shows comes with a text label (`status` + `status_label`), so colour is never the only signal.
-- Every write route appends a ledger event (section 6) in the same transaction.
+- Every write route appends a ledger event (section 6) in the same transaction. `get_db` gives one transaction per request; services never commit.
 - Long-running work (leak processing) returns `202` and the client **polls** the GET route (we use polling everywhere, no WebSockets).
 
 ---
@@ -232,7 +234,7 @@ These are the **only** functions one person's package calls in another's. Signat
 def now() -> datetime: ...                                   # demo-aware UTC time
 
 # app/core/security.py
-def require_role(*roles: str) -> Depends: ...                # FastAPI dependency
+def require_role(*roles: str) -> Depends: ...                # usage: user: models.User = require_role("admin")
 def current_user(...) -> User: ...
 def encrypt_question(plaintext: bytes) -> tuple[bytes, bytes, bytes]: ...   # (ciphertext, nonce, wrapped_key)
 def decrypt_question(ciphertext: bytes, nonce: bytes, wrapped_key: bytes) -> bytes: ...
@@ -241,14 +243,16 @@ def verify_qr(payload: str) -> str | None: ...               # returns id if val
 
 # app/ledger/__init__.py
 def append(db: Session, actor_id: UUID | None, type: str, object_type: str,
-           object_id: str, payload: dict) -> LedgerEvent: ...  # call inside the caller's transaction
-def events_for(db: Session, object_ids: list[str]) -> list[LedgerEvent]: ...
-def verify(db: Session) -> VerifyResult: ...
+           object_id: str, payload: dict | None = None) -> models.LedgerEvent: ...  # caller's transaction
+def events_for(db: Session, object_ids: list[str]) -> list[models.LedgerEvent]: ...
+def verify(db: Session) -> schemas.VerifyResult: ...
 
 # app/seals/alerts.py
 def raise_alert(db: Session, kind: str, severity: str, message: str,
                 packet_id: str | None = None, user_id: UUID | None = None,
-                leak_id: UUID | None = None) -> Alert: ...   # also writes ledger event seals.alert
+                leak_id: UUID | None = None,
+                dedupe_key: str | None = None) -> models.Alert: ...  # also writes ledger event seals.alert;
+                                                                      # same dedupe_key -> existing alert returned
 # app/seals/service.py
 def handlers_for_packet(db: Session, packet_id: str) -> list[Handler]: ...
 def packet_status(db: Session, packet_id: str) -> PacketStatus: ...
@@ -265,7 +269,7 @@ def worst_exposure_pct(db: Session, paper_id: UUID) -> float: ...     # for /sum
 # app/dna/codebook.py
 def codebook(db: Session) -> dict[str, dict[UUID, tuple[int, list[int]]]]: ...
     # user_code -> {question_id: (variant_index, option_perm)}
-def variants_for(db: Session, question_id: UUID) -> list[Variant]: ...  # k = len(...)
+def variants_for(db: Session, question_id: UUID) -> list[VariantContent]: ...  # k = len(...); dna/schemas.py
 def decoy_owner(db: Session, question_id: UUID) -> str | None: ...      # user_code or None
 
 # app/dna/copies.py
@@ -275,7 +279,7 @@ def lookup_booklet(db: Session, booklet_id: int) -> Booklet | None: ...
 def render_booklet_page(db: Session, booklet_id: int, page: int = 1) -> bytes: ...  # PNG
 
 # app/dna/bank.py
-def match_corpus(db: Session) -> list[MatchTarget]: ...
+def match_corpus(db: Session) -> list[MatchTarget]: ...      # MatchTarget in dna/schemas.py
     # every real question, every variant and every decoy as plain text:
     # {question_id, family_id, variant_index, text, options, numbers, is_decoy}
 
@@ -299,7 +303,9 @@ def leak_clock(db: Session) -> dict: ...                       # first_seen_at, 
 
 ### Shared Pydantic models
 
-Put shared response models (`User`, `Alert`, `Booklet`, `PacketStatus`, `Handler`, `Paper`) in `app/core/schemas.py` (P1 creates it at H2 with the shapes above). Module-only models stay in each module's `schemas.py`.
+Shared response models live in `app/core/schemas.py` (**done**): `User`, `Alert`, `Booklet`, `PacketStatus` (+ `RouteStop`, `LastScan`, `NextCheckpoint`), `Scan`, `Handler`, `Paper`, `LedgerEvent`, `Checkpoint`, `VerifyResult`, `RuleViolation`, plus the label maps (`SEVERITY_LABELS`, `PACKET_STATUS_LABELS`, `PAPER_STATUS_LABELS`) and `UtcDatetime` (serialises as `2026-12-05T06:30:00Z`). Module-only models stay in each module's `schemas.py`.
+
+Every function in this section already exists with its final signature. P1's are implemented; P2's and P3's are stubs that raise `NotImplementedError("STUB(P2): ...")`, with their return models already defined (`dna/schemas.py`, `radar/schemas.py`, `attribution/schemas.py`). Owners replace the bodies, never the signatures. Callers that can run without a module (like `/summary`) treat `NotImplementedError` as "not available yet".
 
 ---
 
@@ -309,7 +315,7 @@ Every write emits exactly one of these (more may be added; tell the team). `obje
 
 | Owner | Event types |
 |---|---|
-| P1 | `auth.login` [user], `demo.clock` [clock], `demo.tamper` [ledger_event], `ledger.checkpoint` [checkpoint], `seals.packet_create` [packet], `seals.scan` [packet], `seals.alert` [alert], `seals.alert_ack` [alert] |
+| P1 | `auth.login` [user], `platform.seed` [cast], `demo.clock` [clock], `demo.tamper` [ledger_event], `ledger.checkpoint` [checkpoint], `seals.packet_create` [packet], `seals.scan` [packet], `seals.alert` [alert], `seals.alert_ack` [alert] |
 | P2 | `exposure.assign` [assignment], `exposure.assign_blocked` [assignment], `exposure.session_start` [session], `exposure.access` [question], `exposure.rough_issue` [rough_sheet], `exposure.rough_return` [rough_sheet], `compiler.compile` [paper], `compiler.approve` [paper], `compiler.sign` [paper], `compiler.revoke` [paper], `dna.codebook` [codebook], `dna.booklets` [paper], `phoenix.quarantine` [question], `phoenix.rebuild` [paper] |
 | P3 | `radar.ingest` [leak_item], `radar.match` [leak_item], `radar.verdict` [leak_item], `attribution.rank` [leak_item], `watch.run` [watch], `watch.tip` [leak_item], `redteam.attack` [leak_item], `redteam.montecarlo` [redteam], `redteam.calibrate` [redteam], `evidence.export` [leak_item] |
 
@@ -322,22 +328,25 @@ Payloads hold IDs and numbers, never question text or names.
 ### P1: Platform & Custody
 
 **Foundation (H0–6, others depend on this, do it first)**
-- [ ] Repo skeleton from CLAUDE.md layout; `backend/pyproject.toml` with `[dev]` and `[watermark]` extras; `frontend/` Vite + TS + Tailwind with palette and fonts
-- [ ] `docker-compose.yml` (db, backend, witness, frontend), `.env.example`, `python -m app.cli keys`
-- [ ] `core/config.py`, `core/clock.py`, `core/security.py` (JWT, roles, AES-GCM, HMAC QR, Ed25519)
-- [ ] `db/models.py` with **all** tables from guide section 7 + first Alembic migration
-- [ ] `core/schemas.py` with the shared models in section 5
-- [ ] `ledger.append` working (hash chain + signature) so everyone can call it from day one
-- [ ] `main.py`: register every router (stub routers created for P2/P3 so their files exist), start APScheduler
+- [x] Repo skeleton from CLAUDE.md layout; `backend/pyproject.toml` with `[dev]`, `[forensics]`, `[ocr-paddle]`, `[watch]`, `[watermark]` extras
+- [x] `data/cast.json`: the shared synthetic users and sites, loaded by `python -m app.cli seed`; P2's generator reads it
+- [x] Contract stubs for every P2/P3 function in section 5, with their return models
+- [ ] `frontend/` Vite + TS + Tailwind with palette, fonts, shared components and 3D wrapper (DESIGN.md)
+- [x] `docker-compose.yml` (db, backend, witness; frontend joins with the shell PR), `.env.example`, `python -m app.cli keys --write`
+- [x] `core/config.py`, `core/clock.py`, `core/security.py` (JWT, roles, AES-GCM, HMAC QR, Ed25519)
+- [x] `db/models.py` with **all** tables from guide section 7 + first Alembic migration
+- [x] `core/schemas.py` with the shared models in section 5
+- [x] `ledger.append` working (hash chain + signature) so everyone can call it from day one
+- [x] `main.py`: register every router (stub routers created for P2/P3 so their files exist), start APScheduler
 - [ ] Frontend shell: router, layout, role switcher login, `src/api/client.ts` (JWT header, base URL), `npm run gen:api`
-- [ ] `/health`, `/auth/login`, `/users`, `/demo/clock`
+- [x] `/health`, `/auth/login`, `/users`, `/demo/clock`
 
 **Witness Ledger**
-- [ ] `ledger/verify`, Merkle root, checkpoint job every `CHECKPOINT_MINUTES`, send to witness
-- [ ] `witness/` service with its own SQLite file
-- [ ] `POST /demo/tamper` guarded by `DEMO_MODE`
+- [x] `ledger/verify`, Merkle root, checkpoint job every `CHECKPOINT_MINUTES`, send to witness
+- [x] `witness/` service with its own SQLite file
+- [x] `POST /demo/tamper` guarded by `DEMO_MODE`
 - [ ] Ledger Explorer screen: timeline, filters, verify button (green "Chain verified" / rust "Broken at seq N"), tamper button, checkpoint list
-- [ ] Tests: edited row fails verify; checkpoint mismatch detected
+- [x] Tests: edited row fails verify; checkpoint mismatch detected
 
 **SealChain**
 - [ ] Packets + containers, route plans, QR label PDF (`scripts/print_labels.py`)
@@ -350,7 +359,7 @@ Payloads hold IDs and numbers, never question text or names.
 - [ ] cloudflared tunnel tested on a real phone; `scripts/demo_reset.sh`
 
 **Deployment (H24–30, see section 11)**
-- [ ] `DEPLOY_ENV` switch: per-role demo passwords, login rate limit, demo endpoints locked down
+- [x] `DEPLOY_ENV` switch: per-role demo passwords, login rate limit, demo endpoints locked down (`core/ratelimit.py` is reusable for the tipline)
 - [ ] `docker-compose.prod.yml` with Caddy (HTTPS), one backend worker, named volumes for Postgres and `storage/`
 - [ ] Witness deployed as a separate service with its own storage
 - [ ] `VITE_API_URL` in the frontend, CORS allow-list in the backend
@@ -528,7 +537,7 @@ TIPLINE_RATE_PER_HOUR=10
 VITE_API_URL=/api               # frontend build-time
 ```
 
-P1 adds these to `.env.example` and `core/config.py` at H2, so the code reads them from the start even though they only matter once hosted.
+P1 adds these to `.env.example` and `core/config.py` at H2, so the code reads them from the start even though they only matter once hosted. **Done** in the foundation PR (`settings.hosted`, `settings.demo_passwords`).
 
 ### 11.5 Deploy checklist
 
@@ -541,3 +550,33 @@ P1 adds these to `.env.example` and `core/config.py` at H2, so the code reads th
 - [ ] Post to our test Telegram channel; LeakWatch picks it up
 - [ ] Redeploy once, then `GET /ledger/verify` still passes and earlier uploads are still there
 - [ ] Tipline rejects a 50 MB file and a `.exe`
+
+---
+
+## 12. Changes since the first draft
+
+Made in the P1 foundation PR, so everyone builds on the same baseline. All are reflected above and in the guide.
+
+**Database (guide section 7).** Added tables:
+- `sites` (press, warehouse, centres, HQ), because `PacketStatus` and `Booklet` need `centre_id` / `centre_name`
+- `exams`, so `papers.exam_id` points at something
+- `quarantines`, behind `GET /phoenix/quarantine`
+- `tips` for tipline receipts, `watch_sources` for LeakWatch cursors and health
+- `redteam_runs` for stored results, `app_state` for the demo-clock offset
+
+Added columns:
+- `questions.code` and `questions.wrapped_key`
+- `variants` content is now **encrypted** like questions (`ciphertext`, `nonce`, `wrapped_key`, `sign_off_required`) instead of plaintext `text` / `options_json` / `numbers_json`
+- `alerts.leak_id`, `alerts.dedupe_key`, `alerts.acknowledged_at`, `alerts.ack_note`
+- `leak_items.status`, `error`, `duplicate_of`, `decoded`, `booklet_id`, `verdict`, `verdict_reason`, `text_input`
+- `attributions.contributions`, `attributions.coalition_flag`, `created_at`
+- `scans.qr_payload`, `scans.queued_offline`; `papers.worst_user_id`, `papers.parent_paper_id`
+- `checkpoints.witness_ack`, `checkpoints.created_at`; `access_events.allowed`, `access_events.reason`
+
+**Contracts.** `ledger.append` uses the PLAN signature (CLAUDE.md updated to match). `raise_alert` gained an optional `dedupe_key`. `variants_for` returns `VariantContent`.
+
+**Conventions.** One transaction per request through `get_db` (no `with db.begin()` in routes). `require_role(...)` is used as a parameter default. Ledger event `platform.seed` added.
+
+**Cast.** Translators are T-01, T-02 and T-07 (3 people; T-07 is the planted source in the synthetic data). Officials O-01..O-04, controllers CT-01..CT-02, investigator I-01, HQ admin HQ-01. Containers are `C-01..C-06`, envelopes `E-xxxx`, centres `C212`, `C214`, `C219`.
+
+**Design.** New palette, bento layout, responsive rules, Michroma / DM Sans / JetBrains Mono, three.js hero scenes: all in `docs/DESIGN.md`.
