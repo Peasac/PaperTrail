@@ -190,3 +190,51 @@ export function RebuildFallback({ removed = [] as number[] }: { removed?: number
     </svg>
   );
 }
+
+export function HelixFallback({ lit = 0 }: { lit?: number }) {
+  return (
+    <svg viewBox="0 0 400 300" className="size-full" preserveAspectRatio="xMidYMid meet">
+      <rect
+        x="130"
+        y="30"
+        width="140"
+        height="240"
+        rx="6"
+        fill={PAPER50}
+        stroke={UMBER}
+        strokeOpacity=".3"
+      />
+      {Array.from({ length: 16 }, (_, i) => {
+        const y = 40 + i * 14;
+        const x = 200 + Math.sin(i * 0.8) * 50 * (i % 2 ? 1 : -1);
+        return <circle key={i} cx={x} cy={y} r="6" fill={i < lit ? MOSS : MIST} />;
+      })}
+    </svg>
+  );
+}
+
+export function AttackFallback() {
+  return (
+    <svg viewBox="0 0 400 300" className="size-full" preserveAspectRatio="xMidYMid meet">
+      <path
+        d="M130 40 L280 30 L290 260 L120 270 Z"
+        fill={PAPER50}
+        stroke={UMBER}
+        strokeOpacity=".35"
+      />
+      {Array.from({ length: 9 }, (_, i) => (
+        <line
+          key={i}
+          x1="145"
+          x2={255 - (i % 3) * 20}
+          y1={70 + i * 20}
+          y2={66 + i * 20}
+          stroke={UMBER}
+          strokeOpacity=".5"
+          strokeWidth="4"
+        />
+      ))}
+      <rect x="245" y="40" width="28" height="28" fill={INK} />
+    </svg>
+  );
+}

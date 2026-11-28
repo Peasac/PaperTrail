@@ -33,6 +33,8 @@ class LeakSummary(BaseModel):
     status: Literal["processing", "done", "failed"]
     verdict: VerdictBrief | None = None
     matched_count: int = 0
+    posted_at: UtcDatetime | None = None  # when the source posted it (LeakWatch items)
+    post_text: str | None = None
 
 
 class Decoded(BaseModel):
@@ -45,6 +47,7 @@ class LeakMatchOut(BaseModel):
     leak_q_index: int
     leak_text: str
     question_id: str
+    question_code: str | None = None  # display code (PHY-017); decoys show as DEC-..
     family_id: str
     variant_index: int | None = None
     option_perm: list[int] | None = None
@@ -54,6 +57,11 @@ class LeakMatchOut(BaseModel):
 
 
 class Leak(LeakSummary):
+    verdict: Verdict | None = None  # type: ignore[assignment]  # full verdict with its reason
+    error: str | None = None
+    leak_questions: int | None = None  # how many questions the splitter found
+    engine: str | None = None  # matcher engine: tfidf | embedding
+    order_set: str | None = None  # booklet set whose question order the page follows
     sha256: str
     phash: str | None = None
     file_url: str | None = None

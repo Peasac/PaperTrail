@@ -68,7 +68,7 @@ Each one lives in its own package under `backend/app/`.
 
 ### Leak forensics (LeakRadar)
 
-- **sentence-transformers** with the model `paraphrase-multilingual-MiniLM-L12-v2`. Turns each question into a vector, so we can find matches even when wording changes. It supports Hindi and English. Small enough to run on a laptop CPU.
+- **sentence-transformers** with the model `paraphrase-multilingual-MiniLM-L12-v2`. Turns each question into a vector, so we can find matches even when wording changes. It supports Hindi and English. Small enough to run on a laptop CPU. Optional: used only when installed and its weights are in `MODELS_DIR/paraphrase-multilingual-MiniLM-L12-v2`. Otherwise `radar/match.py` uses a local character n-gram TF-IDF model (scikit-learn) with numbers masked, which needs no download; each engine has its own thresholds there.
 - **rapidfuzz.** Fast fuzzy string matching to confirm candidate matches and compare answer options.
 - **PaddleOCR** (English + Hindi models). Reads text from leaked photos and scans. **pytesseract** (Tesseract with `eng+hin`) is the lighter fallback when PaddleOCR is hard to install.
 - **OpenCV (opencv-python-headless).**
@@ -277,7 +277,7 @@ Generate the three keys with `python -m app.cli keys --write` (from `backend/`).
   - a unique decoy hit adds a capped bonus
   - positions are weighted by `1 - guessability`
   - the prior multiplier is clipped to [0.5, 2]
-- **Guessability:** `radar/guessability.py`. The highest cosine similarity to `data/public_corpus/`.
+- **Guessability:** `radar/match.py`. The highest cosine similarity to `data/public_corpus/corpus.json`.
 - **Verdict:** `radar/verdict.py`. "real", "not our paper" or "inconclusive" (thresholds in the guide, section 8.5).
 - **SealChain checks:** `seals/alerts.py`.
   - haversine distance vs `radius_m + accuracy_m`

@@ -7,6 +7,7 @@ import { SCREENS, homeFor, type Screen } from "@/routes";
 import LoginPage from "@/pages/Login";
 import NoticePage from "@/pages/Notice";
 import NotFoundPage from "@/pages/NotFound";
+import TiplinePage from "@/pages/Tipline";
 
 function Guard({ screen }: { screen: Screen }) {
   const { user } = useAuth();
@@ -32,6 +33,7 @@ export default function App() {
       <Route path="/" element={<Home />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/notice" element={<NoticePage />} />
+      <Route path="/tip" element={<TiplinePage />} />
       {SCREENS.map((s) => (
         <Route key={s.path} path={s.path} element={<Guard screen={s} />} />
       ))}

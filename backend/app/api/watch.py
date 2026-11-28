@@ -56,7 +56,7 @@ class SourceStatus(BaseModel):
     last_error: str | None = None
 
 
-class StatusOut(BaseModel):
+class WatchStatusOut(BaseModel):
     interval_minutes: int
     exam_day_mode: bool
     last_run_at: UtcDatetime | None = None
@@ -87,11 +87,11 @@ def feed(
     return [radar.summary_schema(db, x) for x in radar.list_leaks(db, 100, since=since)]
 
 
-@router.get("/watch/status", response_model=StatusOut)
+@router.get("/watch/status", response_model=WatchStatusOut)
 def status(
     user: models.User = require_role("admin", "investigator"), db: Session = Depends(get_db)
-) -> StatusOut:
-    return StatusOut(**service.status(db))
+) -> WatchStatusOut:
+    return WatchStatusOut(**service.status(db))
 
 
 @router.post("/tipline", response_model=TipOut)

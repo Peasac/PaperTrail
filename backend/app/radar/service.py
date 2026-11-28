@@ -156,6 +156,8 @@ def process_leak(db: Session, leak_id: uuid.UUID) -> Leak:
     try:
         text, imgs = _read(leak)
         text, decoded, matches, m = analyse(db, text, imgs)
+        keep = {k: v for k, v in (leak.decoded or {}).items() if k in ("posted_at", "post_text")}
+        decoded = {**keep, **decoded}
         leak.ocr_text = text
         booklet_id = decoded.get("booklet_id")
         if booklet_id is not None:
@@ -241,7 +243,9 @@ def _alert(db: Session, leak: models.LeakItem, matches: list[Match], status: str
             bits.append(
                 f"booklet {b.id}, set {b.set_code}, {site.code if site else ''} room {b.room}"
             )
-    when = (clock.to_utc(leak.first_seen_at) + timedelta(hours=5, minutes=30)).strftime("%H:%M")
+    posted = (leak.decoded or {}).get("posted_at")
+    seen = _parse(posted) if posted else leak.first_seen_at
+    when = (clock.to_utc(seen) + timedelta(hours=5, minutes=30)).strftime("%H:%M")
     bits.append(
         f"first seen {when} on {leak.source}{' ' + leak.source_ref if leak.source_ref else ''}"
     )
@@ -277,6 +281,10 @@ def summary_schema(db: Session, leak: models.LeakItem) -> LeakSummary:
         if leak.verdict
         else None,  # type: ignore[arg-type]
         matched_count=n,
+        posted_at=_parse(leak.decoded["posted_at"])
+        if (leak.decoded or {}).get("posted_at")
+        else None,
+        post_text=(leak.decoded or {}).get("post_text"),
     )
 
 
@@ -284,7 +292,9 @@ def leak_schema(db: Session, leak: models.LeakItem) -> Leak:
     from app.dna.booklets import lookup_booklet
     from app.radar.schemas import Verdict
 
-    fam = {q.id: q.family_id for q in db.scalars(select(models.Question))}
+    qrows = list(db.scalars(select(models.Question)))
+    fam = {q.id: q.family_id for q in qrows}
+    qcode = {q.id: q.code for q in qrows}
     rows = list(
         db.scalars(
             select(models.LeakMatch)
@@ -295,11 +305,15 @@ def leak_schema(db: Session, leak: models.LeakItem) -> Leak:
     base = summary_schema(db, leak)
     d = leak.decoded or {}
     out = Leak(
-        **base.model_dump(),
+        **base.model_dump(exclude={"verdict"}),
         sha256=leak.sha256,
         phash=leak.phash,
         file_url=f"/api/leaks/{leak.id}/file" if leak.file_path else None,
         ocr_text=leak.ocr_text,
+        error=leak.error,
+        leak_questions=d.get("leak_questions"),
+        engine=d.get("engine"),
+        order_set=d.get("order_set"),
         decoded=Decoded(
             qr_valid=d.get("qr_valid"),
             booklet_id=d.get("booklet_id"),
@@ -311,6 +325,7 @@ def leak_schema(db: Session, leak: models.LeakItem) -> Leak:
                 leak_q_index=r.leak_q_index,
                 leak_text=r.leak_text,
                 question_id=str(r.question_id),
+                question_code=qcode.get(r.question_id),
                 family_id=fam.get(r.question_id, ""),
                 variant_index=r.variant_index,
                 option_perm=r.option_perm,

@@ -1973,12 +1973,24 @@ export interface components {
        * @enum {string}
        */
       status: "processing" | "done" | "failed";
-      verdict?: components["schemas"]["VerdictBrief"] | null;
+      verdict?: components["schemas"]["Verdict"] | null;
       /**
        * Matched Count
        * @default 0
        */
       matched_count: number;
+      /** Posted At */
+      posted_at?: string | null;
+      /** Post Text */
+      post_text?: string | null;
+      /** Error */
+      error?: string | null;
+      /** Leak Questions */
+      leak_questions?: number | null;
+      /** Engine */
+      engine?: string | null;
+      /** Order Set */
+      order_set?: string | null;
       /** Sha256 */
       sha256: string;
       /** Phash */
@@ -2015,6 +2027,8 @@ export interface components {
       leak_text: string;
       /** Question Id */
       question_id: string;
+      /** Question Code */
+      question_code?: string | null;
       /** Family Id */
       family_id: string;
       /** Variant Index */
@@ -2049,6 +2063,10 @@ export interface components {
        * @default 0
        */
       matched_count: number;
+      /** Posted At */
+      posted_at?: string | null;
+      /** Post Text */
+      post_text?: string | null;
     };
     /** LedgerEvent */
     LedgerEvent: {
@@ -2636,6 +2654,13 @@ export interface components {
       /** Last Error */
       last_error?: string | null;
     };
+    /** StatusOut */
+    StatusOut: {
+      /** Now */
+      now: string;
+      /** Packets */
+      packets: components["schemas"]["PacketStatus"][];
+    };
     /** SummaryOut */
     SummaryOut: {
       /** Now */
@@ -2747,6 +2772,18 @@ export interface components {
       /** Context */
       ctx?: Record<string, never>;
     };
+    /** Verdict */
+    Verdict: {
+      /**
+       * Label
+       * @enum {string}
+       */
+      label: "real" | "not_our_paper" | "inconclusive";
+      /** Label Text */
+      label_text: string;
+      /** Reason */
+      reason: string;
+    };
     /** VerdictBrief */
     VerdictBrief: {
       /**
@@ -2780,6 +2817,17 @@ export interface components {
       /** Reason */
       reason?: string | null;
       checkpoints: components["schemas"]["CheckpointCheck"];
+    };
+    /** WatchStatusOut */
+    WatchStatusOut: {
+      /** Interval Minutes */
+      interval_minutes: number;
+      /** Exam Day Mode */
+      exam_day_mode: boolean;
+      /** Last Run At */
+      last_run_at?: string | null;
+      /** Sources */
+      sources: components["schemas"]["SourceStatus"][];
     };
     /**
      * Workspace
@@ -2823,24 +2871,6 @@ export interface components {
       text: string;
       /** Options */
       options: string[];
-    };
-    /** StatusOut */
-    app__api__watch__StatusOut: {
-      /** Interval Minutes */
-      interval_minutes: number;
-      /** Exam Day Mode */
-      exam_day_mode: boolean;
-      /** Last Run At */
-      last_run_at?: string | null;
-      /** Sources */
-      sources: components["schemas"]["SourceStatus"][];
-    };
-    /** StatusOut */
-    app__seals__schemas__StatusOut: {
-      /** Now */
-      now: string;
-      /** Packets */
-      packets: components["schemas"]["PacketStatus"][];
     };
   };
   responses: never;
@@ -3265,7 +3295,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["app__seals__schemas__StatusOut"];
+          "application/json": components["schemas"]["StatusOut"];
         };
       };
     };
@@ -4628,7 +4658,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["app__api__watch__StatusOut"];
+          "application/json": components["schemas"]["WatchStatusOut"];
         };
       };
     };

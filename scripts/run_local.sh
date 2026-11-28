@@ -7,6 +7,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 [ -d "$ROOT/.venv" ] || python3 -m venv "$ROOT/.venv"
 . "$ROOT/.venv/bin/activate"
 pip install -q -e "$ROOT/backend[dev]"
+command -v tesseract >/dev/null || echo "Note: Tesseract OCR not found; photo leaks need it (brew install tesseract / apt install tesseract-ocr)"
 [ -f "$ROOT/.env" ] || cp "$ROOT/.env.example" "$ROOT/.env"
 export DATABASE_URL="sqlite:///$ROOT/backend/dev.db" WITNESS_DB="$ROOT/witness/data/witness.db" WITNESS_URL="http://localhost:8100"
 cd "$ROOT/backend" && python -m app.cli keys --write

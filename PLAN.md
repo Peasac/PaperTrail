@@ -371,68 +371,68 @@ Payloads hold IDs and numbers, never question text or names.
 ### P2: Paper & DNA
 
 **Data (H0–8, P3 needs the bank early)**
-- [ ] `data/generate.py --seed 42`: 300 questions in families, ~120 numeric variants marked "expert sign-off required", 24 decoys, 14 days of access logs for the insiders in `data/cast.json` (T-07 planted pattern), 900 booklets mapped onto P1's envelopes (booklet 7731 in E-4471, set C, room 4). The physical chain itself (packets, routes, pre-recorded scans) is P1's, in `seals/generator.py`
-- [ ] `data/public_corpus/`: ~80 generic NCERT-style questions written by us
-- [ ] `python -m app.cli seed` loads everything (questions encrypted via `encrypt_question`)
-- [ ] Hand P3 `match_corpus()` working by **H8**
+- [x] `data/generate.py --seed 42`: 300 questions in families, ~120 numeric variants marked "expert sign-off required", 24 decoys, 14 days of access logs for the insiders in `data/cast.json` (T-07 planted pattern), 900 booklets mapped onto P1's envelopes (booklet 7731 in E-4471, set C, room 4). The physical chain itself (packets, routes, pre-recorded scans) is P1's, in `seals/generator.py`
+- [x] `data/public_corpus/`: ~80 generic NCERT-style questions written by us
+- [x] `python -m app.cli seed` loads everything (questions encrypted via `encrypt_question`)
+- [x] Hand P3 `match_corpus()` working by **H8**
 
 **ExposureGuard**
-- [ ] Assignment rules: role separation, exposure cap (worst case before the paper exists), window checks; `409` with the rule name
-- [ ] Sessions, access logging, exposure matrix, NetworkX graph export
-- [ ] Rough-sheet issue/return with mismatch → `raise_alert`
-- [ ] IsolationForest behaviour score (fallback: simple z-score if time is short)
-- [ ] Screens: Question Workspace (assigned block, overlay, rough-sheet panel), Exposure Graph (Cytoscape, click person to highlight)
-- [ ] Tests: cap blocks the 4th Chemistry block for T-07; role separation holds
+- [x] Assignment rules: role separation, exposure cap (worst case before the paper exists), window checks; `409` with the rule name
+- [x] Sessions, access logging, exposure matrix, NetworkX graph export
+- [x] Rough-sheet issue/return with mismatch → `raise_alert`
+- [x] IsolationForest behaviour score (fallback: simple z-score if time is short)
+- [x] Screens: Question Workspace (assigned block, overlay, rough-sheet panel), Exposure Graph (Cytoscape, click person to highlight)
+- [x] Tests: cap blocks the 4th Chemistry block for T-07; role separation holds
 
 **Risk Compiler**
-- [ ] CP-SAT model in `compiler/model.py` + random and normal baselines
-- [ ] Compile, approve (two officials), sign, revoke
-- [ ] Screen: blueprint form, Compile button, Recharts bar chart (ours vs random vs normal), approve buttons with approval count
-- [ ] Tests: constraints hold, cap met, solves 300-question bank in under 10 s
+- [x] CP-SAT model in `compiler/model.py` + random and normal baselines
+- [x] Compile, approve (two officials), sign, revoke
+- [x] Screen: blueprint form, Compile button, Recharts bar chart (ours vs random vs normal), approve buttons with approval count
+- [x] Tests: constraints hold, cap met, solves 300-question bank in under 10 s
 
 **PaperDNA**
-- [ ] Codebook with min Hamming distance; decoy assignment
-- [ ] Insider copy screen view + PDF; `render_copy` for the Red Team
-- [ ] Booklets: QR (via `sign_qr`), set order A–D, PDF; `lookup_booklet`, `render_booklet_page`
+- [x] Codebook with min Hamming distance; decoy assignment
+- [x] Insider copy screen view + PDF; `render_copy` for the Red Team
+- [x] Booklets: QR (via `sign_qr`), set order A–D, PDF; `lookup_booklet`, `render_booklet_page`
 - [ ] (Nice to have) TrustMark on booklet pages
-- [ ] Tests: codewords meet min distance; booklet QR round-trips
+- [x] Tests: codewords meet min distance; booklet QR round-trips
 
 **Phoenix**
-- [ ] Quarantine with families; rebuild via compiler; diff; blueprint check; two approvals; revoke old version
-- [ ] Rule-based cancellation advisor
-- [ ] Screen: quarantined list, old/new diff, blueprint check, approvals, advisor card
-- [ ] Tests: quarantined items never reappear; postpone when no fair rebuild exists
+- [x] Quarantine with families; rebuild via compiler; diff; blueprint check; two approvals; revoke old version
+- [x] Rule-based cancellation advisor
+- [x] Screen: quarantined list, old/new diff, blueprint check, approvals, advisor card
+- [x] Tests: quarantined items never reappear; postpone when no fair rebuild exists
 
 ### P3: Forensics & Watch
 
 **LeakRadar (start on fixtures until P2's `match_corpus` lands at H8)**
-- [ ] Intake: store file + SHA-256 + perceptual hash, duplicate detection, `202` + background processing
-- [ ] OpenCV preprocessing, QR decode via P1's `verify_qr`, PaddleOCR with Tesseract fallback
-- [ ] Question splitter, embeddings (cache corpus vectors on startup), rapidfuzz confirmation
-- [ ] Variant detection (numbers + option order), guessability vs public corpus, verdict
-- [ ] Forensic Lab screen: upload, OCR text, matches table (variant, guessability, decoy flag), decoded booklet, verdict chip with text
-- [ ] Tests: a known leak matches the right questions; a guess paper gets "not our paper"
+- [x] Intake: store file + SHA-256 + perceptual hash, duplicate detection, `202` + background processing
+- [x] OpenCV preprocessing, QR decode via P1's `verify_qr`, PaddleOCR with Tesseract fallback
+- [x] Question splitter, embeddings (cache corpus vectors on startup), rapidfuzz confirmation
+- [x] Variant detection (numbers + option order), guessability vs public corpus, verdict
+- [x] Forensic Lab screen: upload, OCR text, matches table (variant, guessability, decoy flag), decoded booklet, verdict chip with text
+- [x] Tests: a known leak matches the right questions; a guess paper gets "not our paper"
 
 **Attribution**
-- [ ] `attribution/lr.py` per guide section 8.3, coverage, coalition flag, capped prior from `behaviour_scores`
-- [ ] Booklet path: `lookup_booklet` → `packet_status` + `handlers_for_packet`
-- [ ] Ranked leads panel in the Forensic Lab with per-layer contributions and the **notice text always visible**; "Send to Phoenix" button → `POST /phoenix/quarantine`
-- [ ] Tests: T-07 ranks first on a clean leak; generic leak is inconclusive
+- [x] `attribution/lr.py` per guide section 8.3, coverage, coalition flag, capped prior from `behaviour_scores`
+- [x] Booklet path: `lookup_booklet` → `packet_status` + `handlers_for_packet`
+- [x] Ranked leads panel in the Forensic Lab with per-layer contributions and the **notice text always visible**; "Send to Phoenix" button → `POST /phoenix/quarantine`
+- [x] Tests: T-07 ranks first on a clean leak; generic leak is inconclusive
 
 **Red Team Lab**
-- [ ] Attacks (registry): phone photo, screenshot, retype, handwrite from memory, paraphrase (rule set), mix two copies, answer key only, dilute, edit the log (via `/demo/tamper`). Minimum 5 for must-have.
-- [ ] Monte Carlo runner + τ calibration (target false-lead rate under 0.1%); write τ to `.env` as `ATTRIBUTION_TAU_LOG10`
-- [ ] Screen: attack buttons, before/after preview, layers-survived checklist, Recharts results (label: "from our synthetic Red Team runs")
+- [x] Attacks (registry): phone photo, screenshot, retype, handwrite from memory, paraphrase (rule set), mix two copies, answer key only, dilute, edit the log (via `/demo/tamper`). Minimum 5 for must-have.
+- [x] Monte Carlo runner + τ calibration (target false-lead rate under 0.1%); write τ to `.env` as `ATTRIBUTION_TAU_LOG10`
+- [x] Screen: attack buttons, before/after preview, layers-survived checklist, Recharts results (label: "from our synthetic Red Team runs")
 
 **LeakWatch**
-- [ ] Sources: `feed.py` (data/feed JSON + images), `telegram.py` (Telethon, our channel only), `tipline.py`
-- [ ] Scheduler interval (60 min, 5 min in exam-day mode), dedupe, `process_leak`, `raise_alert(kind="leak_match")`
-- [ ] `data/feed/`: ~20 posts (2 real leaks, 1 fake guess paper, noise), images made from P2's renderers
-- [ ] LeakWatch feed screen (polls every 5 s), public tipline page
-- [ ] Tipline limits: file type check by content (not just extension), size cap, per-IP rate limit
+- [x] Sources: `feed.py` (data/feed JSON + images), `telegram.py` (Telethon, our channel only), `tipline.py` (Telegram needs the team's API id, hash and a one-time session file; not exercised in CI)
+- [x] Scheduler interval (60 min, 5 min in exam-day mode), dedupe, `process_leak`, `raise_alert(kind="leak_match")`
+- [x] `data/feed/`: ~20 posts (2 real leaks, 1 fake guess paper, noise), images made from P2's renderers
+- [x] LeakWatch feed screen (polls every 5 s), public tipline page
+- [x] Tipline limits: file type check by content (not just extension), size cap, per-IP rate limit
 
 **Evidence Desk**
-- [ ] Evidence pack PDF (ReportLab) with hash, matches, ranked leads + notice, `events_for(...)` ledger rows, verify result, s.63 Part A/B template, "template, not legal advice" line
+- [x] Evidence pack PDF (ReportLab) with hash, matches, ranked leads + notice, `events_for(...)` ledger rows, verify result, s.63 Part A/B template, "template, not legal advice" line
 
 ---
 
@@ -541,3 +541,19 @@ Added columns:
 **Finishing P1.** Legal hold (guide module 4): every red alert marks its packet, the scans of it and its container, the alert, a linked leak item and the CCTV window at that place (one hour either side) as "do not delete" (`legal_holds` table, migration 0002, `GET /ledger/holds`, `ledger.is_on_hold(...)` for other modules, shown in Ledger Explorer). CI: `.github/workflows/ci.yml` runs the backend checks on SQLite and PostgreSQL plus migration drift, and the frontend lint, types, tests and build. Vite accepts tunnel hosts (it refused them before, which would have broken the phone demo).
 
 **Local only (team lead decision).** Docker, the production compose file, Caddy and the server deployment guide were removed. One person (P1) now builds P2 and P3 as well, in that order.
+
+**P2 built (dataset, ExposureGuard, Risk Compiler, PaperDNA, Phoenix).**
+- `data/generate.py --seed 42` (templates in `data/qbank.py`) writes `data/seeds/` (gitignored; the loader generates it on first use): 300 questions in 150 families, 148 with 2–3 numeric versions marked "expert sign-off required", 24 decoys, 30 block assignments, 84 sessions, 615 access events, 35 rough sheets. Plus `data/public_corpus/corpus.json` (80 generic questions) for guessability.
+- Blocks hold 3 families (6 questions; 17 blocks per subject). Most of the bank was set in earlier cycles by people who are no longer insiders; today's insiders hold at most 3 blocks. The exposure cap's worst case is "every family they have seen ends up on the paper": T-07 is at 20.0%, and a 4th Chemistry block (CHE-B08) is refused at 26.7%. New column `questions.block_id` (migration 0003).
+- Risk Compiler adds a syllabus rule to the guide's model: at least 30% of the paper must be questions written this cycle (old items may already circulate). Without it the bank has enough unseen families for a 0% paper. Default difficulty band 2.0–2.6 (the bank's mean is about 2.2). Baselines: "random" is the mean of 200 random papers meeting the same rules, "normal" takes the newest questions first. Seeded result: ours 8.9%, random 11.5%, newest-first 20.0%.
+- `python -m app.cli seed` now also compiles paper v1, signs it with O-01 and O-02, builds the codebook (148 positions) and 900 booklets (7731 in E-4471, set C, room 4), raises the rough-sheet alert for T-07, and calibrates the attribution threshold.
+- Signing a new version revokes the previous signed one (`compiler.revoke`). A refused assignment is kept with status `blocked` and an `exposure.assign_blocked` event (the route returns 409 without rolling back).
+- Extra routes: `GET /blocks`, `GET /assignments/projection`, `GET /exposure/projections`, `GET /workspace`, `GET /rough-sheets`, `GET /copies/compare`, `GET /booklets/sample/{paper_id}.pdf`, `GET /booklets/{id}/page/{n}.png`. `PaperDetail` carries `approvals`, `per_user`, `baselines`, `new_share_pct`. Phoenix's advisor adds `replace` (exam not started and a fair rebuild exists) to the four recommendations, and officials can open `/phoenix` to approve.
+
+**P3 built (LeakRadar, Attribution, LeakWatch, Red Team, Evidence).**
+- Matching runs offline: a character n-gram TF-IDF model with numbers masked (the guide's sentence-transformer is used automatically when installed with its weights in `MODELS_DIR`; it cannot be downloaded from the workspace). Thresholds per engine live in `radar/match.py`. Near-ties are settled by the numbers, and a decoy hit must be specific (close wording, its own numbers, not generic), so a sibling question never counts as someone's decoy.
+- OCR is Tesseract (`eng+hin`) unless PaddleOCR is installed. `opencv-python-headless`, `imagehash`, `rapidfuzz` and `pytesseract` moved into the core dependencies; CI installs `tesseract-ocr`.
+- `Leak` adds `question_code` on matches, `error`, `leak_questions`, `engine`, `order_set`, and the summary adds `posted_at` / `post_text` for LeakWatch items. `first_seen_at` is when we saw an item (the Leak Clock); `posted_at` is when the source posted it.
+- LeakWatch's simulated feed (`data/feed/posts.json`, 20 posts) follows the demo clock: the centre-212 booklet photo appears 38 minutes before the exam. Attachments are rendered from our own renderers. Telegram reads only `TELEGRAM_CHANNELS` and reports "not configured" without credentials.
+- Red Team: 9 attacks (phone photo, screenshot, retype, handwrite from memory through OCR, paraphrase, mix, answer key, dilute, edit the log). Monte Carlo runs in memory; image attacks are capped at 40 runs (OCR is slow). `python -m app.cli calibrate [--write]` recalibrates tau (stored in `app_state`, optionally written to `.env`). From our own Red Team runs: tau = 2.0, no innocent insider crossed it in 2,150 simulated cases.
+- Extra routes: `GET /leaks/{id}/file`, `GET /redteam/runs`, `GET /redteam/defaults`, `GET /redteam/artifacts/{name}`. Public tipline page at `/tip`.

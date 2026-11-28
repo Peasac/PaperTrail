@@ -23,6 +23,8 @@ export const SCENES = {
   trail: lazy(() => import("./TrailScene")),
   towers: lazy(() => import("./TowersScene")),
   rebuild: lazy(() => import("./RebuildScene")),
+  helix: lazy(() => import("./HelixScene")),
+  attack: lazy(() => import("./AttackScene")),
 } satisfies Record<string, AnyScene>;
 
 export type SceneName = keyof typeof SCENES;

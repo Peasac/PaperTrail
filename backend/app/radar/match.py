@@ -96,11 +96,22 @@ class Matcher:
         used: set[str] = set()
         for row, q in enumerate(qs):
             order = np.argsort(-sims[row])
-            best = next(
-                (int(i) for i in order if self.targets[int(i)].question_id not in used), None
-            )
-            if best is None:
+            free = [int(i) for i in order[:40] if self.targets[int(i)].question_id not in used]
+            if not free:
                 continue
+            # near-ties (same wording, numbers masked) are settled by the numbers;
+            # on a full tie a real question beats a decoy
+            top = float(sims[row, free[0]])
+            lnums = numbers(q.full)
+            near = [i for i in free if float(sims[row, i]) >= top - 0.03]
+            best = max(
+                near,
+                key=lambda i: (
+                    sum(1 for n in self.targets[i].numbers if any(close(n, x) for x in lnums)),
+                    not self.targets[i].is_decoy,
+                    float(sims[row, i]),
+                ),
+            )
             sim = float(sims[row, best])
             if sim < self.th["match"]:
                 continue

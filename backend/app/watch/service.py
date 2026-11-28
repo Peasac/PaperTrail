@@ -77,9 +77,9 @@ def _take(db: Session, it: LeakItemIn, ingest: Any, process_leak: Any) -> Any:
     lid = ingest(db, it.source, it.data if it.data is not None else it.text, it.source_ref)
     leak = db.get(models.LeakItem, lid)
     assert leak is not None
-    leak.first_seen_at = it.posted_at  # when it appeared, not when we fetched it
-    if it.data is not None and it.text:
-        leak.text_input = None
+    # first_seen_at stays when we saw it (the Leak Clock); keep when it was posted too
+    leak.decoded = {"posted_at": clock.iso(it.posted_at), "post_text": it.text[:280]}
+    db.flush()
     process_leak(db, lid)
     return lid
 
