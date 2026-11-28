@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import uuid
+from collections import Counter
 from typing import Any
 
 from sqlalchemy import func, select
@@ -13,6 +14,7 @@ from app import ledger
 from app.compiler import model
 from app.compiler import schemas as cs
 from app.core import clock, schemas
+from app.core.config import settings
 from app.core.security import sha256_hex
 from app.db import models
 from app.exposure.service import exposure_sets, paper_shares, users_by_id
@@ -252,6 +254,7 @@ def detail(db: Session, p: models.Paper) -> cs.PaperDetail:
     cutoff = clock.to_utc(clock.now()).timestamp() - NEW_DAYS * 86400
     fresh = sum(1 for i in p.question_ids if clock.to_utc(qmap[i].created_at).timestamp() >= cutoff)
     return cs.PaperDetail(
+        card=approval_card(db, p, [qmap[i] for i in p.question_ids], quar),
         baselines=baselines,
         new_share_pct=round(100 * fresh / max(len(p.question_ids), 1), 1),
         **base.model_dump(),
@@ -266,6 +269,97 @@ class ApprovalError(Exception):
     pass
 
 
+PAPER_LENGTH = 45
+TOPIC_MAX = 3
+BAND = (2.0, 2.6)
+
+
+def approval_card(
+    db: Session,
+    p: models.Paper,
+    qs: list[models.Question] | None = None,
+    quar: set[str] | None = None,
+) -> cs.ApprovalCard:
+    """The approvers' sign-off card: topic balance, difficulty, families, quarantine and the
+    worst insider exposure, each pass or fail. Built from codes and numbers only."""
+    if qs is None:
+        qs = list(
+            db.scalars(
+                select(models.Question).where(
+                    models.Question.id.in_([uuid.UUID(i) for i in p.question_ids])
+                )
+            )
+        )
+    if quar is None:
+        quar = {str(q) for q in quarantined_ids(db)}
+    n = len(qs)
+    per_topic = Counter(q.topic for q in qs)
+    worst_topic = max(per_topic.values(), default=0)
+    avg = sum(q.difficulty for q in qs) / max(n, 1)
+    fams = len({q.family_id for q in qs})
+    on_quar = sum(1 for q in qs if str(q.id) in quar)
+    worst = p.worst_exposure_pct
+    cap = settings.EXPOSURE_CAP_PCT
+    checks = [
+        cs.CardCheck(
+            key="length",
+            label="Paper length",
+            ok=n == PAPER_LENGTH,
+            value=f"{n} questions, {sum(q.marks for q in qs)} marks",
+        ),
+        cs.CardCheck(
+            key="topics",
+            label="Topic balance",
+            ok=worst_topic <= TOPIC_MAX,
+            value=f"{len(per_topic)} topics, at most {worst_topic} from one (limit {TOPIC_MAX})",
+        ),
+        cs.CardCheck(
+            key="difficulty",
+            label="Difficulty band",
+            ok=BAND[0] <= avg <= BAND[1],
+            value=f"average {avg:.2f} (allowed {BAND[0]}-{BAND[1]})",
+        ),
+        cs.CardCheck(
+            key="families",
+            label="One question per family",
+            ok=fams == n,
+            value=f"{fams} families for {n} questions",
+        ),
+        cs.CardCheck(
+            key="quarantine",
+            label="No quarantined questions",
+            ok=on_quar == 0,
+            value=f"{on_quar} quarantined on the paper",
+        ),
+        cs.CardCheck(
+            key="exposure",
+            label="Worst insider exposure",
+            ok=worst is not None and worst <= cap,
+            value=f"{worst:.1f}% (cap {cap:g}%)" if worst is not None else "not computed",
+        ),
+    ]
+    printed = db.scalar(
+        select(models.LedgerEvent.at).where(
+            models.LedgerEvent.type == "dna.booklets",
+            models.LedgerEvent.object_id == str(p.id),
+        )
+    )
+    content = (
+        f"Sealed: {n} questions, each encrypted with its own key. The full paper is put "
+        "together only inside the print job."
+        if printed is None
+        else f"Opened once, by the print job (ledger event dna.booklets at "
+        f"{clock.to_utc(printed):%Y-%m-%d %H:%M} UTC). Nobody else has read the full paper."
+    )
+    return cs.ApprovalCard(
+        content=content,
+        checks=checks,
+        all_ok=all(c.ok for c in checks),
+        cap_pct=cap,
+        approvers=sorted(settings.paper_approvers),
+    )
+
+
 def approve(
     db: Session, actor: models.User, paper_id: uuid.UUID, decision: str, note: str | None
 ) -> models.Paper:
@@ -274,6 +368,16 @@ def approve(
         raise LookupError("no such paper")
     if p.status != "draft":
         raise ApprovalError(f"Paper v{p.version} is {p.status}; only drafts take approvals.")
+    if actor.code not in settings.paper_approvers:
+        raise ApprovalError(
+            f"{actor.code} is not one of the paper approvers "
+            f"({', '.join(sorted(settings.paper_approvers))})."
+        )
+    if decision == "approve":
+        card = approval_card(db, p)
+        failing = [c.label for c in card.checks if not c.ok]
+        if failing:
+            raise ApprovalError("The approval card has failing checks: " + ", ".join(failing))
     exists = db.scalar(
         select(models.Approval).where(
             models.Approval.object_type == "paper",

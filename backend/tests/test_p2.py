@@ -536,3 +536,41 @@ def test_unsigned_versions_carry_no_weight_until_the_setter_signs(
     # the codebook only uses signed-off versions once regenerated
     out = api.post("/api/codebook/generate", headers=login(api, "admin"), json={}).json()
     assert out["positions"] == before + 1
+
+
+# --------------------------------------------------------------------------- approver card
+
+
+def test_approvers_judge_by_numbers_only(api: TestClient, full: Session) -> None:
+    """The two approvers see a card of checks, never question text; only they may
+    approve, and a failing check blocks approval."""
+    pid = api.post("/api/papers/compile", headers=login(api, "admin"), json={}).json()["paper"][
+        "id"
+    ]
+    o1 = login(api, "official", "O-01")
+    d = api.get(f"/api/papers/{pid}", headers=o1).json()
+    card = d["card"]
+    assert card["all_ok"] is True and card["question_text_shown"] is False
+    assert card["approvers"] == ["O-01", "O-02"]
+    assert {c["key"] for c in card["checks"]} >= {"length", "topics", "difficulty", "exposure"}
+    assert "text" not in d["questions"][0] and "options" not in d["questions"][0]
+    # a centre official is not an approver
+    r = api.post(
+        f"/api/papers/{pid}/approve",
+        headers=login(api, "official", "O-03"),
+        json={"decision": "approve"},
+    )
+    assert (
+        r.status_code == 409 and "not one of the paper approvers" in r.json()["detail"]["message"]
+    )
+    # quarantine one of its questions: the card fails and approval is refused
+    api.post(
+        "/api/phoenix/quarantine",
+        headers=login(api, "investigator"),
+        json={"question_ids": [d["questions"][0]["question_id"]], "include_family": False,
+              "reason": "Drill"},
+    )  # fmt: skip
+    card = api.get(f"/api/papers/{pid}", headers=o1).json()["card"]
+    assert card["all_ok"] is False
+    r = api.post(f"/api/papers/{pid}/approve", headers=o1, json={"decision": "approve"})
+    assert r.status_code == 409 and "No quarantined questions" in r.json()["detail"]["message"]

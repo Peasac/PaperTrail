@@ -37,8 +37,6 @@ import { formatIST, pct } from "@/lib/format";
 import { paperTone, ROLE_LABELS } from "@/lib/status";
 
 type PaperQuestion = Schemas["PaperQuestion"];
-const TOPIC_MAX = 3;
-const BAND: [number, number] = [2.0, 2.6];
 const ROLE_ORDER = ["setter", "translator", "printer"];
 
 function useProjections() {
@@ -145,44 +143,10 @@ export default function RiskCompilerPage() {
     });
   }, [projections.data, d, view]);
 
-  const check = useMemo(() => {
-    if (!d) return [];
-    const qs = d.questions;
-    const perTopic = new Map<string, number>();
-    qs.forEach((q) => perTopic.set(q.topic, (perTopic.get(q.topic) ?? 0) + 1));
-    const maxTopic = Math.max(0, ...perTopic.values());
-    const avg = qs.reduce((a, q) => a + q.difficulty, 0) / Math.max(qs.length, 1);
-    const fams = new Set(qs.map((q) => q.family_id)).size;
-    const worst = d.worst_exposure_pct ?? 0;
-    return [
-      {
-        rule: "Paper length",
-        ok: qs.length === 45,
-        value: `${qs.length} questions · ${qs.reduce((a, q) => a + q.marks, 0)} marks`,
-      },
-      {
-        rule: "Topic balance",
-        ok: maxTopic <= TOPIC_MAX,
-        value: `${perTopic.size} topics, at most ${maxTopic} from one (limit ${TOPIC_MAX})`,
-      },
-      {
-        rule: "Difficulty band",
-        ok: avg >= BAND[0] && avg <= BAND[1],
-        value: `average ${avg.toFixed(2)} (${BAND[0]}–${BAND[1]})`,
-      },
-      { rule: "One per family", ok: fams === qs.length, value: `${fams} families` },
-      {
-        rule: "Exposure cap",
-        ok: worst <= liveCap,
-        value: `worst insider ${pct(worst, 1)} (cap ${liveCap}%)`,
-      },
-      {
-        rule: "No quarantined items",
-        ok: !qs.some((q) => q.quarantined),
-        value: `${qs.filter((q) => q.quarantined).length} on paper`,
-      },
-    ];
-  }, [d, liveCap]);
+  // The approvers' card comes from the server: numbers only, never question text.
+  const card = d?.card ?? null;
+  const check = (card?.checks ?? []).map((c) => ({ rule: c.label, ok: c.ok, value: c.value }));
+  const isApprover = !!user && !!card && card.approvers.includes(user.code);
 
   const chart = useMemo(() => {
     const b =
@@ -346,18 +310,16 @@ export default function RiskCompilerPage() {
                   </motion.li>
                 ))}
               </ul>
-              {d.status === "signed" && (isAdmin || user?.role === "official") && (
+              {d.status === "signed" && isAdmin && (
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {isAdmin && (
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      loading={booklets.isPending}
-                      onClick={() => booklets.mutate(d.id)}
-                    >
-                      Print 900 booklets
-                    </Button>
-                  )}
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    loading={booklets.isPending}
+                    onClick={() => booklets.mutate(d.id)}
+                  >
+                    Print 900 booklets
+                  </Button>
                   <Button
                     variant="ghost"
                     size="sm"
@@ -388,8 +350,17 @@ export default function RiskCompilerPage() {
           )}
         </Tile>
 
-        <Tile area="text" label="Blueprint check">
-          <TileLabel>Blueprint check</TileLabel>
+        <Tile area="text" label="Approval card">
+          <TileLabel>Approval card</TileLabel>
+          <p className="mb-2 text-xs text-umber">
+            Approvers judge the paper by these numbers. No question text is shown to them.
+          </p>
+          {card && (
+            <p className="mb-2 flex items-baseline gap-2 text-xs text-umber">
+              <StatusMark tone="info" />
+              <span>{card.content}</span>
+            </p>
+          )}
           {check.length ? (
             <ul className="flex flex-col gap-1.5 text-sm">
               {check.map((c) => (
@@ -477,7 +448,7 @@ export default function RiskCompilerPage() {
                   <input
                     type="range"
                     min={8}
-                    max={30}
+                    max={50}
                     value={cap}
                     onChange={(e) => setCap(+e.target.value)}
                     className="mt-1 w-full accent-[#6E8658]"
@@ -510,13 +481,22 @@ export default function RiskCompilerPage() {
           )}
           {isOfficial && d && (
             <div className="flex flex-col gap-2">
-              {d.status !== "draft" ? (
+              {!isApprover ? (
+                <p className="text-sm text-paper/90">
+                  Papers are approved by {card?.approvers.join(" and ") ?? "the two approvers"}.
+                </p>
+              ) : d.status !== "draft" ? (
                 <p className="text-sm text-paper/90">
                   v{d.version} is {d.status}. Only drafts take approvals.
                 </p>
               ) : mine ? (
                 <p className="text-sm text-paper/90">
-                  You recorded a decision on v{d.version}. A second official must approve.
+                  You recorded a decision on v{d.version}. A second approver must decide.
+                </p>
+              ) : !card?.all_ok ? (
+                <p className="text-sm text-paper/90">
+                  A check on the approval card fails, so v{d.version} cannot be approved. Reject it
+                  or ask for a recompile.
                 </p>
               ) : (
                 <div className="flex gap-2">

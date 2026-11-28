@@ -68,6 +68,24 @@ class ApprovalRow(BaseModel):
     at: UtcDatetime
 
 
+class CardCheck(BaseModel):
+    key: str
+    label: str
+    ok: bool
+    value: str
+
+
+class ApprovalCard(BaseModel):
+    """What an approver judges the paper by: numbers only, never question text."""
+
+    checks: list[CardCheck]
+    all_ok: bool
+    cap_pct: float
+    approvers: list[str]  # who may approve papers (two people)
+    question_text_shown: bool = False
+    content: str  # where the paper's text is: sealed, or opened once by the print job
+
+
 class PaperDetail(Paper):
     questions: list[PaperQuestion]
     approvals: list[ApprovalRow]
@@ -76,6 +94,7 @@ class PaperDetail(Paper):
     per_user: list[UserShare] = []
     baselines: dict[str, float] = {}  # worst exposure % of random / normal assembly at compile
     new_share_pct: float | None = None  # share of questions written this cycle
+    card: ApprovalCard | None = None
 
 
 class ApproveIn(BaseModel):

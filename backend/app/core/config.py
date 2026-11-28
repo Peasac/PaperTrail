@@ -36,6 +36,7 @@ class Settings(BaseSettings):
     WITNESS_URL: str = "http://localhost:8100"
     CHECKPOINT_MINUTES: int = 5
 
+    PAPER_APPROVERS: str = "O-01,O-02"  # the two officials who approve papers
     EXPOSURE_CAP_PCT: float = 35  # 4 translators share every block: ~25% each is unavoidable
     ATTRIBUTION_EPSILON: float = 0.05
     ATTRIBUTION_TAU_LOG10: float | None = None
@@ -72,6 +73,10 @@ class Settings(BaseSettings):
     @property
     def hosted(self) -> bool:
         return self.DEPLOY_ENV == "hosted"
+
+    @property
+    def paper_approvers(self) -> set[str]:
+        return {c.strip() for c in self.PAPER_APPROVERS.split(",") if c.strip()}
 
     @property
     def demo_passwords(self) -> dict[str, str]:

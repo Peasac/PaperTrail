@@ -1383,6 +1383,27 @@ export interface components {
       /** Acknowledged By */
       acknowledged_by?: string | null;
     };
+    /**
+     * ApprovalCard
+     * @description What an approver judges the paper by: numbers only, never question text.
+     */
+    ApprovalCard: {
+      /** Checks */
+      checks: components["schemas"]["CardCheck"][];
+      /** All Ok */
+      all_ok: boolean;
+      /** Cap Pct */
+      cap_pct: number;
+      /** Approvers */
+      approvers: string[];
+      /**
+       * Question Text Shown
+       * @default false
+       */
+      question_text_shown: boolean;
+      /** Content */
+      content: string;
+    };
     /** ApprovalRow */
     ApprovalRow: {
       /** Approver Code */
@@ -1729,6 +1750,17 @@ export interface components {
       n?: number | null;
       /** Planted Above Tau */
       planted_above_tau?: number | null;
+    };
+    /** CardCheck */
+    CardCheck: {
+      /** Key */
+      key: string;
+      /** Label */
+      label: string;
+      /** Ok */
+      ok: boolean;
+      /** Value */
+      value: string;
     };
     /** ChannelResult */
     ChannelResult: {
@@ -2659,6 +2691,7 @@ export interface components {
       };
       /** New Share Pct */
       new_share_pct?: number | null;
+      card?: components["schemas"]["ApprovalCard"] | null;
     };
     /** PaperQuestion */
     PaperQuestion: {
