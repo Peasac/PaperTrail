@@ -45,7 +45,7 @@ Each one lives in its own package under `backend/app/`.
 - **psycopg 3.** The PostgreSQL driver (`postgresql+psycopg://`).
 - **pydantic-settings.** Loads `.env` into `app.core.config.settings`.
 - **httpx.** Backend → witness calls.
-- **PostgreSQL 16.** The main database. Reliable, handles JSON columns (for event payloads and variant data) SQLite is the default for the local demo (`scripts/run_local.*` sets `DATABASE_URL=sqlite:///.../dev.db`); every feature and test also runs on PostgreSQL.
+- **PostgreSQL 16.** The main database. Reliable, handles JSON columns (for event payloads and variant data). SQLite is the default for the local demo (`scripts/run_local.*` sets `DATABASE_URL=sqlite:///.../dev.db`); every feature and test also runs on PostgreSQL.
 - **APScheduler.** Runs background jobs inside the backend:
   - the SealChain alert engine every 30 seconds (a safety net: alerts are also evaluated immediately after every `POST /scans` and `POST /demo/clock`)
   - ledger checkpoints every 5 minutes

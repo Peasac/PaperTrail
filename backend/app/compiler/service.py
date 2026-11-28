@@ -1,0 +1,344 @@
+"""Risk Compiler service (module 2). Owner: P2."""
+
+from __future__ import annotations
+
+import json
+import uuid
+from typing import Any
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app import ledger
+from app.compiler import model
+from app.compiler import schemas as cs
+from app.core import clock, schemas
+from app.core.security import sha256_hex
+from app.db import models
+from app.exposure.service import exposure_sets, paper_shares, users_by_id
+
+APPROVALS_NEEDED = 2
+
+
+class NoFairPaper(Exception):
+    """No paper meets every rule (blueprint, band, families, quarantine and the cap)."""
+
+
+def demo_exam(db: Session) -> models.Exam:
+    exam = db.scalar(select(models.Exam).order_by(models.Exam.starts_at).limit(1))
+    if exam is None:
+        raise LookupError("no exam; run the seed first")
+    return exam
+
+
+def quarantined_ids(db: Session) -> set[uuid.UUID]:
+    return set(db.scalars(select(models.Quarantine.question_id)))
+
+
+NEW_DAYS = 30  # "written this cycle"
+
+
+def items(db: Session) -> list[model.Item]:
+    """Every eligible question (decoys never are)."""
+    out = []
+    cutoff = clock.to_utc(clock.now()).timestamp() - NEW_DAYS * 86400
+    for q in db.scalars(
+        select(models.Question)
+        .where(models.Question.is_decoy.is_(False))
+        .order_by(models.Question.code)
+    ):
+        out.append(
+            model.Item(
+                id=str(q.id),
+                subject=q.subject,
+                topic=q.topic,
+                family=q.family_id,
+                difficulty=q.difficulty,
+                marks=q.marks,
+                fresh=clock.to_utc(q.created_at).timestamp(),
+                new=clock.to_utc(q.created_at).timestamp() >= cutoff,
+            )
+        )
+    return out
+
+
+def _exposure_str(db: Session) -> dict[str, set[str]]:
+    return {code: {str(q) for q in qs} for code, qs in exposure_sets(db).items()}
+
+
+def paper_schema(db: Session, p: models.Paper) -> schemas.Paper:
+    users = users_by_id(db)
+    return schemas.Paper(
+        id=str(p.id),
+        exam_id=str(p.exam_id),
+        version=p.version,
+        status=p.status,  # type: ignore[arg-type]
+        status_label=schemas.PAPER_STATUS_LABELS[p.status],
+        question_ids=list(p.question_ids),
+        worst_exposure_pct=p.worst_exposure_pct,
+        worst_user_code=users[p.worst_user_id].code if p.worst_user_id in users else None,
+        signed_hash=p.signed_hash,
+        created_at=p.created_at,
+    )
+
+
+def per_user(db: Session, p: models.Paper) -> list[cs.UserShare]:
+    users = {u.code: u for u in users_by_id(db).values()}
+    shares = paper_shares(db, p)
+    return sorted(
+        (cs.UserShare(user_code=c, role=users[c].role, exposure_pct=v) for c, v in shares.items()),
+        key=lambda s: (-s.exposure_pct, s.user_code),
+    )
+
+
+def spec_from(body: cs.CompileIn, db: Session, pin: set[str] | None = None) -> model.Spec:
+    excl = {str(q) for q in body.exclusions} | {str(q) for q in quarantined_ids(db)}
+    return model.Spec(
+        n=body.n_questions,
+        blueprint={s: (int(r.min), int(r.max)) for s, r in body.blueprint.items()},
+        difficulty=(body.difficulty.min, body.difficulty.max),
+        cap_pct=body.cap_pct,
+        min_new=round(body.n_questions * body.new_min_pct / 100),
+        exclude=excl,
+        pin=pin or set(),
+        time_limit_s=body.time_limit_s,
+    )
+
+
+def new_paper(
+    db: Session,
+    actor: models.User | None,
+    exam: models.Exam,
+    result: model.Result,
+    parent: models.Paper | None,
+    params: dict[str, Any],
+    event: str = "compiler.compile",
+) -> models.Paper:
+    version = (
+        int(
+            db.scalar(select(func.max(models.Paper.version)).where(models.Paper.exam_id == exam.id))
+            or 0
+        )
+        + 1
+    )
+    p = models.Paper(
+        exam_id=exam.id,
+        version=version,
+        status="draft",
+        question_ids=result.chosen,
+        parent_paper_id=parent.id if parent else None,
+        created_at=clock.now(),
+    )
+    db.add(p)
+    db.flush()
+    shares = paper_shares(db, p)
+    worst_code = max(shares, key=lambda c: (shares[c], c)) if shares else None
+    p.worst_exposure_pct = shares.get(worst_code, 0.0) if worst_code else 0.0
+    by_code = {u.code: u for u in users_by_id(db).values()}
+    p.worst_user_id = by_code[worst_code].id if worst_code and shares[worst_code] > 0 else None
+    ledger.append(
+        db,
+        actor.id if actor else None,
+        event,
+        "paper",
+        str(p.id),
+        {
+            "version": version,
+            "n": len(result.chosen),
+            "worst_exposure_pct": p.worst_exposure_pct,
+            "solve_ms": result.solve_ms,
+            "parent_paper_id": str(parent.id) if parent else None,
+            **params,
+        },
+    )
+    return p
+
+
+def compile_paper(
+    db: Session, actor: models.User | None, body: cs.CompileIn
+) -> tuple[models.Paper, model.Result, dict[str, Any]]:
+    exam = db.get(models.Exam, body.exam_id) if body.exam_id else demo_exam(db)
+    if exam is None:
+        raise LookupError("no such exam")
+    its = items(db)
+    exposure = _exposure_str(db)
+    spec = spec_from(body, db)
+    result = model.solve(its, exposure, spec)
+    if result is None:
+        raise NoFairPaper(
+            f"No paper meets the blueprint, difficulty band and the {body.cap_pct}% cap with the "
+            "questions still available."
+        )
+    pool = [it for it in its if it.id not in spec.exclude]
+    baselines = {
+        "random": model.random_baseline(pool, exposure, spec),
+        "normal": model.normal_baseline(pool, exposure, spec),
+    }
+    params = {
+        "cap_pct": body.cap_pct,
+        "new_min_pct": body.new_min_pct,
+        "difficulty": [body.difficulty.min, body.difficulty.max],
+        "baseline_random": baselines["random"]["worst_exposure_pct"],
+        "baseline_normal": baselines["normal"]["worst_exposure_pct"],
+    }
+    p = new_paper(db, actor, exam, result, None, params)
+    return p, result, baselines
+
+
+def list_papers(db: Session, exam_id: uuid.UUID | None = None) -> list[models.Paper]:
+    q = select(models.Paper).order_by(models.Paper.version.desc())
+    if exam_id:
+        q = q.where(models.Paper.exam_id == exam_id)
+    return list(db.scalars(q))
+
+
+def approvals(db: Session, p: models.Paper) -> list[cs.ApprovalRow]:
+    users = users_by_id(db)
+    rows = db.scalars(
+        select(models.Approval)
+        .where(models.Approval.object_type == "paper", models.Approval.object_id == str(p.id))
+        .order_by(models.Approval.at)
+    )
+    return [
+        cs.ApprovalRow(
+            approver_code=users[a.approver_id].code, decision=a.decision, note=a.note, at=a.at
+        )
+        for a in rows
+    ]  # type: ignore[arg-type]
+
+
+def detail(db: Session, p: models.Paper) -> cs.PaperDetail:
+    qmap = {
+        str(q.id): q
+        for q in db.scalars(
+            select(models.Question).where(
+                models.Question.id.in_([uuid.UUID(i) for i in p.question_ids])
+            )
+        )
+    }
+    quar = {str(q) for q in quarantined_ids(db)}
+    order = {"Physics": 0, "Chemistry": 1, "Biology": 2}
+    qs = sorted(
+        (
+            cs.PaperQuestion(
+                question_id=i,
+                code=qmap[i].code,
+                subject=qmap[i].subject,
+                topic=qmap[i].topic,
+                difficulty=qmap[i].difficulty,
+                marks=qmap[i].marks,
+                family_id=qmap[i].family_id,
+                quarantined=i in quar,
+            )
+            for i in p.question_ids
+        ),
+        key=lambda q: (order.get(q.subject, 9), q.code),
+    )
+    base = paper_schema(db, p)
+    return cs.PaperDetail(
+        **base.model_dump(),
+        questions=qs,
+        approvals=approvals(db, p),
+        parent_paper_id=str(p.parent_paper_id) if p.parent_paper_id else None,
+        per_user=per_user(db, p),
+    )
+
+
+class ApprovalError(Exception):
+    pass
+
+
+def approve(
+    db: Session, actor: models.User, paper_id: uuid.UUID, decision: str, note: str | None
+) -> models.Paper:
+    p = db.get(models.Paper, paper_id)
+    if p is None:
+        raise LookupError("no such paper")
+    if p.status != "draft":
+        raise ApprovalError(f"Paper v{p.version} is {p.status}; only drafts take approvals.")
+    exists = db.scalar(
+        select(models.Approval).where(
+            models.Approval.object_type == "paper",
+            models.Approval.object_id == str(p.id),
+            models.Approval.approver_id == actor.id,
+        )
+    )
+    if exists:
+        raise ApprovalError(
+            f"{actor.code} has already recorded a decision on v{p.version}; "
+            "a second official must approve."
+        )
+    db.add(
+        models.Approval(
+            object_type="paper",
+            object_id=str(p.id),
+            approver_id=actor.id,
+            decision=decision,
+            note=note,
+            at=clock.now(),
+        )
+    )
+    db.flush()
+    ledger.append(
+        db,
+        actor.id,
+        "compiler.approve",
+        "paper",
+        str(p.id),
+        {"decision": decision, "version": p.version},
+    )
+    yes = db.scalar(
+        select(func.count(models.Approval.id)).where(
+            models.Approval.object_type == "paper",
+            models.Approval.object_id == str(p.id),
+            models.Approval.decision == "approve",
+        )
+    )
+    if decision == "approve" and (yes or 0) >= APPROVALS_NEEDED:
+        sign(db, actor, p)
+    return p
+
+
+def sign(db: Session, actor: models.User | None, p: models.Paper) -> None:
+    body = json.dumps(
+        {"exam_id": str(p.exam_id), "version": p.version, "question_ids": sorted(p.question_ids)},
+        sort_keys=True,
+    )
+    p.signed_hash = sha256_hex(body.encode())
+    p.status = "signed"
+    ledger.append(
+        db,
+        actor.id if actor else None,
+        "compiler.sign",
+        "paper",
+        str(p.id),
+        {"version": p.version, "signed_hash": p.signed_hash},
+    )
+    # one signed version per exam: the new one supersedes the old
+    for old in db.scalars(
+        select(models.Paper).where(
+            models.Paper.exam_id == p.exam_id,
+            models.Paper.status == "signed",
+            models.Paper.id != p.id,
+        )
+    ):
+        old.status = "revoked"
+        ledger.append(
+            db,
+            actor.id if actor else None,
+            "compiler.revoke",
+            "paper",
+            str(old.id),
+            {"version": old.version, "superseded_by": str(p.id)},
+        )
+
+
+def signed_paper(db: Session, exam_id: uuid.UUID | None = None) -> models.Paper | None:
+    q = (
+        select(models.Paper)
+        .where(models.Paper.status == "signed")
+        .order_by(models.Paper.version.desc())
+    )
+    if exam_id:
+        q = q.where(models.Paper.exam_id == exam_id)
+    return db.scalar(q.limit(1))

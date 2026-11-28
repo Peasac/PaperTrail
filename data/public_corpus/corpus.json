@@ -1,0 +1,322 @@
+[
+ {
+  "id": "PUB-001",
+  "text": "Calculate the acceleration of a body whose velocity changes from 0 to 20 m/s in 5 seconds."
+ },
+ {
+  "id": "PUB-002",
+  "text": "A body starting from rest moves with uniform acceleration. Find the distance covered in a given time."
+ },
+ {
+  "id": "PUB-003",
+  "text": "An object is dropped from a height. Find the time it takes to reach the ground (g = 10 m/s²)."
+ },
+ {
+  "id": "PUB-004",
+  "text": "State Newton's second law of motion and find the force needed to accelerate a 10 kg mass at 2 m/s²."
+ },
+ {
+  "id": "PUB-005",
+  "text": "Define momentum. Find the momentum of a body of mass 2 kg moving at 5 m/s."
+ },
+ {
+  "id": "PUB-006",
+  "text": "Find the work done when a force of 10 N moves a body through 5 m in the direction of the force."
+ },
+ {
+  "id": "PUB-007",
+  "text": "Calculate the kinetic energy of a body of mass 4 kg moving with a velocity of 3 m/s."
+ },
+ {
+  "id": "PUB-008",
+  "text": "Find the potential energy of a 5 kg object raised to a height of 10 m."
+ },
+ {
+  "id": "PUB-009",
+  "text": "A potential difference of 12 V is applied across a resistor of 4 ohm. Find the current."
+ },
+ {
+  "id": "PUB-010",
+  "text": "Find the equivalent resistance of two resistors of 6 ohm and 3 ohm connected in parallel."
+ },
+ {
+  "id": "PUB-011",
+  "text": "Calculate the power of an electric bulb that draws 0.5 A from a 220 V supply."
+ },
+ {
+  "id": "PUB-012",
+  "text": "How much charge flows through a conductor when a current of 2 A flows for 10 s?"
+ },
+ {
+  "id": "PUB-013",
+  "text": "Calculate the heat required to raise the temperature of 1 kg of water by 10 °C."
+ },
+ {
+  "id": "PUB-014",
+  "text": "Find the pressure exerted by a force of 100 N acting on an area of 2 square metres."
+ },
+ {
+  "id": "PUB-015",
+  "text": "A wave has a frequency of 100 Hz and a wavelength of 2 m. Find its speed."
+ },
+ {
+  "id": "PUB-016",
+  "text": "Find the power of a convex lens of focal length 50 cm."
+ },
+ {
+  "id": "PUB-017",
+  "text": "State Hooke's law and find the extension of a spring of constant 100 N/m under a load of 10 N."
+ },
+ {
+  "id": "PUB-018",
+  "text": "State the principle of moments with an example of a balanced lever."
+ },
+ {
+  "id": "PUB-019",
+  "text": "Find the speed of a body moving in a circle of radius 7 m that completes one round in 22 s."
+ },
+ {
+  "id": "PUB-020",
+  "text": "Calculate the efficiency of a machine whose output is 80 J for an input of 100 J."
+ },
+ {
+  "id": "PUB-021",
+  "text": "Calculate the number of moles in 18 g of water."
+ },
+ {
+  "id": "PUB-022",
+  "text": "What is the mass of one mole of carbon dioxide?"
+ },
+ {
+  "id": "PUB-023",
+  "text": "Find the molarity of a solution containing 4 g of sodium hydroxide in 1 litre of solution."
+ },
+ {
+  "id": "PUB-024",
+  "text": "What volume does one mole of any gas occupy at STP?"
+ },
+ {
+  "id": "PUB-025",
+  "text": "What is the pH of a solution whose hydrogen ion concentration is 0.001 mol per litre?"
+ },
+ {
+  "id": "PUB-026",
+  "text": "Find the percentage of carbon in methane."
+ },
+ {
+  "id": "PUB-027",
+  "text": "Define half-life of a radioactive substance."
+ },
+ {
+  "id": "PUB-028",
+  "text": "Calculate the mass of carbon dioxide formed when 12 g of carbon burns completely."
+ },
+ {
+  "id": "PUB-029",
+  "text": "Write the chemical symbols of sodium, potassium and iron."
+ },
+ {
+  "id": "PUB-030",
+  "text": "Name the functional group present in ethanol."
+ },
+ {
+  "id": "PUB-031",
+  "text": "What is the chemical name of baking soda? Give one use."
+ },
+ {
+  "id": "PUB-032",
+  "text": "How will you test for the presence of carbon dioxide gas?"
+ },
+ {
+  "id": "PUB-033",
+  "text": "Name the group of elements known as halogens and give their group number."
+ },
+ {
+  "id": "PUB-034",
+  "text": "What is the common name of calcium oxychloride?"
+ },
+ {
+  "id": "PUB-035",
+  "text": "Which gas burns with a pop sound?"
+ },
+ {
+  "id": "PUB-036",
+  "text": "What is the chemical name of plaster of Paris?"
+ },
+ {
+  "id": "PUB-037",
+  "text": "Name the functional group present in acetic acid."
+ },
+ {
+  "id": "PUB-038",
+  "text": "What are noble gases? Why are they unreactive?"
+ },
+ {
+  "id": "PUB-039",
+  "text": "What are transition elements?"
+ },
+ {
+  "id": "PUB-040",
+  "text": "What is the chemical symbol of silver?"
+ },
+ {
+  "id": "PUB-041",
+  "text": "Which organelle is known as the powerhouse of the cell?"
+ },
+ {
+  "id": "PUB-042",
+  "text": "Name the cell organelle where proteins are made."
+ },
+ {
+  "id": "PUB-043",
+  "text": "Where does photosynthesis take place in a plant cell?"
+ },
+ {
+  "id": "PUB-044",
+  "text": "What is the function of lysosomes? Why are they called suicide bags?"
+ },
+ {
+  "id": "PUB-045",
+  "text": "Name the hormone that controls blood sugar and the gland that makes it."
+ },
+ {
+  "id": "PUB-046",
+  "text": "Which gland secretes thyroxine?"
+ },
+ {
+  "id": "PUB-047",
+  "text": "Name the hormone released in emergencies by the adrenal gland."
+ },
+ {
+  "id": "PUB-048",
+  "text": "Which disease is caused by the deficiency of vitamin C?"
+ },
+ {
+  "id": "PUB-049",
+  "text": "Name the disease caused by a lack of vitamin D in children."
+ },
+ {
+  "id": "PUB-050",
+  "text": "Deficiency of which vitamin causes night blindness?"
+ },
+ {
+  "id": "PUB-051",
+  "text": "Name the enzyme present in saliva and the food it acts on."
+ },
+ {
+  "id": "PUB-052",
+  "text": "Which enzyme digests proteins in the stomach?"
+ },
+ {
+  "id": "PUB-053",
+  "text": "What is the role of xylem in plants?"
+ },
+ {
+  "id": "PUB-054",
+  "text": "What is the function of phloem?"
+ },
+ {
+  "id": "PUB-055",
+  "text": "What are stomata? Give their function."
+ },
+ {
+  "id": "PUB-056",
+  "text": "What is the function of red blood cells?"
+ },
+ {
+  "id": "PUB-057",
+  "text": "What is the role of platelets in our blood?"
+ },
+ {
+  "id": "PUB-058",
+  "text": "Name the structural and functional unit of the kidney."
+ },
+ {
+  "id": "PUB-059",
+  "text": "Where does gas exchange take place in the lungs?"
+ },
+ {
+  "id": "PUB-060",
+  "text": "Which organism causes malaria?"
+ },
+ {
+  "id": "PUB-061",
+  "text": "Tuberculosis is caused by which type of microorganism?"
+ },
+ {
+  "id": "PUB-062",
+  "text": "Give the phenotypic ratio of a monohybrid cross in the F2 generation."
+ },
+ {
+  "id": "PUB-063",
+  "text": "What is the phenotypic ratio of a dihybrid cross in the F2 generation?"
+ },
+ {
+  "id": "PUB-064",
+  "text": "Define cardiac output."
+ },
+ {
+  "id": "PUB-065",
+  "text": "How is the magnification of a drawing calculated?"
+ },
+ {
+  "id": "PUB-066",
+  "text": "Name a disease caused by a virus."
+ },
+ {
+  "id": "PUB-067",
+  "text": "What does a meristem do in a plant?"
+ },
+ {
+  "id": "PUB-068",
+  "text": "What is the function of white blood cells?"
+ },
+ {
+  "id": "PUB-069",
+  "text": "Which part of the cell contains DNA?"
+ },
+ {
+  "id": "PUB-070",
+  "text": "What is the function of the Golgi apparatus?"
+ },
+ {
+  "id": "PUB-071",
+  "text": "Name the hormone made by the testes."
+ },
+ {
+  "id": "PUB-072",
+  "text": "Which vitamin helps in blood clotting?"
+ },
+ {
+  "id": "PUB-073",
+  "text": "What is the role of root hairs?"
+ },
+ {
+  "id": "PUB-074",
+  "text": "Name the enzyme that breaks down fats."
+ },
+ {
+  "id": "PUB-075",
+  "text": "What is plasma? Give its function."
+ },
+ {
+  "id": "PUB-076",
+  "text": "Name the disease caused by a fungus that affects the skin."
+ },
+ {
+  "id": "PUB-077",
+  "text": "Which hormone is secreted by the pineal gland?"
+ },
+ {
+  "id": "PUB-078",
+  "text": "Calculate the speed of light in a medium of refractive index 1.5."
+ },
+ {
+  "id": "PUB-079",
+  "text": "Find the weight of a 10 kg body on a planet where g is 4 m/s²."
+ },
+ {
+  "id": "PUB-080",
+  "text": "A car travels 120 km in 2 hours. Find its average speed."
+ }
+]

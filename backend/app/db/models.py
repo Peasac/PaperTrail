@@ -175,6 +175,7 @@ class Question(Base):
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=_uuid)
     code: Mapped[str] = mapped_column(String(16), unique=True)  # PHY-017 (display only)
     family_id: Mapped[str] = mapped_column(String(24), index=True)  # PHY-F012
+    block_id: Mapped[str | None] = mapped_column(String(16), index=True)  # PHY-B03 (None: decoys)
     subject: Mapped[str] = mapped_column(String(32), index=True)
     topic: Mapped[str] = mapped_column(String(64))
     difficulty: Mapped[int] = mapped_column(Integer)  # 1-5

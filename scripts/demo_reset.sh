@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Reset the demo to a known state: fresh database, fresh witness, demo clock at zero,
-# then load the cast and the physical chain (and P2's seeds once they exist).
+# then load the cast, the physical chain, the question bank, insiders, paper v1 and booklets.
 #
 #   bash scripts/demo_reset.sh            # database from DATABASE_URL, witness file
 #

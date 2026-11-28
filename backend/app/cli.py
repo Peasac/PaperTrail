@@ -1,7 +1,7 @@
 """Command line helpers.
 
 python -m app.cli keys [--write]   generate MASTER_KEY, QR_HMAC_KEY and the Ed25519 seed
-python -m app.cli seed             load the demo cast (+ data/seeds/ once P2's loader lands)
+python -m app.cli seed             cast, physical chain, bank, insiders, paper v1, booklets
 python -m app.cli checkpoint       create a ledger checkpoint now
 python -m app.cli verify           verify the ledger chain and checkpoints
 """
@@ -60,7 +60,11 @@ def cmd_seed() -> None:
     with session_scope() as db:
         chain = seed_chain(db)
     print("physical chain:", json.dumps(chain))
-    # P2: call the question-bank / insiders / access-log / booklet loader from here.
+    from app.dna.loader import seed_all
+
+    with session_scope() as db:
+        p2 = seed_all(db)
+    print("bank, insiders, papers:", json.dumps(p2))
 
 
 def cmd_checkpoint() -> None:

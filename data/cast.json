@@ -2,7 +2,7 @@
   "_note": "Shared demo cast. SYNTHETIC ONLY: fictional names, codes and places. Owner: P1. P2's data/generate.py reads users and sites from here so codes match everywhere. Coordinates are a single city so the map is readable; site names are invented.",
   "exam": {
     "code": "DEMO-2026",
-    "name": "National Entrance Test (demo, synthetic)",
+    "name": "National Entrance Test 2026",
     "starts_in_minutes": 120
   },
   "users": [
