@@ -253,9 +253,7 @@ export function TopNav() {
 
 export function Footer() {
   return (
-    <footer className="mx-auto max-w-[1680px] px-3 pb-28 pt-6 text-xs text-umber md:px-4 md:pb-8 xl:px-6">
-      All data is synthetic. PaperTrail outputs leads, never verdicts about people.
-    </footer>
+    <footer className="mx-auto max-w-[1680px] px-3 pb-28 pt-6 text-xs text-umber md:px-4 md:pb-8 xl:px-6"></footer>
   );
 }
 

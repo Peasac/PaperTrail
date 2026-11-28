@@ -19,10 +19,6 @@ const POINTS = [
     "What it never does",
     "It never decides that a person is responsible. It produces leads that need a second, independent piece of evidence.",
   ],
-  [
-    "This demo",
-    "Everything here is synthetic: no real people, phone numbers, ID numbers or exam questions.",
-  ],
 ] as const;
 
 export default function NoticePage() {

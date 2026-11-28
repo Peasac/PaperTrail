@@ -10,7 +10,6 @@ import { Button } from "@/components/Button";
 import { ErrorState } from "@/components/States";
 import { Scene3D } from "@/components/Scene3D";
 import { PaperStackFallback } from "@/components/SceneFallbacks";
-import { StatusChip } from "@/components/StatusChip";
 import { Footer } from "@/components/AppShell";
 import { cn } from "@/lib/cn";
 
@@ -59,7 +58,6 @@ export default function LoginPage() {
     <div className="min-h-dvh">
       <header className="mx-auto flex h-14 max-w-[1680px] items-center justify-between px-3 md:h-16 md:px-4 xl:px-6">
         <span className="display text-[15px] md:text-base">PaperTrail</span>
-        <span className="text-xs text-umber">Datanyx 2026 · ED-03</span>
       </header>
       <main className="mx-auto max-w-[1680px] px-3 md:px-4 xl:px-6">
         <BentoGrid
@@ -94,9 +92,6 @@ export default function LoginPage() {
               label="A stack of sealed exam papers"
               fallback={<PaperStackFallback />}
             />
-            <div className="absolute bottom-4 left-4 flex flex-wrap gap-2">
-              <StatusChip tone="neutral" label="All data is synthetic" />
-            </div>
           </Tile>
 
           <Tile area="card" label="Privacy notice">

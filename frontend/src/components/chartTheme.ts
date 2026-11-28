@@ -1,7 +1,7 @@
 /**
  * Recharts styling (DESIGN.md section 3). Series order: steel, moss, umber, ink, mist.
  * "Ours vs baseline": ours = moss, baselines = umber and mist.
- * Simulation charts carry the caption "From our synthetic Red Team runs".
+ * Simulation charts carry the caption "From our Red Team runs" plus the run count.
  */
 export const SERIES = ["#73A1B2", "#6E8658", "#57473A", "#290907", "#D0D5CE"] as const;
 
@@ -24,5 +24,5 @@ export const chartTheme = {
       color: "#290907",
     },
   },
-  simulationCaption: "From our synthetic Red Team runs",
+  simulationCaption: "From our Red Team runs",
 };

@@ -192,10 +192,152 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/packets/generate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Generate Packets */
+    post: operations["generate_packets_api_packets_generate_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/packets/labels.pdf": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Labels */
+    get: operations["labels_api_packets_labels_pdf_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/packets/status": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Packets Status */
+    get: operations["packets_status_api_packets_status_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/packets/{packet_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Packet Detail */
+    get: operations["packet_detail_api_packets__packet_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/scans": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Scans */
+    get: operations["scans_api_scans_get"];
+    put?: never;
+    /** Create Scan */
+    post: operations["create_scan_api_scans_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/scans/{scan_id}/photo": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Scan Photo */
+    get: operations["scan_photo_api_scans__scan_id__photo_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/alerts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Alerts */
+    get: operations["alerts_api_alerts_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/alerts/{alert_id}/ack": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Ack */
+    post: operations["ack_api_alerts__alert_id__ack_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /** AckIn */
+    AckIn: {
+      /** Note */
+      note?: string | null;
+    };
     /** Alert */
     Alert: {
       /** Id */
@@ -233,6 +375,31 @@ export interface components {
       created_at: string;
       /** Acknowledged By */
       acknowledged_by?: string | null;
+    };
+    /** Body_create_scan_api_scans_post */
+    Body_create_scan_api_scans_post: {
+      /** Qr Payload */
+      qr_payload: string;
+      /** Lat */
+      lat: number;
+      /** Lng */
+      lng: number;
+      /** Accuracy M */
+      accuracy_m: number;
+      /**
+       * Device Time
+       * Format: date-time
+       */
+      device_time: string;
+      /** Device Id */
+      device_id: string;
+      /**
+       * Queued Offline
+       * @default false
+       */
+      queued_offline: boolean;
+      /** Photo */
+      photo?: string | null;
     };
     /** Checkpoint */
     Checkpoint: {
@@ -308,10 +475,65 @@ export interface components {
       /** Leaks Today */
       leaks_today: number;
     };
+    /** GenerateIn */
+    GenerateIn: {
+      /** Paper Id */
+      paper_id: string;
+      /**
+       * Envelopes Per Container
+       * @default 5
+       */
+      envelopes_per_container: number;
+    };
+    /** GenerateOut */
+    GenerateOut: {
+      /** Packets */
+      packets: components["schemas"]["GeneratedPacket"][];
+      /** Labels Pdf Url */
+      labels_pdf_url: string;
+    };
+    /** GeneratedPacket */
+    GeneratedPacket: {
+      /** Packet Id */
+      packet_id: string;
+      /**
+       * Type
+       * @enum {string}
+       */
+      type: "envelope" | "container";
+      /** Parent Id */
+      parent_id?: string | null;
+      /** Centre Id */
+      centre_id: string;
+    };
     /** HTTPValidationError */
     HTTPValidationError: {
       /** Detail */
       detail?: components["schemas"]["ValidationError"][];
+    };
+    /** Handler */
+    Handler: {
+      /** User Code */
+      user_code: string;
+      /**
+       * Role
+       * @enum {string}
+       */
+      role:
+        | "setter"
+        | "moderator"
+        | "translator"
+        | "printer"
+        | "controller"
+        | "official"
+        | "investigator"
+        | "admin";
+      /** First Scan At */
+      first_scan_at: string;
+      /** Last Scan At */
+      last_scan_at: string;
+      /** Checkpoint Names */
+      checkpoint_names: string[];
     };
     /** Health */
     Health: {
@@ -325,6 +547,19 @@ export interface components {
       demo_mode: boolean;
       /** Password Required */
       password_required: boolean;
+    };
+    /** LastScan */
+    LastScan: {
+      /** Lat */
+      lat: number;
+      /** Lng */
+      lng: number;
+      /** At */
+      at: string;
+      /** Checkpoint Name */
+      checkpoint_name?: string | null;
+      /** User Code */
+      user_code: string;
     };
     /** LeakClock */
     LeakClock: {
@@ -400,6 +635,186 @@ export interface components {
        */
       token_type: "bearer";
       user: components["schemas"]["User"];
+    };
+    /** NextCheckpoint */
+    NextCheckpoint: {
+      /** Name */
+      name: string;
+      /** Window Start */
+      window_start: string;
+      /** Window End */
+      window_end: string;
+    };
+    /** PacketDetail */
+    PacketDetail: {
+      /** Packet Id */
+      packet_id: string;
+      /**
+       * Type
+       * @enum {string}
+       */
+      type: "envelope" | "container";
+      /** Parent Id */
+      parent_id?: string | null;
+      /** Centre Id */
+      centre_id: string;
+      /** Centre Name */
+      centre_name: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "at_press" | "in_transit" | "at_centre" | "opened" | "alert";
+      /** Status Label */
+      status_label: string;
+      last_scan?: components["schemas"]["LastScan"] | null;
+      next_checkpoint?: components["schemas"]["NextCheckpoint"] | null;
+      /**
+       * Route
+       * @default []
+       */
+      route: components["schemas"]["RouteStop"][];
+      /** Scans */
+      scans: components["schemas"]["Scan"][];
+      /** Handlers */
+      handlers: components["schemas"]["Handler"][];
+    };
+    /** PacketStatus */
+    PacketStatus: {
+      /** Packet Id */
+      packet_id: string;
+      /**
+       * Type
+       * @enum {string}
+       */
+      type: "envelope" | "container";
+      /** Parent Id */
+      parent_id?: string | null;
+      /** Centre Id */
+      centre_id: string;
+      /** Centre Name */
+      centre_name: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "at_press" | "in_transit" | "at_centre" | "opened" | "alert";
+      /** Status Label */
+      status_label: string;
+      last_scan?: components["schemas"]["LastScan"] | null;
+      next_checkpoint?: components["schemas"]["NextCheckpoint"] | null;
+      /**
+       * Route
+       * @default []
+       */
+      route: components["schemas"]["RouteStop"][];
+    };
+    /** RouteStop */
+    RouteStop: {
+      /** Seq */
+      seq: number;
+      /** Name */
+      name: string;
+      /** Lat */
+      lat: number;
+      /** Lng */
+      lng: number;
+      /** Radius M */
+      radius_m: number;
+      /** Window Start */
+      window_start: string;
+      /** Window End */
+      window_end: string;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "handoff" | "open";
+      /** Required Scanners */
+      required_scanners: number;
+      /** Done */
+      done: boolean;
+    };
+    /** Scan */
+    Scan: {
+      /** Id */
+      id: string;
+      /** Checkpoint Name */
+      checkpoint_name?: string | null;
+      /** User Code */
+      user_code: string;
+      /** Device Id */
+      device_id: string;
+      /** Lat */
+      lat: number;
+      /** Lng */
+      lng: number;
+      /** Accuracy M */
+      accuracy_m: number;
+      /** Device Time */
+      device_time: string;
+      /** Server Time */
+      server_time: string;
+      /** Sig Valid */
+      sig_valid: boolean;
+      /** Late Sync */
+      late_sync: boolean;
+      /** Photo Url */
+      photo_url?: string | null;
+    };
+    /** ScanOut */
+    ScanOut: {
+      /** Scan Id */
+      scan_id: string;
+      /** Packet Id */
+      packet_id?: string | null;
+      /** Sig Valid */
+      sig_valid: boolean;
+      /** Checkpoint Name */
+      checkpoint_name?: string | null;
+      /** Late Sync */
+      late_sync: boolean;
+      /** Alerts Raised */
+      alerts_raised: components["schemas"]["Alert"][];
+    };
+    /**
+     * ScanRow
+     * @description A scan with its packet, for the HQ map's scan list.
+     */
+    ScanRow: {
+      /** Id */
+      id: string;
+      /** Checkpoint Name */
+      checkpoint_name?: string | null;
+      /** User Code */
+      user_code: string;
+      /** Device Id */
+      device_id: string;
+      /** Lat */
+      lat: number;
+      /** Lng */
+      lng: number;
+      /** Accuracy M */
+      accuracy_m: number;
+      /** Device Time */
+      device_time: string;
+      /** Server Time */
+      server_time: string;
+      /** Sig Valid */
+      sig_valid: boolean;
+      /** Late Sync */
+      late_sync: boolean;
+      /** Photo Url */
+      photo_url?: string | null;
+      /** Packet Id */
+      packet_id?: string | null;
+    };
+    /** StatusOut */
+    StatusOut: {
+      /** Now */
+      now: string;
+      /** Packets */
+      packets: components["schemas"]["PacketStatus"][];
     };
     /** SummaryOut */
     SummaryOut: {
@@ -800,6 +1215,281 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["TamperOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  generate_packets_api_packets_generate_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["GenerateIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GenerateOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  labels_api_packets_labels_pdf_get: {
+    parameters: {
+      query?: {
+        paper_id?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  packets_status_api_packets_status_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StatusOut"];
+        };
+      };
+    };
+  };
+  packet_detail_api_packets__packet_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        packet_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PacketDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  scans_api_scans_get: {
+    parameters: {
+      query?: {
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ScanRow"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  create_scan_api_scans_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["Body_create_scan_api_scans_post"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ScanOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  scan_photo_api_scans__scan_id__photo_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        scan_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  alerts_api_alerts_get: {
+    parameters: {
+      query?: {
+        since?: string | null;
+        severity?: string | null;
+        packet_id?: string | null;
+        open_only?: boolean;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Alert"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  ack_api_alerts__alert_id__ack_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        alert_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AckIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Alert"];
         };
       };
       /** @description Validation Error */

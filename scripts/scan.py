@@ -79,10 +79,13 @@ def main() -> None:
     )
     r.raise_for_status()
     out = r.json()
+    cp = out["checkpoint_name"] or (
+        "none (route already complete)" if out["sig_valid"] else "none (QR not verified)"
+    )
     print(
         f"{a.packet} scanned by {a.user} at {site.code}: "
         f"{'signature OK' if out['sig_valid'] else 'SIGNATURE INVALID'}, "
-        f"checkpoint: {out['checkpoint_name'] or 'none (route already complete)'}"
+        f"checkpoint: {cp}"
     )
     for al in out["alerts_raised"]:
         print(f"  [{al['severity'].upper()}] {al['message']}")
