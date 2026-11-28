@@ -1,0 +1,148 @@
+# PaperTrail
+
+**Every paper leaves a trail.**
+
+PaperTrail is a tamper-evident exam paper management system with forensic traceability. It follows a question paper from the setter's desk to the exam hall and, when a leak appears, works out what leaked, which copy it came from and what to do next.
+
+Built for **Datanyx 2026 · EdTech · Problem ED-03 (PS ID 1603)**: *Tamper-Evident Question Paper Management System with Forensic Traceability.*
+
+> **All data in this repository is synthetic.** No real names, ID numbers or exam questions. All results come from our own simulated runs.
+
+---
+
+## Why
+
+Recent exam leaks (NEET-UG 2024 and 2026, Assam board 2025, UGC-NET 2024) share a pattern: the paper escapes through **people who are allowed to touch it**, not outsiders breaking locks. In our team's sample of 31 verified leaks, an insider took part in at least 74%, and none was traced by a watermark or serial number.
+
+Most existing approaches guard the container (encryption, time locks, CCTV). PaperTrail targets three gaps:
+
+1. a fingerprint that survives retyping or memorisation
+2. one custody record from setter to exam hall
+3. a tested tool that turns a leak into a ranked list of leads
+
+## The idea: four rules
+
+| Rule | What it means |
+|---|---|
+| **Cap** | Nobody sees enough of the final paper to be worth bribing. |
+| **Mark** | Every insider copy and every printed booklet quietly names its holder. |
+| **Record** | Every hand-off goes into a log nobody can secretly edit. |
+| **Recover** | A leak triggers a rebuild of the paper, not a national cancellation. |
+
+Candidates always sit the same questions. Only insiders' pre-exam copies and hidden booklet IDs differ.
+
+Headline metric, the **Leak Clock**: minutes from first sighting of a leak to a ranked list of likely sources and a rebuilt paper.
+
+## Architecture
+
+```
+ SETTING            ASSEMBLY           PRINTING         TRANSPORT & CENTRE       ONLINE
+ ExposureGuard  ->  Risk Compiler  ->  Booklet IDs  ->  SealChain           ->  LeakWatch
+ PaperDNA (insider variants, decoys)                                              |
+                                                                                  v
+                                          LeakRadar  ->  Attribution  ->  Phoenix + Evidence Desk
+ ---------------------------------------------------------------------------------------------
+ Witness Ledger (hash-chained log underneath everything)      Red Team Lab (attacks our own system)
+```
+
+## Modules
+
+| # | Module | What it does |
+|---|---|---|
+| 1 | **ExposureGuard** | Per-question encryption, role separation, an exposure budget (no insider sees more than K% of the paper), an exposure graph, rough-sheet control and behaviour signals. |
+| 2 | **Risk Compiler** | Picks the final paper with OR-Tools CP-SAT to minimise the worst insider exposure while meeting syllabus, difficulty and family constraints. |
+| 3 | **PaperDNA** | Gives each insider a unique codeword of expert-approved question variants and option orders, plus decoy questions. Booklets carry hidden IDs (signed QR, question order, optional invisible watermark). |
+| 4 | **Witness Ledger** | Append-only, SHA-256 hash-chained, Ed25519-signed event log with Merkle checkpoints sent to an outside witness service. |
+| 5 | **LeakRadar** | Takes a suspected leak (image, PDF, text): OCR, question splitting, multilingual embedding match, variant detection, guessability score, and a verdict of "real", "not our paper" or "inconclusive". |
+| 6 | **Attribution Engine** | Ranks insiders by likelihood ratio with per-layer contributions, coverage and a capped behaviour prior. Returns a **lead** only above a calibrated threshold, otherwise **inconclusive**. |
+| 7 | **Phoenix** | Quarantines leaked questions and their families, rebuilds the paper, requires two approvals, and advises on cancellation scope. |
+| 8 | **Red Team Lab & Evidence Desk** | Attacks our own system (phone photo, retype, handwrite, paraphrase, mixed copies, log edits) with Monte Carlo metrics, and exports an evidence pack PDF with a BSA s.63 certificate template. |
+| 9 | **SealChain** | HMAC-signed QR seals on envelopes and containers, route plans with geofenced checkpoints, a mobile `/scan` page, and an alert engine (missed, early, wrong place, duplicate QR, single official, invalid signature). |
+| 10 | **LeakWatch** | Watches our own test Telegram channel, a simulated social feed and a public tipline, and pipes items into LeakRadar. |
+
+> **Lead only. Acting on a person needs a second, independent piece of evidence.**
+> PaperTrail never outputs a verdict about a person.
+
+## Tech stack
+
+**Backend:** Python 3.11, FastAPI, Pydantic v2, SQLAlchemy 2.0 + Alembic, PostgreSQL 16, APScheduler, PyJWT, `cryptography` (AES-GCM, HMAC-SHA256, Ed25519, SHA-256).
+
+**Optimisation & data science:** Google OR-Tools (CP-SAT), NetworkX, scikit-learn (IsolationForest), NumPy, pandas.
+
+**Leak forensics:** sentence-transformers (`paraphrase-multilingual-MiniLM-L12-v2`), rapidfuzz, PaddleOCR / pytesseract, OpenCV, imagehash, datasketch (optional), TrustMark (optional).
+
+**Documents:** PyMuPDF, ReportLab, qrcode.
+
+**Monitoring:** Telethon (own test channel only), simulated JSON feed, tipline form.
+
+**Frontend:** React 18, TypeScript, Vite, Tailwind CSS, React Router, TanStack Query, react-leaflet + OpenStreetMap, html5-qrcode, Recharts, Cytoscape.js.
+
+**Infrastructure:** Docker Compose, a separate witness service, cloudflared/ngrok for HTTPS on phones.
+
+Everything runs locally. No paid APIs and no third-party AI services.
+
+## Getting started
+
+```bash
+# first time
+cp .env.example .env                 # fill in keys
+docker compose up -d db witness
+cd backend && pip install -e ".[dev]" && alembic upgrade head
+python ../data/generate.py --seed 42 # writes data/seeds/
+python -m app.cli seed               # loads seeds into the database
+uvicorn app.main:app --reload        # API on :8000, docs at /docs
+
+cd frontend && npm install && npm run dev   # UI on :5173
+
+# or everything at once
+docker compose up --build
+```
+
+### Tests and checks
+
+```bash
+cd backend && pytest -q && ruff check . && ruff format --check .
+cd frontend && npm run lint && npm run typecheck
+```
+
+### Demo helpers
+
+```bash
+python scripts/print_labels.py --out labels.pdf     # QR labels for envelopes
+bash scripts/demo_reset.sh                          # reset DB + reseed + reset demo clock
+cloudflared tunnel --url http://localhost:5173      # HTTPS URL for the phone scanner
+```
+
+### Environment variables
+
+See `.env.example`. Key settings: `DATABASE_URL`, `JWT_SECRET`, `MASTER_KEY_B64`, `QR_HMAC_KEY_B64`, `LEDGER_ED25519_PRIVATE_B64`, `WITNESS_URL`, `EXPOSURE_CAP_PCT`, `ATTRIBUTION_EPSILON`, `ATTRIBUTION_TAU_LOG10`, `TELEGRAM_*`, `EXAM_DAY_MODE`, `DEMO_MODE`. Secrets are never committed.
+
+## Repository layout
+
+```
+backend/app/       one package per module (ledger, exposure, compiler, dna, seals,
+                   radar, attribution, phoenix, watch, redteam, evidence, api, core, db)
+backend/tests/
+witness/           checkpoint receiver (stands in for an outside auditor)
+frontend/src/      pages/, components/, api/, theme/
+data/              generate.py, public_corpus/, feed/, seeds/
+scripts/           print_labels.py, demo_reset.sh
+```
+
+## Synthetic dataset
+
+Generated by `data/generate.py` with a fixed seed: 300 NCERT-style questions written by us (Physics, Chemistry, Biology) with ~120 numeric variants, 24 decoys, 12 insiders, 14 days of access logs, a physical chain of 1 press, 1 warehouse, 3 centres, 6 containers, 30 envelopes and 900 booklets, a public corpus of ~80 generic questions, and ~20 simulated social posts.
+
+## Honest limits
+
+- Software cannot stop an expert memorising what they are allowed to see; the exposure cap limits how much that matters.
+- LeakWatch covers public sources and voluntary tips only, never private groups.
+- QR seals make tampering visible, not impossible.
+- Variants need expert sign-off for equal difficulty; the prototype shows the mechanism only.
+- All results come from synthetic data. Attribution outputs are leads with error bounds, not findings about people.
+- Staff monitoring must follow the DPDP Act; dashboards are pseudonymised.
+
+## Documentation
+
+- [`PAPERTRAIL_PROJECT_GUIDE.md`](PAPERTRAIL_PROJECT_GUIDE.md): the full design (modules, data model, algorithms, API, screens, demo script, success metrics).
+- [`CLAUDE.md`](CLAUDE.md): the short practical guide and the non-negotiable rules for every change.
