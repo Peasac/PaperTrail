@@ -11,20 +11,27 @@ from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from app.core import clock
+from app.core.config import settings
 from app.core.schemas import Alert
 from app.core.security import require_role
 from app.db import models
 from app.db.session import get_db
-from app.seals import generator, service
+from app.seals import generator, packing, service
 from app.seals.alerts import alert_schema
 from app.seals.schemas import (
     AckIn,
+    EnvelopeRow,
     GeneratedPacket,
     GenerateIn,
     GenerateOut,
+    PackDemoIn,
     PacketDetail,
+    PackIn,
+    PackOut,
+    PackScanRow,
     ScanOut,
     ScanRow,
+    StationOut,
     StatusOut,
 )
 
@@ -191,3 +198,107 @@ def ack(
     except LookupError as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from exc
     return alert_schema(db, a)
+
+
+# --------------------------------------------------------------------------- press packing
+
+PRESS = ("printer", "admin")
+
+
+def _scan_row(r: models.PackScan) -> PackScanRow:
+    return PackScanRow(
+        id=str(r.id),
+        booklet_id=r.booklet_id,
+        result=r.result,
+        result_label=packing.RESULT_LABELS.get(r.result, r.result),
+        ok=r.result == "packed",
+        at=r.at,
+    )
+
+
+def _packing_errors(exc: Exception) -> HTTPException:
+    if isinstance(exc, LookupError):
+        return HTTPException(status.HTTP_404_NOT_FOUND, str(exc))
+    return HTTPException(status.HTTP_409_CONFLICT, {"rule": "packing", "message": str(exc)})
+
+
+@router.get("/press/envelopes", response_model=list[EnvelopeRow])
+def press_envelopes(
+    user: models.User = require_role(*PRESS, "investigator"), db: Session = Depends(get_db)
+) -> list[EnvelopeRow]:
+    return [EnvelopeRow(**r) for r in packing.envelopes(db)]
+
+
+@router.get("/press/envelopes/{envelope_id}", response_model=StationOut)
+def press_station(
+    envelope_id: str,
+    user: models.User = require_role(*PRESS, "investigator"),
+    db: Session = Depends(get_db),
+) -> StationOut:
+    try:
+        st = packing.station(db, envelope_id)
+    except LookupError as exc:
+        raise _packing_errors(exc) from exc
+    return StationOut(**{**st, "recent": [_scan_row(r) for r in st["recent"]]})
+
+
+def _pack(db: Session, user: models.User, envelope_id: str, payload: str) -> PackOut:
+    try:
+        row, msg = packing.pack(db, user, envelope_id, payload)
+    except (LookupError, packing.PackingError) as exc:
+        raise _packing_errors(exc) from exc
+    st = packing.station(db, envelope_id)
+    return PackOut(scan=_scan_row(row), message=msg, packed=st["packed"], planned=st["planned"])
+
+
+@router.post("/press/envelopes/{envelope_id}/pack", response_model=PackOut)
+def press_pack(
+    envelope_id: str,
+    body: PackIn,
+    user: models.User = require_role(*PRESS),
+    db: Session = Depends(get_db),
+) -> PackOut:
+    return _pack(db, user, envelope_id, body.qr_payload)
+
+
+@router.post("/press/envelopes/{envelope_id}/demo-scan", response_model=PackOut)
+def press_demo_scan(
+    envelope_id: str,
+    body: PackDemoIn,
+    user: models.User = require_role(*PRESS),
+    db: Session = Depends(get_db),
+) -> PackOut:
+    """Demo buttons: scan the next booklet, one from another envelope, one already
+    packed, or a forged QR. DEMO_MODE only."""
+    if not settings.DEMO_MODE:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Demo scans are off")
+    try:
+        payload = packing.demo_payload(db, envelope_id, body.kind)
+    except (LookupError, packing.PackingError) as exc:
+        raise _packing_errors(exc) from exc
+    return _pack(db, user, envelope_id, payload)
+
+
+@router.post("/press/envelopes/{envelope_id}/seal", response_model=StationOut)
+def press_seal(
+    envelope_id: str, user: models.User = require_role(*PRESS), db: Session = Depends(get_db)
+) -> StationOut:
+    try:
+        packing.seal(db, user, envelope_id)
+    except (LookupError, packing.PackingError) as exc:
+        raise _packing_errors(exc) from exc
+    st = packing.station(db, envelope_id)
+    return StationOut(**{**st, "recent": [_scan_row(r) for r in st["recent"]]})
+
+
+@router.post("/press/reserve", response_model=StationOut, status_code=201)
+def press_reserve(
+    user: models.User = require_role(*PRESS), db: Session = Depends(get_db)
+) -> StationOut:
+    """Print a reserve envelope (30 booklets for the story centre) to pack at the press."""
+    try:
+        e = packing.print_reserve(db, user)
+    except packing.PackingError as exc:
+        raise _packing_errors(exc) from exc
+    st = packing.station(db, e.id)
+    return StationOut(**{**st, "recent": []})

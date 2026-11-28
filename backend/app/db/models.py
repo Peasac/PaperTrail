@@ -350,6 +350,22 @@ class Packet(Base):
     # at_press|in_transit|at_centre|opened (alert state is derived, not stored)
     status: Mapped[str] = mapped_column(String(16), default="at_press")
     created_at: Mapped[datetime] = mapped_column(default=now)
+    # press packing: every planned booklet scanned in, then the envelope sealed
+    packed_at: Mapped[datetime | None]
+    packed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+
+
+class PackScan(Base):
+    """One booklet QR scanned at the press packing station.
+    result: packed | wrong_envelope | duplicate | bad_qr | sealed."""
+
+    __tablename__ = "pack_scans"
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=_uuid)
+    envelope_id: Mapped[str] = mapped_column(ForeignKey("packets.id"), index=True)
+    booklet_id: Mapped[int | None] = mapped_column(BigInteger)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    at: Mapped[datetime] = mapped_column(default=now)
+    result: Mapped[str] = mapped_column(String(16))
 
 
 class RouteCheckpoint(Base):

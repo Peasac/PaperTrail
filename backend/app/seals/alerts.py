@@ -144,6 +144,24 @@ def _evaluate_packet(
     done = scanned_seqs(db, packet)
     scans = valid_scans(db, pid)
 
+    # left the press unsealed: scanned on the road before every booklet was packed in
+    if packet.type == "envelope" and packet.packed_at is None and scans:
+        from app.seals.packing import packed_ids, planned
+
+        want = planned(db, pid)
+        if want:
+            have = len([b for b in want if b in packed_ids(db, pid)])
+            _raise_once(
+                db,
+                out,
+                f"unpacked:{pid}",
+                "unpacked_dispatch",
+                "red",
+                f"{pid} was scanned on its route ({ist(scans[0].scanned_at)}) but was never "
+                f"sealed at the press: {have} of {len(want)} booklets were scanned in.",
+                pid,
+            )
+
     # wrong place: further from the checkpoint than its radius plus GPS accuracy
     for s in scans:
         cp = by_id.get(s.checkpoint_id) if s.checkpoint_id else None

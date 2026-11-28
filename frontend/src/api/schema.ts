@@ -346,6 +346,115 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/press/envelopes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Press Envelopes */
+    get: operations["press_envelopes_api_press_envelopes_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/press/envelopes/{envelope_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Press Station */
+    get: operations["press_station_api_press_envelopes__envelope_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/press/envelopes/{envelope_id}/pack": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Press Pack */
+    post: operations["press_pack_api_press_envelopes__envelope_id__pack_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/press/envelopes/{envelope_id}/demo-scan": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Press Demo Scan
+     * @description Demo buttons: scan the next booklet, one from another envelope, one already
+     *     packed, or a forged QR. DEMO_MODE only.
+     */
+    post: operations["press_demo_scan_api_press_envelopes__envelope_id__demo_scan_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/press/envelopes/{envelope_id}/seal": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Press Seal */
+    post: operations["press_seal_api_press_envelopes__envelope_id__seal_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/press/reserve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Press Reserve
+     * @description Print a reserve envelope (30 booklets for the story centre) to pack at the press.
+     */
+    post: operations["press_reserve_api_press_reserve_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/assignments": {
     parameters: {
       query?: never;
@@ -1410,6 +1519,7 @@ export interface components {
         | "opened_early"
         | "wrong_place"
         | "duplicate_qr"
+        | "unpacked_dispatch"
         | "single_official"
         | "invalid_signature"
         | "rough_sheet_mismatch"
@@ -2119,6 +2229,19 @@ export interface components {
       matching: components["schemas"]["EngineInfo"];
       ocr: components["schemas"]["EngineInfo"];
     };
+    /** EnvelopeRow */
+    EnvelopeRow: {
+      /** Envelope Id */
+      envelope_id: string;
+      /** Status */
+      status: string;
+      /** Planned */
+      planned: number;
+      /** Packed */
+      packed: number;
+      /** Sealed */
+      sealed: boolean;
+    };
     /** ExposureResult */
     ExposureResult: {
       /** Paper Version */
@@ -2680,6 +2803,47 @@ export interface components {
       window_start: string;
       /** Window End */
       window_end: string;
+    };
+    /** PackDemoIn */
+    PackDemoIn: {
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "next" | "other" | "again" | "forged";
+    };
+    /** PackIn */
+    PackIn: {
+      /** Qr Payload */
+      qr_payload: string;
+    };
+    /** PackOut */
+    PackOut: {
+      scan: components["schemas"]["PackScanRow"];
+      /** Message */
+      message: string;
+      /** Packed */
+      packed: number;
+      /** Planned */
+      planned: number;
+    };
+    /** PackScanRow */
+    PackScanRow: {
+      /** Id */
+      id: string;
+      /** Booklet Id */
+      booklet_id?: number | null;
+      /** Result */
+      result: string;
+      /** Result Label */
+      result_label: string;
+      /** Ok */
+      ok: boolean;
+      /**
+       * At
+       * Format: date-time
+       */
+      at: string;
     };
     /** PacketDetail */
     PacketDetail: {
@@ -3331,6 +3495,25 @@ export interface components {
       cursor?: string | null;
       /** Last Error */
       last_error?: string | null;
+    };
+    /** StationOut */
+    StationOut: {
+      /** Envelope Id */
+      envelope_id: string;
+      /** Status */
+      status: string;
+      /** Planned */
+      planned: number;
+      /** Packed */
+      packed: number;
+      /** Sealed */
+      sealed: boolean;
+      /** Packed At */
+      packed_at?: string | null;
+      /** Missing */
+      missing: number[];
+      /** Recent */
+      recent: components["schemas"]["PackScanRow"][];
     };
     /** StatusOut */
     StatusOut: {
@@ -4200,6 +4383,178 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  press_envelopes_api_press_envelopes_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EnvelopeRow"][];
+        };
+      };
+    };
+  };
+  press_station_api_press_envelopes__envelope_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        envelope_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StationOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  press_pack_api_press_envelopes__envelope_id__pack_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        envelope_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PackIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PackOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  press_demo_scan_api_press_envelopes__envelope_id__demo_scan_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        envelope_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PackDemoIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PackOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  press_seal_api_press_envelopes__envelope_id__seal_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        envelope_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StationOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  press_reserve_api_press_reserve_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StationOut"];
         };
       };
     };

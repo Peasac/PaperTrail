@@ -16,6 +16,7 @@ const KIND_LABELS: Record<string, string> = {
   opened_early: "Opened early",
   wrong_place: "Wrong place",
   duplicate_qr: "Duplicate QR",
+  unpacked_dispatch: "Left the press unsealed",
   single_official: "One official",
   invalid_signature: "Invalid signature",
   rough_sheet_mismatch: "Rough-sheet mismatch",

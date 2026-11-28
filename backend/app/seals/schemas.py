@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -54,3 +55,49 @@ class ScanRow(Scan):
 
 class AckIn(BaseModel):
     note: str | None = Field(None, max_length=500)
+
+
+# --------------------------------------------------------------------------- press packing
+
+
+class PackIn(BaseModel):
+    qr_payload: str = Field(max_length=200)
+
+
+class PackDemoIn(BaseModel):
+    kind: Literal["next", "other", "again", "forged"]
+
+
+class PackScanRow(BaseModel):
+    id: str
+    booklet_id: int | None = None
+    result: str
+    result_label: str
+    ok: bool
+    at: datetime
+
+
+class PackOut(BaseModel):
+    scan: PackScanRow
+    message: str
+    packed: int
+    planned: int
+
+
+class StationOut(BaseModel):
+    envelope_id: str
+    status: str
+    planned: int
+    packed: int
+    sealed: bool
+    packed_at: datetime | None = None
+    missing: list[int]
+    recent: list[PackScanRow]
+
+
+class EnvelopeRow(BaseModel):
+    envelope_id: str
+    status: str
+    planned: int
+    packed: int
+    sealed: bool

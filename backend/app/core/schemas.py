@@ -72,6 +72,7 @@ AlertKind = Literal[
     "opened_early",
     "wrong_place",
     "duplicate_qr",
+    "unpacked_dispatch",
     "single_official",
     "invalid_signature",
     "rough_sheet_mismatch",

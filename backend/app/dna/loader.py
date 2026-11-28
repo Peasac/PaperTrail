@@ -240,6 +240,9 @@ def seed_papers(db: Session) -> dict[str, Any]:
         compiler.approve(db, official, paper.id, "approve", "Seed: blueprint and exposure checked")
     cb = codebook.generate(db, admin, seed=42)
     bk = booklets.generate(db, admin, paper.id, seed=42)
+    from app.seals.packing import seed_packed
+
+    seed_packed(db)
     return {
         "paper_version": paper.version,
         "status": paper.status,

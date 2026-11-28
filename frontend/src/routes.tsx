@@ -80,6 +80,15 @@ export const SCREENS: Screen[] = [
     Page: lazy(() => import("@/pages/Phoenix")),
   },
   {
+    path: "/press",
+    label: "Press packing",
+    group: "Custody",
+    roles: ["printer", ...DESK],
+    owner: "P1",
+    summary: "Scan every booklet into its envelope; seal only when it is complete.",
+    Page: lazy(() => import("@/pages/Press")),
+  },
+  {
     path: "/sealchain",
     label: "SealChain map",
     group: "Custody",
