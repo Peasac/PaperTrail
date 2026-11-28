@@ -63,7 +63,9 @@ def test_receiving_puts_the_block_in_the_pool(api: TestClient, full: Session) ->
     types = [
         e.type
         for e in full.scalars(
-            select(models.LedgerEvent).where(models.LedgerEvent.object_id == waiting[0]["id"])
+            select(models.LedgerEvent)
+            .where(models.LedgerEvent.object_id == waiting[0]["id"])
+            .order_by(models.LedgerEvent.seq)
         )
     ]
     assert types == ["handoff.send", "handoff.receive"]

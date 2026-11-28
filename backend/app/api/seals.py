@@ -278,6 +278,20 @@ def press_demo_scan(
     packed, or a forged QR. DEMO_MODE only."""
     if not settings.DEMO_MODE:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Demo scans are off")
+    if body.kind == "rest":  # scan every remaining booklet, one real scan each
+        out: PackOut | None = None
+        try:
+            while True:
+                payload = packing.demo_payload(db, envelope_id, "next")
+                out = _pack(db, user, envelope_id, payload)
+        except packing.PackingError:
+            pass
+        except LookupError as exc:
+            raise _packing_errors(exc) from exc
+        if out is None:
+            raise _packing_errors(packing.PackingError("Every planned booklet is already packed."))
+        out.message = f"All {out.planned} booklets scanned in. {envelope_id} is ready to seal."
+        return out
     try:
         payload = packing.demo_payload(db, envelope_id, body.kind)
     except (LookupError, packing.PackingError) as exc:

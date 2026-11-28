@@ -66,8 +66,9 @@ def test_pack_refuse_and_seal_a_reserve_envelope(api: TestClient, full: Session)
     # sealing early is refused
     r = api.post(f"{base}/seal", headers=h)
     assert r.status_code == 409 and "missing 29 of 30" in r.json()["detail"]["message"]
-    for _ in range(29):
+    for _ in range(28):
         demo("next")
+    assert "ready to seal" in demo("rest")["message"]
     r = api.post(f"{base}/seal", headers=h)
     assert r.status_code == 200 and r.json()["sealed"] is True
     # sealed: nothing more goes in
@@ -76,7 +77,11 @@ def test_pack_refuse_and_seal_a_reserve_envelope(api: TestClient, full: Session)
     # every scan and the seal are in the ledger
     full.expire_all()
     types = list(
-        full.scalars(select(models.LedgerEvent.type).where(models.LedgerEvent.object_id == env))
+        full.scalars(
+            select(models.LedgerEvent.type)
+            .where(models.LedgerEvent.object_id == env)
+            .order_by(models.LedgerEvent.seq)
+        )
     )
     assert types.count("seals.pack") == 34 and types[-1] == "seals.seal"
     assert types[0] == "seals.reserve"

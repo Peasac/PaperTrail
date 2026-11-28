@@ -137,7 +137,9 @@ def test_arrival_scan_ends_the_trip(chain: Session) -> None:
     types = [
         e.type
         for e in chain.scalars(
-            select(models.LedgerEvent).where(models.LedgerEvent.object_id == "C-04")
+            select(models.LedgerEvent)
+            .where(models.LedgerEvent.object_id == "C-04")
+            .order_by(models.LedgerEvent.seq)
         )
     ]
     assert types[-2:] == ["seals.trip_end", "seals.scan"]

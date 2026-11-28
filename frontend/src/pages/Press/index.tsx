@@ -34,6 +34,7 @@ const DEMO: { kind: DemoKind; label: string }[] = [
   { kind: "other", label: "Booklet from another envelope" },
   { kind: "again", label: "Same booklet again" },
   { kind: "forged", label: "Forged QR" },
+  { kind: "rest", label: "Scan all the rest" },
 ];
 
 function errorText(e: unknown): string | null {

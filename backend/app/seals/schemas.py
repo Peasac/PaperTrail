@@ -65,7 +65,7 @@ class PackIn(BaseModel):
 
 
 class PackDemoIn(BaseModel):
-    kind: Literal["next", "other", "again", "forged"]
+    kind: Literal["next", "other", "again", "forged", "rest"]
 
 
 class PackScanRow(BaseModel):

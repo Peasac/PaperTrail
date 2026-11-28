@@ -56,7 +56,7 @@ Each person owns a **vertical slice**: backend package, its routes, its tests **
 
 - Prefix: `/api`. JSON in and out unless marked *multipart* or *PDF*.
 - Auth: `Authorization: Bearer <jwt>` on every route except `POST /auth/login`, `POST /tipline` and `GET /health`. The **Roles** column below is enforced with a FastAPI dependency `require_role(...)` from `core/security.py`.
-- Roles: `setter`, `moderator`, `translator`, `printer`, `controller`, `official`, `investigator`, `admin` (shown as **HQ** in the UI).
+- Roles: `setter`, `translator`, `printer`, `controller` (shown as **Driver**), `official`, `investigator`, `admin` (shown as **HQ** in the UI). `moderator` still exists in the schema but the demo cast has none (section 12, Physics demo cast).
 - Times: ISO 8601 UTC strings (`"2026-12-05T06:30:00Z"`). The UI converts to IST.
 - IDs: UUID strings internally. People are shown by `user_code` (`T-07`), packets by `packet_id` (`E-4471`), booklets by `booklet_id` (32-bit int).
 - Errors: FastAPI default `{"detail": "..."}`, or `{"detail": {"rule": "...", "message": "..."}}` for rule violations. Codes: `400` bad input, `401` no token, `403` wrong role or `DEMO_MODE` off, `404` not found, `409` rule blocked.
@@ -115,6 +115,14 @@ Shapes are written as compact JSON-like sketches. `?` marks optional fields. `[.
 | `GET /scans/{id}/photo` | official, investigator, admin | | seal photo (image only, never served as HTML) |
 | `GET /alerts` | official, investigator, admin | `?since&severity&packet_id&open_only` | `[Alert]` (polled every 1–2 s) |
 | `POST /alerts/{id}/ack` | official, admin | `{note?}` | `Alert` |
+| `GET /press/envelopes` | printer, admin, investigator | | `[{envelope_id, status, planned, packed, sealed}]` unsealed first |
+| `GET /press/envelopes/{id}` | printer, admin, investigator | | `{envelope_id, status, planned, packed, sealed, packed_at?, missing: [int], recent: [PackScanRow]}` |
+| `POST /press/envelopes/{id}/pack` | printer, admin | `{qr_payload}` | `{scan: PackScanRow, message, packed, planned}`; result `packed`, `wrong_envelope`, `duplicate`, `bad_qr` or `not_planned` (every scan recorded) |
+| `POST /press/envelopes/{id}/demo-scan` | printer, admin | `{kind: "next"|"other"|"again"|"forged"|"rest"}` | `PackOut` (DEMO_MODE only) |
+| `POST /press/envelopes/{id}/seal` | printer, admin | | station; 409 until every planned booklet is packed |
+| `POST /press/reserve` | printer, admin | | a reserve envelope of 30 booklets for the story centre, at the press |
+| `GET /trips` | official, investigator, admin, controller | `?active_only` | `[TripOut]` with trail (drivers see their own) |
+| `POST /trips/pings` | controller | `{fixes: [{lat, lng, accuracy_m, at?}], packet_ids?}` | `{trips: [packet_id], alerts_raised: [Alert]}` |
 
 ```
 PacketStatus = {packet_id, type: "envelope"|"container", parent_id?, centre_id, centre_name,
@@ -128,7 +136,7 @@ Scan    = {id, checkpoint_name?, user_code, device_id, lat, lng, accuracy_m, dev
           # most 12 h before it, else server time with device_time_trusted = false. Every SealChain rule, the
           # route matching, the scan order and the map use scanned_at (migration 0006).
 Handler = {user_code, role, first_scan_at, last_scan_at, checkpoint_names: [str]}
-Alert   = {id, kind: "missed_scan"|"opening_not_scanned"|"opened_early"|"wrong_place"|"duplicate_qr"|"single_official"|"invalid_signature"|"rough_sheet_mismatch"|"leak_match",
+Alert   = {id, kind: "missed_scan"|"opening_not_scanned"|"opened_early"|"wrong_place"|"duplicate_qr"|"single_official"|"invalid_signature"|"rough_sheet_mismatch"|"leak_match"|"unpacked_dispatch"|"vehicle_stopped"|"off_route"|"tracking_lost",
            severity: "amber"|"red", severity_label, packet_id?, user_code?, leak_id?, message, created_at, acknowledged_by?}
 ```
 
@@ -323,7 +331,7 @@ Every write emits exactly one of these (more may be added; tell the team). `obje
 
 | Owner | Event types |
 |---|---|
-| P1 | `auth.login` [user], `platform.seed` [cast], `ledger.legal_hold` [alert], `demo.clock` [clock], `demo.tamper` [ledger_event], `ledger.checkpoint` [checkpoint], `seals.packet_create` [packet], `seals.scan` [packet], `seals.alert` [alert], `seals.alert_ack` [alert] |
+| P1 | `auth.login` [user], `platform.seed` [cast], `ledger.legal_hold` [alert], `demo.clock` [clock], `demo.tamper` [ledger_event], `ledger.checkpoint` [checkpoint], `seals.packet_create` [packet], `seals.scan` [packet], `seals.alert` [alert], `seals.alert_ack` [alert], `handoff.send` [handoff], `handoff.receive` [handoff], `handoff.return` [handoff], `seals.reserve` [packet], `seals.pack` [packet], `seals.seal` [packet], `seals.trip_start` [packet], `seals.trip_end` [packet], `seals.track` [packet] |
 | P2 | `exposure.assign` [assignment], `exposure.assign_blocked` [assignment], `exposure.session_start` [session], `exposure.access` [question], `exposure.rough_issue` [rough_sheet], `exposure.rough_return` [rough_sheet], `compiler.compile` [paper], `compiler.approve` [paper], `compiler.sign` [paper], `compiler.revoke` [paper], `dna.codebook` [codebook], `dna.booklets` [paper], `phoenix.quarantine` [question], `phoenix.rebuild` [paper], `dna.signoff` [variant], `dna.translate` [question], `privacy.reveal_request` [name_reveal], `privacy.reveal_decide` [name_reveal], `privacy.reveal_granted` [name_reveal], `privacy.reveal_view` [name_reveal] |
 | P3 | `radar.ingest` [leak_item], `radar.match` [leak_item], `radar.verdict` [leak_item], `attribution.rank` [leak_item], `watch.run` [watch], `watch.tip` [leak_item], `redteam.attack` [leak_item], `redteam.montecarlo` [redteam], `redteam.calibrate` [redteam], `redteam.results` [redteam], `evidence.export` [leak_item] |
 
@@ -564,7 +572,7 @@ Added columns:
 
 **Closing the gaps (after P1–P3).**
 - Name reveal (guide module 1): screens show codes only. `POST /reveals` (investigator, admin; written reason), `POST /reveals/{id}/decide` (officials; the requester cannot approve, one rejection closes it, two approvals grant it), `GET /reveals`, `GET /reveals/{id}/identity` (logged as `privacy.reveal_view`). Identities are synthetic and encrypted at rest (`identities`, `name_reveals`; migration 0004). Shown on the Command Centre and next to each lead in the Forensic Lab.
-- Expert sign-off: `GET /signoff`, `GET /signoff/counts`, `POST /signoff/{question_id}` (`approve` or `revise` with a note). A moderator only sees versions of questions in their subject that they have already been exposed to. The seed signs off all but 8. Unsigned versions are not codebook positions and carry no weight in attribution until signed; "Rebuild codebook" picks up new sign-offs.
+- Expert sign-off: `GET /signoff`, `GET /signoff/counts`, `POST /signoff/{question_id}` (`approve` or `revise` with a note). Since the Physics cast, setters sign off the versions of questions they wrote (no moderators). The seed leaves one version per setter pending. Unsigned versions are not codebook positions and carry no weight in attribution until signed; "Rebuild codebook" picks up new sign-offs.
 - Hindi: translators' Hindi versions are stored encrypted in `translations` (migration 0005) and written by the translator of the block (`dna.translate`). LeakRadar matches them as extra targets for the same question and version (the split understands `प्रश्न 1.`, `(क)` options and Devanagari digits); guessability is scored on the English version, since the public corpus is English. Leak matches carry `lang`. Translators see their Hindi version under each item. OCR uses Tesseract `eng+hin` (PaddleOCR's path is English only).
 - Results (guide section 15): `GET /results`, `POST /results/run` (background, about a minute). Exposure, attribution per channel, false leads at the threshold, feed verdicts against each post's known answer, Phoenix rebuilds, ledger tamper detection, every SealChain alert type, booklet QR decoding, LeakWatch latency and the Leak Clock, all from our own runs. Screen at `/results`.
 - PDF buttons: insider copies (admin compare view), sample booklets and "Print 900 booklets" on the Risk Compiler.
@@ -572,3 +580,14 @@ Added columns:
 - Offline scans: see the `Scan` contract in section 4 (`scanned_at`, `device_time_trusted`).
 - Typography fingerprint (booklets): every option line is indented 14 pt ± 0.75 pt by a keyed pattern of the booklet number (`dna/typography.py`, restarting on each page; layout is done twice so the pattern follows the page breaks). Candidates get identical words and order within a set. `radar/typography.py` reads it from a page image (left edge of each option line to a fraction of a pixel, slant removed, correlated with every booklet's code; a booklet is named only if it clearly beats all others). LeakRadar uses it when the QR is missing or cropped: `decoded.booklet_source` is `qr` or `typography`, `decoded.typography_booklet_id` is what it read, and the verdict says the typography matched. Red Team layers add `typography`; TrustMark shows "not installed in this build". Results measure it (`typography`: clean, screenshot, phone photo, QR cut off, wrong IDs). From our runs: clean 100%, screenshot 100%, QR cut off 100%, phone photo 75% (15 of 20), wrong booklet 0.
 - Results' ledger measure reports `already_broken_at` when the live chain was already broken by the tamper demo, and tests on the intact rows before it.
+
+**Physics demo cast (Nov 29).** At the team lead's request the data was cut to demo scale and one subject.
+- Cast: setters S-01..S-10 (two blocks each), Hindi translators T-01, T-02, T-05, T-07 sharing all 20 blocks, approvers O-01/O-02, centre officials O-03/O-04, printers P-01/P-02, drivers CT-01/CT-02, investigator I-01, HQ-01. No moderators: setters sign off their own versions. Exam: "National Entrance Test 2026: Physics".
+- Bank: 57 families (every Physics question type in `data/qbank.py`) x 2 questions = 114, 274 numeric versions, 32 decoys (never a repeat of a bank question), 20 blocks (17 of 3 families, 3 of 2). `data/hindi.py` now holds a Hindi twin of each Physics question type; every question and translator decoy has a Hindi version, rendered from the same numbers.
+- `EXPOSURE_CAP_PCT=35` (four translators each see about a quarter of the bank; `run_local` lifts an old 20 in an existing `.env`; `/health` reports the cap). T-07 is at 31.1%; one more block (PHY-B01) is refused at 37.8%. Compiler blueprint: 45 Physics questions, at most 3 per topic. Seeded result: ours 26.7%, random 29.1%, newest-first 33.3%. Calibration: tau 2.0, 0 of 2,950 innocent samples above it.
+- Approvers judge by numbers: `PaperDetail.card` = `{checks: [{key, label, ok, value}], all_ok, cap_pct, approvers, question_text_shown: false, content}` (length, topic balance, difficulty band, one per family, no quarantined questions, worst exposure; `content` says the paper is sealed per question, or when the print job opened it). Only `PAPER_APPROVERS` (default O-01,O-02) may approve, and not while a check fails. Booklet print and sample PDFs are admin/printer only.
+- Handoff receipts (migration 0007, `app/handoff`): setter -> translator -> approver per block. The sender records a SHA-256 over the block's ciphertexts (questions and versions, plus Hindi on the second step); the addressee confirms it, or the receipt is refused and returned if the block changed. `GET /handoffs`, `POST /handoffs/send`, `POST /handoffs/{id}/receive`. The compile pool takes only blocks an approver has received. Seed: all handed on except PHY-B20, waiting for O-02. Screen `/handoffs`.
+- Press packing (migration 0008, `seals/packing.py`): routes above; alert `unpacked_dispatch` when an envelope is scanned on its route without a seal. Seed: all 30 envelopes packed and sealed an hour before their first scan. Screen `/press`.
+- Driver tracking (migration 0009, `seals/tracking.py`): a trip opens when a driver scans a packet out towards another site and closes at its next scan. Alerts `vehicle_stopped` (amber, 200 m for 15 min away from the destination, one per stop), `off_route` (red, 2.5 km from the straight line between the checkpoints), `tracking_lost` (amber, a reporting phone silent 10 min). HQ map shows trails and van markers; the scanner has a trip mode for drivers; `scripts/drive.py` simulates normal, stop, detour and dark drives with the demo clock. Seed: four finished trails; C-04 and C-06 on the road, not yet reporting. Results add five crafted drives per check and five normal drives (false alarms).
+- Results' Phoenix trials never leak more questions than the pool has spare families (`max_leak`).
+- Demo script: 13 steps in `docs/PRESENT_NOW.md` (adds the receipt, the approval card, packing and the driver).

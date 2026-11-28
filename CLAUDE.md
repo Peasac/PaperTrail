@@ -151,7 +151,8 @@ backend/app/
   exposure/        ExposureGuard: rules, matrix, graph, rough sheets, behaviour
   compiler/        Risk Compiler: CP-SAT model, baselines
   dna/             PaperDNA: codebook, insider copies, decoys, booklets, qr, trustmark (optional)
-  seals/           SealChain: packets, routes, scans, alert engine, geo
+  seals/           SealChain: packets, routes, scans, press packing, driver trips, alert engine, geo
+  handoff/         signed handoff receipts (setter -> translator -> approver)
   radar/           LeakRadar: preprocess, ocr, split, match, variants, guessability, verdict
   attribution/     likelihood ratios, coverage, prior, threshold
   phoenix/         quarantine, rebuild, cancellation advisor
@@ -192,6 +193,7 @@ cd frontend && npm run lint && npm run typecheck && npm run test
 
 # demo helpers
 python scripts/scan.py E-4471 --as O-02 --at C212   # real seal scan from a laptop
+python scripts/drive.py --scenario stop             # a driver's van on an open trip (normal|stop|detour|dark)
 python scripts/print_labels.py --out labels.pdf     # QR labels for envelopes
 bash scripts/demo_reset.sh                          # reset DB + witness + reseed
 powershell -File scripts\tunnel.ps1                 # HTTPS URL for the phone scanner
@@ -210,6 +212,7 @@ LEDGER_ED25519_PRIVATE_B64=      # 32-byte Ed25519 seed, base64
 WITNESS_URL=http://localhost:8100
 CHECKPOINT_MINUTES=5
 EXPOSURE_CAP_PCT=35              # 4 translators share every block
+PAPER_APPROVERS=O-01,O-02        # the two officials who approve papers
 ATTRIBUTION_EPSILON=0.05
 ATTRIBUTION_TAU_LOG10=           # set from Red Team calibration
 TELEGRAM_API_ID=
