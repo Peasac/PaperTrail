@@ -9,7 +9,9 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useAuth } from "@/auth/AuthProvider";
 import { useRecordAccess, useStartSession, useWorkspace, type Workspace } from "@/api/exposure";
-import { useCompare } from "@/api/dna";
+import { useCompare, useRegenerateCodebook, useSignoffCounts } from "@/api/dna";
+import { SignoffQueue } from "./Signoff";
+import { openPdf } from "@/api/files";
 import { BentoGrid, Tile, TileLabel, WorkArea } from "@/components/Bento";
 import { Button } from "@/components/Button";
 import { EmptyState, ErrorState, LoadingTile } from "@/components/States";
@@ -18,21 +20,9 @@ import { StatusChip, StatusMark } from "@/components/StatusChip";
 import { cn } from "@/lib/cn";
 import { formatIST } from "@/lib/format";
 import { ROLE_LABELS } from "@/lib/status";
+import { sup } from "@/lib/sup";
 
 const LETTERS = "ABCD";
-
-function sup(text: string) {
-  const parts = text.split(/(10\^-?\d+)/g);
-  return parts.map((p, i) =>
-    /^10\^/.test(p) ? (
-      <span key={i}>
-        10<sup>{p.slice(3)}</sup>
-      </span>
-    ) : (
-      <span key={i}>{p}</span>
-    ),
-  );
-}
 
 /** The faint diagonal overlay that names the holder (a deterrent, guide module 3). */
 function Overlay({ text }: { text: string }) {
@@ -193,6 +183,22 @@ function InsiderWorkspace() {
                     </li>
                   ))}
                 </ol>
+                {q.text_hi && (
+                  <div lang="hi" className="mt-5 rounded-xl border border-ink/10 bg-mist/40 p-4">
+                    <div className="text-micro uppercase tracking-[0.12em] text-umber">
+                      Your Hindi version
+                    </div>
+                    <p className="mt-2 max-w-prose text-lg leading-relaxed">{sup(q.text_hi)}</p>
+                    <ol className="mt-3 grid gap-1.5 sm:grid-cols-2">
+                      {(q.options_hi ?? []).map((o, i) => (
+                        <li key={i} className="flex items-center gap-3 text-sm">
+                          <span className="font-mono text-umber">{LETTERS[i]}</span>
+                          <span>{sup(o)}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                )}
                 <div className="mt-auto flex items-center gap-2 pt-5">
                   <Button
                     variant="secondary"
@@ -311,7 +317,40 @@ function InsiderWorkspace() {
           />
         )}
       </WorkArea>
+      {user?.role === "moderator" && <SignoffQueue />}
     </>
+  );
+}
+
+function SignoffSummary() {
+  const counts = useSignoffCounts();
+  const regen = useRegenerateCodebook();
+  const c = counts.data;
+  return (
+    <WorkArea
+      title="Expert sign-off"
+      actions={
+        <Button
+          variant="secondary"
+          size="sm"
+          loading={regen.isPending}
+          onClick={() => regen.mutate()}
+        >
+          Rebuild codebook from signed-off versions
+        </Button>
+      }
+    >
+      {c ? (
+        <p className="text-sm">
+          {c.signed_off} of {c.variant_questions} questions have their versions signed off by a
+          moderator; {c.pending} are waiting and count as a single version until then.
+          {regen.data &&
+            ` Codebook rebuilt: ${regen.data.positions} positions, closest two insiders ${regen.data.min_distance_achieved} apart.`}
+        </p>
+      ) : (
+        <LoadingTile className="h-10" />
+      )}
+    </WorkArea>
   );
 }
 
@@ -359,6 +398,18 @@ function CopyCompare() {
               >
                 {a} · {b}
               </button>
+            ))}
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {pair.map((c) => (
+              <Button
+                key={c}
+                variant="secondary"
+                size="sm"
+                onClick={() => openPdf(`/copies/${c}.pdf`)}
+              >
+                {c}&apos;s copy (PDF)
+              </Button>
             ))}
           </div>
           {d && (
@@ -474,6 +525,7 @@ function CopyCompare() {
           )}
         </Tile>
       </BentoGrid>
+      <SignoffSummary />
       <WorkArea title="Every shared item">
         {d ? (
           <ol className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 xl:grid-cols-6">

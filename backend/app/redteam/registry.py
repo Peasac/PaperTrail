@@ -52,6 +52,13 @@ ATTACKS: dict[str, AttackInfo] = {
             False,
         ),
         AttackInfo(
+            "hindi",
+            "Hindi copy",
+            "A translator's Hindi version, about 12 questions retyped in shuffled order.",
+            ["insider_copy"],
+            False,
+        ),
+        AttackInfo(
             "mix",
             "Two insiders mix copies",
             "Questions taken alternately from two insiders' copies.",

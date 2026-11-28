@@ -1,15 +1,15 @@
 """Split leaked text into questions by their numbering. Owner: P3.
 
-Handles "12.", "12)", "Q12." and "Q 12:" at the start of a line, option lines like
-"(A) 250 g", "A) 250 g", "a. 250 g", and text with no numbering at all (one block
-per blank-line paragraph).
+Handles "12.", "12)", "Q12.", "Q 12:" and "प्रश्न 12." at the start of a line (Devanagari
+digits too), option lines like "(A) 250 g", "A) 250 g", "a. 250 g", "(क) 250 g", and text
+with no numbering at all (one block per blank-line paragraph).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from app.radar.text import OPTION, QSTART
+from app.radar.text import DEVANAGARI_DIGITS, OPTION, QSTART
 
 
 @dataclass
@@ -24,6 +24,7 @@ class LeakQuestion:
 
 
 def split_questions(raw: str) -> list[LeakQuestion]:
+    raw = raw.translate(DEVANAGARI_DIGITS)
     lines = [ln.rstrip() for ln in raw.replace("\r", "").split("\n")]
     out: list[LeakQuestion] = []
     cur: LeakQuestion | None = None

@@ -117,6 +117,16 @@ export const SCREENS: Screen[] = [
     Page: lazy(() => import("@/pages/RedTeamLab")),
   },
   {
+    path: "/results",
+    label: "Results",
+    group: "Forensics",
+    roles: [...DESK, "official"],
+    owner: "P3",
+    summary:
+      "Every measure we report, from our own runs: exposure, attribution, verdicts, rebuilds, seals, ledger.",
+    Page: lazy(() => import("@/pages/Results")),
+  },
+  {
     path: "/ledger",
     label: "Ledger Explorer",
     group: "Ledger",

@@ -6,13 +6,15 @@ import re
 import unicodedata
 
 NUM = re.compile(r"(?<![A-Za-z])(\d+(?:\.\d+)?)(?:\s*[x×]\s*10\^(-?\d+))?")
-OPTION = re.compile(r"^\s*[\(\[]?([A-Da-d1-4O0])[\)\].:]\s+(.*)$")  # OCR reads (C) as (0)
-QSTART = re.compile(r"^\s*(?:Q\.?\s*)?(\d{1,3})\s*[.):]\s*(.*)$", re.I)
+# options (A)-(D), 1-4, or Hindi (क)-(घ); OCR reads (C) as (0)
+OPTION = re.compile(r"^\s*[\(\[]?([A-Da-d1-4O0कखगघ])[\)\].:]\s+(.*)$")
+QSTART = re.compile(r"^\s*(?:Q\.?\s*|प्रश्न\s*|प्र\.\s*)?(\d{1,3})\s*[.):]\s*(.*)$", re.I)
+DEVANAGARI_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
 
 
 def normalise(text: str) -> str:
     """Lower-case, unify unicode (OCR gives odd glyphs), collapse spaces."""
-    t = unicodedata.normalize("NFKC", text)
+    t = unicodedata.normalize("NFKC", text).translate(DEVANAGARI_DIGITS)
     t = t.replace("–", "-").replace("—", "-").replace("’", "'").replace("Ω", " ohm ")
     t = re.sub(r"\s+", " ", t)
     return t.strip().lower()
@@ -21,7 +23,7 @@ def normalise(text: str) -> str:
 def numbers(text: str) -> list[float]:
     """Every number in the text, with 'a × 10^b' read as one value."""
     out: list[float] = []
-    for m in NUM.finditer(text.replace(",", "")):
+    for m in NUM.finditer(text.translate(DEVANAGARI_DIGITS).replace(",", "")):
         try:
             v = float(m.group(1))
         except ValueError:

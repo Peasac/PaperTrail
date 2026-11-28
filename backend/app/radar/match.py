@@ -45,6 +45,7 @@ class Match:
     guessability: float
     is_decoy_hit: bool
     k: int  # number of versions of the matched question
+    lang: str = "en"  # which language version it matched
 
 
 class Matcher:
@@ -76,9 +77,18 @@ class Matcher:
         self.tv = self._encode(texts)
         self.pv = self._encode(ptexts)
         self.th = THRESHOLDS[self.engine]
-        self.by_q: dict[str, list[int]] = {}
+        self.by_q: dict[tuple[str, str], list[int]] = {}
         for i, t in enumerate(targets):
-            self.by_q.setdefault(t.question_id, []).append(i)
+            self.by_q.setdefault((t.question_id, t.lang), []).append(i)
+        # guessability is a property of the question, not of the language it leaks in:
+        # a Hindi leak is scored with its English version (the public corpus is English)
+        en_guess = (
+            self._sims(self.tv, self.pv).max(axis=1) if self.public else np.zeros(len(targets))
+        )
+        self.guess_en: dict[tuple[str, int | None], float] = {}
+        for i, t in enumerate(targets):
+            if t.lang == "en":
+                self.guess_en[(t.question_id, t.variant_index)] = float(en_guess[i])
 
     def _sims(self, a: Any, b: Any) -> np.ndarray:
         s = a @ b.T
@@ -117,13 +127,15 @@ class Matcher:
                 continue
             t = self.targets[best]
             qnums = numbers(q.full)
-            variants = [self.targets[i] for i in self.by_q[t.question_id]]
+            variants = [self.targets[i] for i in self.by_q[(t.question_id, t.lang)]]
             # confirm with fuzzy text or shared numbers
             ratio = fuzz.token_set_ratio(mask(q.text), mask(t.text))
             vi, overlap = _pick_variant(variants, qnums)
             if ratio < 70 and overlap < 2:
                 continue
             g = float(guess[row])
+            if t.lang != "en":
+                g = max(g, self.guess_en.get((t.question_id, t.variant_index), 0.0))
             if t.is_decoy and (sim < self.th["strong"] or g > self.th["guess_max"] or overlap < 1):
                 # a decoy hit must be specific: close wording, its own numbers, not generic
                 continue
@@ -141,6 +153,7 @@ class Matcher:
                     guessability=round(g, 3),
                     is_decoy_hit=t.is_decoy,
                     k=len(variants) if variants[0].variant_index is not None else 1,
+                    lang=t.lang,
                 )
             )
         return out
@@ -211,8 +224,9 @@ def matcher_for(db: Any) -> Matcher:
 
     nq = db.scalar(select(func.count(models.Question.id)))
     nv = db.scalar(select(func.count(models.Variant.id)))
+    nt = db.scalar(select(func.count(models.Translation.id)))
     first = db.scalar(select(models.Question.id).order_by(models.Question.code).limit(1))
-    key = f"{nq}:{nv}:{first}"  # a re-seeded bank gets new ids
+    key = f"{nq}:{nv}:{nt}:{first}"  # a re-seeded bank gets new ids
     with _lock:
         if key not in _cache:
             _cache.clear()

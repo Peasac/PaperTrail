@@ -19,6 +19,8 @@ import {
 } from "recharts";
 import { useAuth } from "@/auth/AuthProvider";
 import { apiFetch, ApiError, type Schemas } from "@/api/client";
+import { useGenerateBooklets } from "@/api/dna";
+import { openPdf } from "@/api/files";
 import { useApprove, useCompile, usePaper, usePapers, type CompileOut } from "@/api/compiler";
 import { BentoGrid, Tile, TileLabel, WorkArea } from "@/components/Bento";
 import { Button } from "@/components/Button";
@@ -100,6 +102,8 @@ export default function RiskCompilerPage() {
   const [newShare, setNewShare] = useState(30);
   const [view, setView] = useState<"worst" | "paper">("worst");
   const compile = useCompile();
+  const booklets = useGenerateBooklets();
+  const [pdfError, setPdfError] = useState<string | null>(null);
   const approve = useApprove();
   const projections = useProjections();
 
@@ -342,6 +346,37 @@ export default function RiskCompilerPage() {
                   </motion.li>
                 ))}
               </ul>
+              {d.status === "signed" && (isAdmin || user?.role === "official") && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {isAdmin && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      loading={booklets.isPending}
+                      onClick={() => booklets.mutate(d.id)}
+                    >
+                      Print 900 booklets
+                    </Button>
+                  )}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() =>
+                      openPdf(`/booklets/sample/${d.id}.pdf`).catch(() =>
+                        setPdfError("No booklets printed for this version yet."),
+                      )
+                    }
+                  >
+                    Sample booklets (PDF)
+                  </Button>
+                </div>
+              )}
+              {booklets.data && (
+                <p className="mt-1 text-xs text-umber">
+                  {booklets.data.count} booklets in sets {booklets.data.sets.join(", ")}.
+                </p>
+              )}
+              {pdfError && <p className="mt-1 text-xs text-umber">{pdfError}</p>}
               {d.signed_hash && (
                 <p className="mt-3 break-all font-mono text-[11px] text-umber">
                   Signed hash {d.signed_hash.slice(0, 24)}…

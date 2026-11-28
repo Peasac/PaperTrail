@@ -177,6 +177,7 @@ def process_leak(db: Session, leak_id: uuid.UUID) -> Leak:
                     similarity=x.similarity,
                     guessability=x.guessability,
                     is_decoy_hit=x.is_decoy_hit,
+                    lang=x.lang,
                 )
             )
         from app.radar.verdict import verdict
@@ -332,6 +333,7 @@ def leak_schema(db: Session, leak: models.LeakItem) -> Leak:
                 similarity=r.similarity,
                 guessability=r.guessability,
                 is_decoy_hit=r.is_decoy_hit,
+                lang=r.lang,
             )
             for r in rows
         ],

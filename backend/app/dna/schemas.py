@@ -27,3 +27,4 @@ class MatchTarget(BaseModel):
     options: list[str]
     numbers: list[float]
     is_decoy: bool
+    lang: str = "en"  # "hi": a translator's Hindi version of the same question and version

@@ -18,6 +18,16 @@ def engine_name() -> str:
     return "tesseract"
 
 
+def has_language(code: str) -> bool:
+    """Is Tesseract installed with this language's data (e.g. "hin")?"""
+    try:
+        import pytesseract
+
+        return code in pytesseract.get_languages(config="")
+    except Exception:  # noqa: BLE001 - no tesseract binary
+        return False
+
+
 def read(img: Any) -> str:
     if engine_name() == "paddle":
         return _paddle(img)

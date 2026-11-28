@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
@@ -216,3 +216,70 @@ def get_booklet(
     if b is None:
         raise HTTPException(404, "No such booklet")
     return b
+
+
+# --------------------------------------------------------------------------- expert sign-off
+
+
+class VersionOut(BaseModel):
+    variant_index: int
+    text: str
+    options: list[str]
+    answer: int
+
+
+class SignoffItem(BaseModel):
+    question_id: str
+    code: str
+    subject: str
+    topic: str
+    difficulty: int
+    versions: list[VersionOut]
+    notes: list[str]
+
+
+class SignoffCounts(BaseModel):
+    variant_questions: int
+    signed_off: int
+    pending: int
+
+
+class SignoffIn(BaseModel):
+    decision: Literal["approve", "revise"]
+    note: str | None = Field(default=None, max_length=500)
+
+
+@router.get("/signoff", response_model=list[SignoffItem])
+def signoff_queue(
+    user: models.User = require_role("moderator", "admin"), db: Session = Depends(get_db)
+) -> Any:
+    from app.dna.signoff import queue
+
+    return queue(db, user)
+
+
+@router.get("/signoff/counts", response_model=SignoffCounts)
+def signoff_counts(
+    user: models.User = require_role("moderator", "admin", "investigator"),
+    db: Session = Depends(get_db),
+) -> Any:
+    from app.dna.signoff import counts
+
+    return counts(db)
+
+
+@router.post("/signoff/{question_id}", response_model=SignoffCounts)
+def signoff(
+    question_id: uuid.UUID,
+    body: SignoffIn,
+    user: models.User = require_role("moderator", "admin"),
+    db: Session = Depends(get_db),
+) -> Any:
+    from app.dna.signoff import SignoffError, decide
+
+    try:
+        return decide(db, user, question_id, body.decision, body.note)
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except SignoffError as exc:
+        raise HTTPException(409, {"rule": "signoff", "message": str(exc)}) from exc

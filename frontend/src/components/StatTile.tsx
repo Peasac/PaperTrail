@@ -34,7 +34,10 @@ export function StatTile({
           size === "lg" ? "text-[2rem] md:text-display-lg" : "text-[1.5rem] md:text-display-md",
         )}
       >
-        <span>{value}</span>
+        {/* numbers in DM Sans: Michroma draws 0 as a box, which misreads in a stat */}
+        <span className="font-sans font-semibold normal-case tabular-nums tracking-[-0.02em]">
+          {value}
+        </span>
         {unit && (
           <span className="font-sans text-base normal-case tracking-normal text-umber">{unit}</span>
         )}

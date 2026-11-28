@@ -3,6 +3,8 @@
  * "Ours vs baseline": ours = moss, baselines = umber and mist.
  * Simulation charts carry the caption "From our Red Team runs" plus the run count.
  */
+import { createElement } from "react";
+
 export const SERIES = ["#73A1B2", "#6E8658", "#57473A", "#290907", "#D0D5CE"] as const;
 
 export const OURS = "#6E8658";
@@ -23,6 +25,11 @@ export const chartTheme = {
       fontSize: 13,
       color: "#290907",
     },
+  },
+  /** legend text stays ink (text is never a series colour); the swatch carries the colour */
+  legend: {
+    wrapperStyle: { fontSize: 12 },
+    formatter: (value: string) => createElement("span", { style: { color: "#290907" } }, value),
   },
   simulationCaption: "From our Red Team runs",
 };

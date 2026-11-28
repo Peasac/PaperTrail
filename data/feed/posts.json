@@ -1,25 +1,195 @@
 {
-  "_note": "Simulated public feed (stands in for YouTube, X and forums). Fictional handles and invented posts. at_min is minutes from the exam start; a post is visible once the (demo) clock passes it. Attachments are rendered by the backend from our own renderers.",
+  "_note": "Simulated public feed (stands in for YouTube, X and forums). Fictional handles and invented posts. at_min is minutes from the exam start; a post is visible once the (demo) clock passes it. Attachments are rendered by the backend from our own renderers. truth is the right verdict for each post, used by the results page.",
   "posts": [
-    {"id": "f01", "platform": "forum", "channel": "prep-corner", "at_min": -4320, "text": "Anyone have tips for the chemistry section this year? Mole concept always kills me.", "attachment": null},
-    {"id": "f02", "platform": "x", "channel": "@rankbooster_official", "at_min": -2880, "text": "GUESS PAPER 2026 out now!! 100% expected questions, NEET paper pattern, physics chemistry biology. Link in bio", "attachment": {"render": "guess_paper"}},
-    {"id": "f03", "platform": "youtube", "channel": "StudyWithMira", "at_min": -2160, "text": "Last week revision plan: 12 days, 3 subjects, sleep 7 hours. Not a leak, just planning!", "attachment": null},
-    {"id": "f04", "platform": "forum", "channel": "prep-corner", "at_min": -1500, "text": "Is the exam centre at Lakeview campus easy to reach by metro?", "attachment": null},
-    {"id": "f05", "platform": "telegram-sim", "channel": "@papers_before_time", "at_min": -840, "text": "pepar leak 2026 chemistry part. handwritten by someone inside. dont share", "attachment": {"render": "handwrite", "user_code": "T-07", "seed": 3}},
-    {"id": "f06", "platform": "x", "channel": "@exam_memes_daily", "at_min": -700, "text": "me pretending I revised organic chemistry (meme)", "attachment": null},
-    {"id": "f07", "platform": "forum", "channel": "doubts-hub", "at_min": -600, "text": "Can someone explain Hooke's law numericals? Spring constant questions confuse me.", "attachment": null},
-    {"id": "f08", "platform": "youtube", "channel": "PhysicsWallahFan", "at_min": -480, "text": "Most repeated physics topics in entrance exams: motion, current electricity, light.", "attachment": null},
-    {"id": "f09", "platform": "x", "channel": "@neet_updates_now", "at_min": -360, "text": "Admit card reminder: carry a photo ID and reach the centre 90 minutes early.", "attachment": null},
-    {"id": "f10", "platform": "forum", "channel": "doubts-hub", "at_min": -300, "text": "Biology: which hormone controls blood sugar? Revising endocrine glands tonight.", "attachment": null},
-    {"id": "f11", "platform": "telegram-sim", "channel": "@papers_before_time", "at_min": -240, "text": "full paper coming soon. paid group only. पेपर लीक", "attachment": null},
-    {"id": "f12", "platform": "x", "channel": "@rankbooster_official", "at_min": -200, "text": "Our guess paper matched 90% last year!!! Buy now", "attachment": null},
-    {"id": "f13", "platform": "youtube", "channel": "StudyWithMira", "at_min": -150, "text": "Exam day checklist: water bottle, ID, admit card, calm mind.", "attachment": null},
-    {"id": "f14", "platform": "forum", "channel": "prep-corner", "at_min": -100, "text": "Reached Hillside campus, long queue outside. Good luck everyone!", "attachment": null},
-    {"id": "f15", "platform": "telegram-sim", "channel": "@papers_before_time", "at_min": -38, "text": "centre 212 paper leaked!! set C page 1", "attachment": {"render": "booklet_photo", "booklet_id": 7731, "seed": 5}},
-    {"id": "f16", "platform": "x", "channel": "@exam_memes_daily", "at_min": -30, "text": "the invigilator's stare when you look at the clock", "attachment": null},
-    {"id": "f17", "platform": "forum", "channel": "doubts-hub", "at_min": -20, "text": "Is anyone else's centre starting late?", "attachment": null},
-    {"id": "f18", "platform": "x", "channel": "@neet_updates_now", "at_min": 10, "text": "Exam under way at all centres.", "attachment": null},
-    {"id": "f19", "platform": "youtube", "channel": "PhysicsWallahFan", "at_min": 200, "text": "Paper analysis live tonight: was physics tough?", "attachment": null},
-    {"id": "f20", "platform": "forum", "channel": "prep-corner", "at_min": 220, "text": "Chemistry felt moderate, biology was long.", "attachment": null}
+    {
+      "id": "f01",
+      "platform": "forum",
+      "channel": "prep-corner",
+      "at_min": -4320,
+      "text": "Anyone have tips for the chemistry section this year? Mole concept always kills me.",
+      "attachment": null,
+      "truth": "not_our_paper"
+    },
+    {
+      "id": "f02",
+      "platform": "x",
+      "channel": "@rankbooster_official",
+      "at_min": -2880,
+      "text": "GUESS PAPER 2026 out now!! 100% expected questions, NEET paper pattern, physics chemistry biology. Link in bio",
+      "attachment": {
+        "render": "guess_paper"
+      },
+      "truth": "not_our_paper"
+    },
+    {
+      "id": "f03",
+      "platform": "youtube",
+      "channel": "StudyWithMira",
+      "at_min": -2160,
+      "text": "Last week revision plan: 12 days, 3 subjects, sleep 7 hours. Not a leak, just planning!",
+      "attachment": null,
+      "truth": "not_our_paper"
+    },
+    {
+      "id": "f04",
+      "platform": "forum",
+      "channel": "prep-corner",
+      "at_min": -1500,
+      "text": "Is the exam centre at Lakeview campus easy to reach by metro?",
+      "attachment": null,
+      "truth": "not_our_paper"
+    },
+    {
+      "id": "f05",
+      "platform": "telegram-sim",
+      "channel": "@papers_before_time",
+      "at_min": -840,
+      "text": "pepar leak 2026 chemistry part. handwritten by someone inside. dont share",
+      "attachment": {
+        "render": "handwrite",
+        "user_code": "T-07",
+        "seed": 3
+      },
+      "truth": "real"
+    },
+    {
+      "id": "f06",
+      "platform": "x",
+      "channel": "@exam_memes_daily",
+      "at_min": -700,
+      "text": "me pretending I revised organic chemistry (meme)",
+      "attachment": null,
+      "truth": "not_our_paper"
+    },
+    {
+      "id": "f07",
+      "platform": "forum",
+      "channel": "doubts-hub",
+      "at_min": -600,
+      "text": "Can someone explain Hooke's law numericals? Spring constant questions confuse me.",
+      "attachment": null,
+      "truth": "not_our_paper"
+    },
+    {
+      "id": "f08",
+      "platform": "youtube",
+      "channel": "PhysicsWallahFan",
+      "at_min": -480,
+      "text": "Most repeated physics topics in entrance exams: motion, current electricity, light.",
+      "attachment": null,
+      "truth": "not_our_paper"
+    },
+    {
+      "id": "f09",
+      "platform": "x",
+      "channel": "@neet_updates_now",
+      "at_min": -360,
+      "text": "Admit card reminder: carry a photo ID and reach the centre 90 minutes early.",
+      "attachment": null,
+      "truth": "not_our_paper"
+    },
+    {
+      "id": "f10",
+      "platform": "forum",
+      "channel": "doubts-hub",
+      "at_min": -300,
+      "text": "Biology: which hormone controls blood sugar? Revising endocrine glands tonight.",
+      "attachment": null,
+      "truth": "not_our_paper"
+    },
+    {
+      "id": "f11",
+      "platform": "telegram-sim",
+      "channel": "@papers_before_time",
+      "at_min": -240,
+      "text": "full paper coming soon. paid group only. पेपर लीक",
+      "attachment": null,
+      "truth": "not_our_paper"
+    },
+    {
+      "id": "f12",
+      "platform": "x",
+      "channel": "@rankbooster_official",
+      "at_min": -200,
+      "text": "Our guess paper matched 90% last year!!! Buy now",
+      "attachment": null,
+      "truth": "not_our_paper"
+    },
+    {
+      "id": "f13",
+      "platform": "youtube",
+      "channel": "StudyWithMira",
+      "at_min": -150,
+      "text": "Exam day checklist: water bottle, ID, admit card, calm mind.",
+      "attachment": null,
+      "truth": "not_our_paper"
+    },
+    {
+      "id": "f14",
+      "platform": "forum",
+      "channel": "prep-corner",
+      "at_min": -100,
+      "text": "Reached Hillside campus, long queue outside. Good luck everyone!",
+      "attachment": null,
+      "truth": "not_our_paper"
+    },
+    {
+      "id": "f15",
+      "platform": "telegram-sim",
+      "channel": "@papers_before_time",
+      "at_min": -38,
+      "text": "centre 212 paper leaked!! set C page 1",
+      "attachment": {
+        "render": "booklet_photo",
+        "booklet_id": 7731,
+        "seed": 5
+      },
+      "truth": "real"
+    },
+    {
+      "id": "f16",
+      "platform": "x",
+      "channel": "@exam_memes_daily",
+      "at_min": -30,
+      "text": "the invigilator's stare when you look at the clock",
+      "attachment": null,
+      "truth": "not_our_paper"
+    },
+    {
+      "id": "f17",
+      "platform": "forum",
+      "channel": "doubts-hub",
+      "at_min": -20,
+      "text": "Is anyone else's centre starting late?",
+      "attachment": null,
+      "truth": "not_our_paper"
+    },
+    {
+      "id": "f18",
+      "platform": "x",
+      "channel": "@neet_updates_now",
+      "at_min": 10,
+      "text": "Exam under way at all centres.",
+      "attachment": null,
+      "truth": "not_our_paper"
+    },
+    {
+      "id": "f19",
+      "platform": "youtube",
+      "channel": "PhysicsWallahFan",
+      "at_min": 200,
+      "text": "Paper analysis live tonight: was physics tough?",
+      "attachment": null,
+      "truth": "not_our_paper"
+    },
+    {
+      "id": "f20",
+      "platform": "forum",
+      "channel": "prep-corner",
+      "at_min": 220,
+      "text": "Chemistry felt moderate, biology was long.",
+      "attachment": null,
+      "truth": "not_our_paper"
+    }
   ]
 }

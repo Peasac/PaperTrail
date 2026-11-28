@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import timedelta
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import JSONResponse
@@ -168,6 +169,14 @@ def workspace(
     ]
     allowed = service.allowed_questions(db, user)
     items = copy_items(db, user, only=allowed) if open_rows else []
+    hindi: dict[str, dict[str, Any]] = {}
+    if items and user.role == "translator":
+        english = {i["question_id"]: i["text"] for i in items}
+        hindi = {
+            i["question_id"]: i
+            for i in copy_items(db, user, only=allowed, lang="hi")
+            if i["text"] != english.get(i["question_id"])
+        }
     if open_rows:
         end = max(clock.to_utc(a.window_end) for a in open_rows)
         until = (end + timedelta(hours=5, minutes=30)).strftime("%d %b %H:%M")
@@ -194,6 +203,8 @@ def workspace(
                 topic=i["topic"],
                 text=i["text"],
                 options=i["options"],
+                text_hi=hindi.get(i["question_id"], {}).get("text"),
+                options_hi=hindi.get(i["question_id"], {}).get("options"),
             )
             for i in items
         ],

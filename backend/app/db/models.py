@@ -260,6 +260,48 @@ class Quarantine(Base):
     at: Mapped[datetime] = mapped_column(default=now)
 
 
+class Identity(Base):
+    """Who an insider code stands for, encrypted like questions. Shown only after a
+    name reveal is approved by two officials (guide module 8, privacy). Synthetic."""
+
+    __tablename__ = "identities"
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    ciphertext: Mapped[bytes] = mapped_column(LargeBinary)
+    nonce: Mapped[bytes] = mapped_column(LargeBinary)
+    wrapped_key: Mapped[bytes] = mapped_column(LargeBinary)
+
+
+class Translation(Base):
+    """A question version in another language (Hindi), written by the block's translator.
+    Encrypted like questions: {text, options}. variant_index 0 for single-version items."""
+
+    __tablename__ = "translations"
+    __table_args__ = (UniqueConstraint("question_id", "variant_index", "lang"),)
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=_uuid)
+    question_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("questions.id"), index=True)
+    variant_index: Mapped[int] = mapped_column(Integer, default=0)
+    lang: Mapped[str] = mapped_column(String(8))  # hi
+    ciphertext: Mapped[bytes] = mapped_column(LargeBinary)
+    nonce: Mapped[bytes] = mapped_column(LargeBinary)
+    wrapped_key: Mapped[bytes] = mapped_column(LargeBinary)
+    translated_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(default=now)
+
+
+class NameReveal(Base):
+    """A request to see who is behind a code. Two officials must approve."""
+
+    __tablename__ = "name_reveals"
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=_uuid)
+    target_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    leak_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("leak_items.id"))
+    reason: Mapped[str] = mapped_column(Text)
+    requested_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    status: Mapped[str] = mapped_column(String(16), default="pending")  # pending|approved|rejected
+    created_at: Mapped[datetime] = mapped_column(default=now)
+    decided_at: Mapped[datetime | None]
+
+
 class Booklet(Base):
     __tablename__ = "booklets"
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)  # 32-bit
@@ -377,6 +419,7 @@ class LeakMatch(Base):
     similarity: Mapped[float] = mapped_column(Float)
     guessability: Mapped[float] = mapped_column(Float)
     is_decoy_hit: Mapped[bool] = mapped_column(Boolean, default=False)
+    lang: Mapped[str] = mapped_column(String(8), default="en", server_default="en")
 
 
 class AttributionRow(Base):

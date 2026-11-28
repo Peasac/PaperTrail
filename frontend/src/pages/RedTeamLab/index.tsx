@@ -386,7 +386,7 @@ export default function RedTeamLabPage() {
                       />
                       <YAxis domain={[0, 100]} unit="%" {...chartTheme.axis} />
                       <Tooltip {...chartTheme.tooltip} />
-                      <Legend wrapperStyle={{ fontSize: 12 }} />
+                      <Legend {...chartTheme.legend} />
                       <Bar dataKey="Top lead correct" fill={OURS} radius={[4, 4, 0, 0]} />
                       <Bar dataKey="Inconclusive" fill={BASELINES[1]} radius={[4, 4, 0, 0]} />
                       <Bar dataKey="False lead" fill="#290907" radius={[4, 4, 0, 0]} />
@@ -433,7 +433,7 @@ export default function RedTeamLabPage() {
                       />
                       <YAxis {...chartTheme.axis} />
                       <Tooltip {...chartTheme.tooltip} />
-                      <Legend wrapperStyle={{ fontSize: 12 }} />
+                      <Legend {...chartTheme.legend} />
                       <Bar dataKey="source" name="Planted source" fill={OURS} />
                       <Bar dataKey="others" name="Everyone else" fill={BASELINES[0]} />
                     </BarChart>

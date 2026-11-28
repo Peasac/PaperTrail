@@ -45,4 +45,22 @@ def match_corpus(db: Session) -> list[MatchTarget]:
                     is_decoy=q.is_decoy,
                 )
             )
+    # Hindi versions: same question, same version index, own wording
+    by_id = {str(q.id): q for q in db.scalars(select(models.Question))}
+    multi = {str(k) for k in variants}
+    for t in db.scalars(select(models.Translation).order_by(models.Translation.variant_index)):
+        q = by_id[str(t.question_id)]
+        c = open_row(t)
+        out.append(
+            MatchTarget(
+                question_id=str(q.id),
+                family_id=q.family_id,
+                variant_index=t.variant_index if str(q.id) in multi else None,
+                text=c["text"],
+                options=c["options"],
+                numbers=c["numbers"],
+                is_decoy=q.is_decoy,
+                lang=t.lang,
+            )
+        )
     return out

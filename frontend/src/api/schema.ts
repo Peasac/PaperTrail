@@ -827,6 +827,57 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/signoff": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Signoff Queue */
+    get: operations["signoff_queue_api_signoff_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/signoff/counts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Signoff Counts */
+    get: operations["signoff_counts_api_signoff_counts_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/signoff/{question_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Signoff */
+    post: operations["signoff_api_signoff__question_id__post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/leaks": {
     parameters: {
       query?: never;
@@ -1086,6 +1137,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/results": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Results */
+    get: operations["get_results_api_results_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/results/run": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Run Results */
+    post: operations["run_results_api_results_run_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/evidence/{leak_id}.pdf": {
     parameters: {
       query?: never;
@@ -1095,6 +1180,58 @@ export interface paths {
     };
     /** Evidence */
     get: operations["evidence_api_evidence__leak_id__pdf_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/reveals": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Reveals */
+    get: operations["list_reveals_api_reveals_get"];
+    put?: never;
+    /** Request Reveal */
+    post: operations["request_reveal_api_reveals_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/reveals/{reveal_id}/decide": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Decide */
+    post: operations["decide_api_reveals__reveal_id__decide_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/reveals/{reveal_id}/identity": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Identity */
+    get: operations["identity_api_reveals__reveal_id__identity_get"];
     put?: never;
     post?: never;
     delete?: never;
@@ -1560,6 +1697,38 @@ export interface components {
       /** N */
       n: number;
     };
+    /** CalibrationResult */
+    CalibrationResult: {
+      /** Innocent Samples */
+      innocent_samples: number;
+      /** Achieved False Lead Rate */
+      achieved_false_lead_rate: number;
+      /** Tau Log10 */
+      tau_log10?: number | null;
+      /** N */
+      n?: number | null;
+      /** Planted Above Tau */
+      planted_above_tau?: number | null;
+    };
+    /** ChannelResult */
+    ChannelResult: {
+      /** Channel */
+      channel: string;
+      /** Label */
+      label: string;
+      /** N */
+      n: number;
+      /** Seconds */
+      seconds?: number | null;
+      /** Top1 Accuracy */
+      top1_accuracy: number;
+      /** Lead Rate */
+      lead_rate: number;
+      /** False Lead Rate */
+      false_lead_rate: number;
+      /** Inconclusive Rate */
+      inconclusive_rate: number;
+    };
     /** CheckRow */
     CheckRow: {
       /** Rule */
@@ -1785,6 +1954,16 @@ export interface components {
       /** Leaks Today */
       leaks_today: number;
     };
+    /** DecideIn */
+    DecideIn: {
+      /**
+       * Decision
+       * @enum {string}
+       */
+      decision: "approve" | "reject";
+      /** Note */
+      note?: string | null;
+    };
     /** Decoded */
     Decoded: {
       /** Qr Valid */
@@ -1809,6 +1988,51 @@ export interface components {
       planted_source: number[];
       /** Others */
       others: number[];
+    };
+    /** ExposureResult */
+    ExposureResult: {
+      /** Paper Version */
+      paper_version?: number | null;
+      /** Ours */
+      ours?: number | null;
+      /** Random */
+      random?: number | null;
+      /** Normal */
+      normal?: number | null;
+      /** Worst User Code */
+      worst_user_code?: string | null;
+    };
+    /** FalseLeadResult */
+    FalseLeadResult: {
+      /** Tau Log10 */
+      tau_log10: number;
+      /** Runs */
+      runs: number;
+      /** False Leads */
+      false_leads: number;
+      calibration?: components["schemas"]["CalibrationResult"] | null;
+    };
+    /** FeedResult */
+    FeedResult: {
+      /** Items */
+      items: number;
+      /** Correct */
+      correct: number;
+      /** Accuracy */
+      accuracy: number;
+      /** Rows */
+      rows: components["schemas"]["FeedRow"][];
+    };
+    /** FeedRow */
+    FeedRow: {
+      /** Post */
+      post: string;
+      /** Truth */
+      truth: string;
+      /** Verdict */
+      verdict: string;
+      /** Ok */
+      ok: boolean;
     };
     /** GenerateIn */
     GenerateIn: {
@@ -1917,6 +2141,26 @@ export interface components {
       /** Password Required */
       password_required: boolean;
     };
+    /** IdentityOut */
+    IdentityOut: {
+      /** User Code */
+      user_code: string;
+      /** Staff Id */
+      staff_id: string;
+      /** Name */
+      name: string;
+      /** Unit */
+      unit: string;
+      /** Engagement */
+      engagement: string;
+      /** Contact */
+      contact: string;
+      /**
+       * Note
+       * @default Synthetic record. Every view of it is written to the ledger.
+       */
+      note: string;
+    };
     /** InsiderProjection */
     InsiderProjection: {
       /** User Code */
@@ -2019,6 +2263,17 @@ export interface components {
       /** Minutes */
       minutes?: number | null;
     };
+    /** LeakClockResult */
+    LeakClockResult: {
+      /** Minutes */
+      minutes?: number | null;
+      /** First Seen At */
+      first_seen_at?: string | null;
+      /** First Lead At */
+      first_lead_at?: string | null;
+      /** Rebuilt At */
+      rebuilt_at?: string | null;
+    };
     /** LeakMatchOut */
     LeakMatchOut: {
       /** Leak Q Index */
@@ -2041,6 +2296,11 @@ export interface components {
       guessability: number;
       /** Is Decoy Hit */
       is_decoy_hit: boolean;
+      /**
+       * Lang
+       * @default en
+       */
+      lang: string;
     };
     /** LeakSummary */
     LeakSummary: {
@@ -2067,6 +2327,17 @@ export interface components {
       posted_at?: string | null;
       /** Post Text */
       post_text?: string | null;
+    };
+    /** LeakWatchResult */
+    LeakWatchResult: {
+      /** Alerts */
+      alerts: number;
+      /** Median Seconds */
+      median_seconds?: number | null;
+      /** Max Seconds */
+      max_seconds?: number | null;
+      /** Check Interval Minutes */
+      check_interval_minutes: number;
     };
     /** LedgerEvent */
     LedgerEvent: {
@@ -2366,6 +2637,19 @@ export interface components {
        */
       quarantined: boolean;
     };
+    /** PhoenixResult */
+    PhoenixResult: {
+      /** Trials */
+      trials: number;
+      /** Success Rate */
+      success_rate: number;
+      /** Median Ms */
+      median_ms: number;
+      /** Max Ms */
+      max_ms: number;
+      /** Median Kept */
+      median_kept?: number | null;
+    };
     /** ProjectionOut */
     ProjectionOut: {
       /** User Code */
@@ -2442,6 +2726,23 @@ export interface components {
       coalition_flag: boolean;
       contributions: components["schemas"]["Contributions"];
     };
+    /** RateResult */
+    RateResult: {
+      /** Rate */
+      rate: number;
+      /** Cases */
+      cases?: number | null;
+      /** Trials */
+      trials?: number | null;
+      /** Flagged */
+      flagged?: number | null;
+      /** Detected */
+      detected?: number | null;
+      /** Decoded */
+      decoded?: number | null;
+      /** Rows */
+      rows?: number | null;
+    };
     /** RebuildIn */
     RebuildIn: {
       advisor_inputs?: components["schemas"]["AdvisorInputs"] | null;
@@ -2453,6 +2754,96 @@ export interface components {
       diff: components["schemas"]["Diff"];
       blueprint_check: components["schemas"]["BlueprintCheck"];
       advisor: components["schemas"]["Advisor"];
+    };
+    /** ResultsBody */
+    ResultsBody: {
+      exposure: components["schemas"]["ExposureResult"];
+      /** Attribution */
+      attribution: components["schemas"]["ChannelResult"][];
+      feed: components["schemas"]["FeedResult"];
+      phoenix: components["schemas"]["PhoenixResult"];
+      ledger: components["schemas"]["RateResult"];
+      /** Sealchain */
+      sealchain: {
+        [key: string]: components["schemas"]["RateResult"];
+      };
+      booklet_decode: components["schemas"]["RateResult"];
+      leakwatch: components["schemas"]["LeakWatchResult"];
+      false_leads: components["schemas"]["FalseLeadResult"];
+      leak_clock: components["schemas"]["LeakClockResult"];
+      /** Seconds */
+      seconds: number;
+    };
+    /** ResultsOut */
+    ResultsOut: {
+      /** Running */
+      running: boolean;
+      /** Started At */
+      started_at?: string | null;
+      /** Step */
+      step?: string | null;
+      /** Finished At */
+      finished_at?: string | null;
+      result?: components["schemas"]["ResultsBody"] | null;
+    };
+    /** ResultsRunOut */
+    ResultsRunOut: {
+      /** Running */
+      running: boolean;
+    };
+    /** Reveal */
+    Reveal: {
+      /** Id */
+      id: string;
+      /** User Code */
+      user_code: string;
+      /** Reason */
+      reason: string;
+      /** Leak Id */
+      leak_id?: string | null;
+      /** Requested By */
+      requested_by: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "pending" | "approved" | "rejected";
+      /** Status Label */
+      status_label: string;
+      /** Approvals */
+      approvals: components["schemas"]["RevealDecision"][];
+      /**
+       * Approvals Needed
+       * @default 2
+       */
+      approvals_needed: number;
+      /** Created At */
+      created_at: string;
+      /** Decided At */
+      decided_at?: string | null;
+    };
+    /** RevealDecision */
+    RevealDecision: {
+      /** Approver Code */
+      approver_code: string;
+      /**
+       * Decision
+       * @enum {string}
+       */
+      decision: "approve" | "reject";
+      /** Note */
+      note?: string | null;
+      /** At */
+      at: string;
+    };
+    /** RevealIn */
+    RevealIn: {
+      /** User Code */
+      user_code: string;
+      /** Reason */
+      reason: string;
+      /** Leak Id */
+      leak_id?: string | null;
     };
     /** RoughIssueIn */
     RoughIssueIn: {
@@ -2643,6 +3034,42 @@ export interface components {
       /** Token */
       token: string;
     };
+    /** SignoffCounts */
+    SignoffCounts: {
+      /** Variant Questions */
+      variant_questions: number;
+      /** Signed Off */
+      signed_off: number;
+      /** Pending */
+      pending: number;
+    };
+    /** SignoffIn */
+    SignoffIn: {
+      /**
+       * Decision
+       * @enum {string}
+       */
+      decision: "approve" | "revise";
+      /** Note */
+      note?: string | null;
+    };
+    /** SignoffItem */
+    SignoffItem: {
+      /** Question Id */
+      question_id: string;
+      /** Code */
+      code: string;
+      /** Subject */
+      subject: string;
+      /** Topic */
+      topic: string;
+      /** Difficulty */
+      difficulty: number;
+      /** Versions */
+      versions: components["schemas"]["VersionOut"][];
+      /** Notes */
+      notes: string[];
+    };
     /** SourceStatus */
     SourceStatus: {
       /** Name */
@@ -2818,6 +3245,17 @@ export interface components {
       reason?: string | null;
       checkpoints: components["schemas"]["CheckpointCheck"];
     };
+    /** VersionOut */
+    VersionOut: {
+      /** Variant Index */
+      variant_index: number;
+      /** Text */
+      text: string;
+      /** Options */
+      options: string[];
+      /** Answer */
+      answer: number;
+    };
     /** WatchStatusOut */
     WatchStatusOut: {
       /** Interval Minutes */
@@ -2871,6 +3309,10 @@ export interface components {
       text: string;
       /** Options */
       options: string[];
+      /** Text Hi */
+      text_hi?: string | null;
+      /** Options Hi */
+      options_hi?: string[] | null;
     };
   };
   responses: never;
@@ -4421,6 +4863,81 @@ export interface operations {
       };
     };
   };
+  signoff_queue_api_signoff_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SignoffItem"][];
+        };
+      };
+    };
+  };
+  signoff_counts_api_signoff_counts_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SignoffCounts"];
+        };
+      };
+    };
+  };
+  signoff_api_signoff__question_id__post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        question_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SignoffIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SignoffCounts"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   list_leaks_api_leaks_get: {
     parameters: {
       query?: {
@@ -4888,6 +5405,46 @@ export interface operations {
       };
     };
   };
+  get_results_api_results_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ResultsOut"];
+        };
+      };
+    };
+  };
+  run_results_api_results_run_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ResultsRunOut"];
+        };
+      };
+    };
+  };
   evidence_api_evidence__leak_id__pdf_get: {
     parameters: {
       query?: never;
@@ -4906,6 +5463,125 @@ export interface operations {
         };
         content: {
           "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_reveals_api_reveals_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Reveal"][];
+        };
+      };
+    };
+  };
+  request_reveal_api_reveals_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RevealIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Reveal"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  decide_api_reveals__reveal_id__decide_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        reveal_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DecideIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Reveal"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  identity_api_reveals__reveal_id__identity_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        reveal_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["IdentityOut"];
         };
       };
       /** @description Validation Error */

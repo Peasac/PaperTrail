@@ -252,8 +252,68 @@ def seed_papers(db: Session) -> dict[str, Any]:
     }
 
 
+def seed_translations(db: Session) -> int:
+    """Hindi versions (data/hindi.py) of what each translator handles, encrypted like the
+    English ones. Written by the translator assigned to the block (decoys: their owner)."""
+    if db.scalar(select(func.count(models.Translation.id))):
+        return 0
+    data, _ = _read("bank.json")
+    by_code = {q.code: q for q in db.scalars(select(models.Question))}
+    translator: dict[str, models.User] = {}
+    for a, u in db.execute(
+        select(models.Assignment, models.User)
+        .join(models.User, models.User.id == models.Assignment.user_id)
+        .where(models.Assignment.stage == "translate")
+    ):
+        if a.block_id:
+            translator[a.block_id] = u
+    owners = {u.id: u for u in translator.values()}
+    n = 0
+    for item in data["questions"]:
+        hi = item.get("hi")
+        q = by_code.get(item.get("code", ""))
+        if not hi or q is None:
+            continue
+        who = (
+            owners.get(q.decoy_owner_user_id)
+            if q.is_decoy and q.decoy_owner_user_id
+            else translator.get(q.block_id or "")
+        )
+        for i, (en, h) in enumerate(zip(item["variants"], hi, strict=True)):
+            ct, nonce, wk = seal({**en, "text": h["text"], "options": h["options"]})
+            db.add(
+                models.Translation(
+                    question_id=q.id,
+                    variant_index=i,
+                    lang="hi",
+                    ciphertext=ct,
+                    nonce=nonce,
+                    wrapped_key=wk,
+                    translated_by=who.id if who else None,
+                )
+            )
+        db.flush()
+        ledger.append(
+            db,
+            who.id if who else None,
+            "dna.translate",
+            "question",
+            str(q.id),
+            {"lang": "hi", "versions": len(hi)},
+        )
+        n += 1
+    return n
+
+
 def seed_all(db: Session) -> dict[str, Any]:
+    from app.privacy.service import seed_identities
+
     out: dict[str, Any] = {"bank": load_bank(db), "insiders": load_insiders(db)}
+    out["identities"] = seed_identities(db)
+    out["translations"] = seed_translations(db)
+    from app.dna.signoff import seed_signoffs
+
+    out["signoff"] = seed_signoffs(db)
     out["rough_alerts"] = raise_rough_alerts(db) if out["insiders"]["rough_sheets"] else 0
     out["papers"] = seed_papers(db)
     return out

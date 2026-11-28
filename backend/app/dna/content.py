@@ -31,7 +31,7 @@ def _open(ciphertext: bytes, nonce: bytes, wrapped_key: bytes) -> str:
     return decrypt_question(ciphertext, nonce, wrapped_key).decode()
 
 
-def open_row(row: models.Question | models.Variant) -> dict[str, Any]:
+def open_row(row: models.Question | models.Variant | models.Translation) -> dict[str, Any]:
     data: dict[str, Any] = json.loads(_open(row.ciphertext, row.nonce, row.wrapped_key))
     return data
 

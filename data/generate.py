@@ -22,6 +22,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import hindi  # noqa: E402
 import qbank  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent
@@ -81,7 +82,13 @@ def build_bank(rng: random.Random) -> list[dict[str, Any]]:
                 ctxs = rng.sample(src.contexts, 2)
                 for qi, ctx in enumerate(ctxs):
                     k = 3 if diff >= 3 else 2
-                    versions = [qbank.make_numeric(item, ctx, rng) for _ in range(k)]
+                    versions: list[dict[str, Any]] = []
+                    for _ in range(60):  # versions must differ (same numbers = no information)
+                        v = qbank.make_numeric(item, ctx, rng)
+                        if all(v["text"] != w["text"] and v["options"][v["answer"]] != w["options"][w["answer"]] for w in versions):
+                            versions.append(v)
+                        if len(versions) == k:
+                            break
                     questions.append(
                         _question(prefix, subject, src.topic, fam_id, block, diff, rng, versions)
                     )
@@ -369,6 +376,11 @@ def main() -> None:
     bank = build_bank(rng)
     decoys = build_decoys(rng)
     activity = build_insider_activity(rng, bank)
+    # Hindi versions of what translators handle (after all random draws: no effect on the bank)
+    t_users = {x["user"] for x in activity["assignments"] if x["stage"] == "translate"}
+    t_blocks = {x["block_id"] for x in activity["assignments"] if x["stage"] == "translate"}
+    n_hi, missed = hindi.translate(bank, t_blocks, qbank)
+    n_hi_d, missed_d = hindi.translate_decoys(decoys, t_users, qbank)
     seeds = ROOT / "seeds"
     seeds.mkdir(exist_ok=True)
     (seeds / "bank.json").write_text(
@@ -399,6 +411,7 @@ def main() -> None:
         f"insiders: {len(activity['assignments'])} block assignments, {len(activity['sessions'])} sessions, "
         f"{views} access events, {len(activity['rough_sheets'])} rough sheets"
     )
+    print(f"hindi: {n_hi} questions and {n_hi_d} decoys translated; not translated: {missed + missed_d}")
     print("public corpus: 80 questions")
 
 

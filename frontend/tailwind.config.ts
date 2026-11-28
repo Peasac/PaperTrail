@@ -22,7 +22,7 @@ export default {
       },
       fontFamily: {
         display: ['"Michroma"', "ui-sans-serif", "system-ui", "sans-serif"],
-        sans: ['"DM Sans Variable"', "ui-sans-serif", "system-ui", "sans-serif"],
+        sans: ['"DM Sans Variable"', '"Noto Sans Devanagari"', "ui-sans-serif", "system-ui", "sans-serif"],
         mono: ['"JetBrains Mono Variable"', "ui-monospace", "SFMono-Regular", "monospace"],
       },
       fontSize: {

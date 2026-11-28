@@ -22,14 +22,19 @@ from app.dna.schemas import VariantContent
 
 
 def positions(db: Session) -> dict[uuid.UUID, int]:
-    """question_id -> k (number of versions) for every variant-able real question."""
+    """question_id -> k for every real question whose versions are all signed off.
+    A question still waiting for expert sign-off counts as one version."""
     rows = db.execute(
-        select(models.Variant.question_id, func.count(models.Variant.id))
+        select(
+            models.Variant.question_id,
+            func.count(models.Variant.id),
+            func.count(models.Variant.approved_by),
+        )
         .join(models.Question, models.Question.id == models.Variant.question_id)
         .where(models.Question.is_decoy.is_(False))
         .group_by(models.Variant.question_id)
     )
-    return {qid: int(k) for qid, k in rows if k > 1}
+    return {qid: int(k) for qid, k, ok in rows if k > 1 and ok == k}
 
 
 def hamming(a: dict[uuid.UUID, int], b: dict[uuid.UUID, int]) -> int:

@@ -54,6 +54,7 @@ class LeakMatchOut(BaseModel):
     similarity: float
     guessability: float
     is_decoy_hit: bool
+    lang: str = "en"  # "hi": matched a translator's Hindi version
 
 
 class Leak(LeakSummary):

@@ -11,6 +11,8 @@ import { useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import type { Schemas } from "@/api/client";
 import { useQuarantineItems } from "@/api/compiler";
+import { useRequestReveal } from "@/api/privacy";
+import { RevealList } from "@/components/Reveals";
 import { useBlobUrl, openPdf } from "@/api/files";
 import { evidenceUrl, useAttribution, useLeak, useLeaks, useUploadLeak } from "@/api/radar";
 import { BentoGrid, Tile, TileLabel, WorkArea } from "@/components/Bento";
@@ -62,12 +64,16 @@ const matchColumns: Column<Match>[] = [
   {
     key: "ver",
     header: "Version read",
-    render: (m) =>
-      m.variant_index != null ? (
-        <StatusChip tone="info" label={`version ${m.variant_index + 1}`} />
-      ) : (
-        <span className="text-xs text-umber">not readable</span>
-      ),
+    render: (m) => (
+      <span className="flex flex-wrap items-center gap-1">
+        {m.variant_index != null ? (
+          <StatusChip tone="info" label={`version ${m.variant_index + 1}`} />
+        ) : (
+          <span className="text-xs text-umber">not readable</span>
+        )}
+        {m.lang === "hi" && <StatusChip tone="neutral" label="Hindi" />}
+      </span>
+    ),
   },
   {
     key: "opt",
@@ -170,6 +176,9 @@ export default function ForensicLabPage() {
   const quarantine = useQuarantineItems();
   const preview = useBlobUrl(L?.file_url);
   const [step, setStep] = useState(0);
+  const [askFor, setAskFor] = useState<string | null>(null);
+  const [why, setWhy] = useState("");
+  const ask = useRequestReveal();
 
   useEffect(() => {
     if (L?.status !== "processing") return;
@@ -361,10 +370,65 @@ export default function ForensicLabPage() {
                         {times(r.contributions.prior_log10)} · coverage{" "}
                         {Math.round(r.coverage * 100)}%
                       </p>
+                      {lead && askFor !== r.user_code && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAskFor(r.user_code);
+                            setWhy(
+                              `Top lead (log10 LR ${r.log10_lr.toFixed(1)}) on leak ${L?.leak_id.slice(0, 8)}`,
+                            );
+                          }}
+                          className="mt-1.5 min-h-9 text-xs underline underline-offset-2"
+                        >
+                          Ask two officials to reveal who {r.user_code} is
+                        </button>
+                      )}
+                      {askFor === r.user_code && (
+                        <form
+                          className="mt-2 flex flex-col gap-1.5"
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            ask.mutate(
+                              { user_code: r.user_code, reason: why, leak_id: L?.leak_id ?? null },
+                              { onSuccess: () => setAskFor(null) },
+                            );
+                          }}
+                        >
+                          <input
+                            value={why}
+                            onChange={(e) => setWhy(e.target.value)}
+                            minLength={10}
+                            required
+                            aria-label="Reason"
+                            className="h-9 rounded-lg border border-ink/20 bg-paper px-2 text-xs"
+                          />
+                          <div className="flex gap-2">
+                            <Button size="sm" type="submit" loading={ask.isPending}>
+                              Send request
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              type="button"
+                              onClick={() => setAskFor(null)}
+                            >
+                              Cancel
+                            </Button>
+                          </div>
+                          {ask.error && <p className="text-xs">{(ask.error as Error).message}</p>}
+                        </form>
+                      )}
                     </motion.li>
                   );
                 })}
               </ol>
+              {A.ranked.length > 0 && (
+                <div className="mt-3">
+                  <TileLabel className="mb-2">Identity requests</TileLabel>
+                  <RevealList codes={A.ranked.map((r) => r.user_code)} max={3} />
+                </div>
+              )}
             </>
           ) : null}
         </Tile>

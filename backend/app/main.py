@@ -19,6 +19,7 @@ from app.api import (
     ledger,
     phoenix,
     platform,
+    privacy,
     radar,
     redteam,
     seals,
@@ -42,6 +43,7 @@ ROUTERS = [
     watch.router,
     redteam.router,
     evidence.router,
+    privacy.router,
 ]
 
 

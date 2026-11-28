@@ -155,6 +155,7 @@ backend/app/
   radar/           LeakRadar: preprocess, ocr, split, match, variants, guessability, verdict
   attribution/     likelihood ratios, coverage, prior, threshold
   phoenix/         quarantine, rebuild, cancellation advisor
+  privacy/         name reveal (two officials), encrypted synthetic identities
   watch/           LeakWatch: sources/telegram.py, sources/feed.py, sources/tipline.py, jobs
   redteam/         attacks/*.py, montecarlo.py
   evidence/        evidence pack PDF, s.63 certificate template
@@ -162,7 +163,7 @@ backend/app/
 backend/tests/
 witness/           checkpoint receiver
 frontend/src/      routes.tsx (every screen: path, roles, owner), pages/, components/, scenes/ (3D), api/, auth/, lib/
-data/              cast.json (shared demo users + sites), generate.py, public_corpus/, feed/, seeds/
+data/              cast.json (shared demo users + sites), generate.py, qbank.py, hindi.py, public_corpus/, feed/, seeds/
 scripts/           print_labels.py, demo_reset.sh
 docs/              PAPERTRAIL_PROJECT_GUIDE.md, DESIGN.md
 ```

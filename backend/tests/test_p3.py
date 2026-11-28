@@ -9,7 +9,7 @@ from datetime import timedelta
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.attribution.schemas import NOTICE
@@ -224,3 +224,72 @@ def test_evidence_pack(api: TestClient, full: Session) -> None:
         text = " ".join(p.get_text() for p in d)
     assert NOTICE in " ".join(text.split())
     assert "section 63" in text and "not legal advice" in text
+
+
+def test_results_page_measures_everything(api: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.redteam import results
+
+    monkeypatch.setattr(
+        results,
+        "CHANNELS",
+        [
+            ("original", "Original copy", 6),
+            ("retype", "Retyped", 6),
+            ("answer_key", "Answer key only", 6),
+        ],
+    )
+    h = login(api, "investigator")
+    assert (
+        api.post("/api/results/run", headers=h).status_code == 202
+    )  # runs in the background (synchronously here)
+    out = api.get("/api/results", headers=h).json()
+    assert out["running"] is False and out["result"]
+    r = out["result"]
+    assert r["exposure"]["ours"] <= r["exposure"]["random"]
+    by = {c["channel"]: c for c in r["attribution"]}
+    assert by["original"]["top1_accuracy"] == 1 and by["answer_key"]["lead_rate"] == 0
+    assert r["false_leads"]["false_leads"] == 0
+    assert r["feed"]["accuracy"] == 1 and r["feed"]["items"] >= 6
+    assert r["phoenix"]["success_rate"] == 1
+    assert r["ledger"]["rate"] == 1
+    assert all(v["rate"] == 1 for v in r["sealchain"].values()), r["sealchain"]
+    assert r["booklet_decode"]["rate"] >= 0.9
+
+
+def test_hindi_leak_matches_the_translators_versions(full: Session) -> None:
+    """T-07 translates Chemistry blocks; a leak of their Hindi copy lands on the same
+    questions and versions as the English one, and T-07 still ranks first."""
+    n_tr = full.scalar(select(func.count(models.Translation.id)))
+    assert n_tr and n_tr > 40
+    t07 = models_user(full, "T-07")
+    assert full.scalar(
+        select(func.count(models.Translation.id)).where(models.Translation.translated_by == t07.id)
+    )
+    text = str(render_copy(full, "T-07", "text", lang="hi"))
+    assert "क्या" in text or "कितना" in text  # it really is Hindi
+    lid = ingest(full, "upload", text, None)
+    leak = process_leak(full, lid)
+    assert leak.verdict and leak.verdict.label == "real"
+    assert sum(m.question_id in exposure_of(full, "T-07") for m in leak.matches) >= 15
+    att = attribute(full, lid)
+    assert att.ranked[0].user_code == "T-07" and att.notice == NOTICE
+    # guessability is scored on the English version, so Hindi is not "rarer" by accident
+    assert max(m.guessability for m in leak.matches) > 0.1
+
+
+def test_hindi_photo_through_ocr(full: Session) -> None:
+    from app.radar import ocr
+
+    if not ocr.has_language("hin"):
+        pytest.skip("Tesseract Hindi data not installed")
+    png = render_copy(full, "T-07", "png", lang="hi")
+    lid = ingest(full, "upload", bytes(png), "hindi_copy.png")
+    leak = process_leak(full, lid)
+    assert leak.verdict and leak.verdict.label == "real"
+    assert len(leak.matches) >= 4
+
+
+def models_user(db: Session, code: str) -> models.User:
+    u = db.scalar(select(models.User).where(models.User.code == code))
+    assert u is not None
+    return u

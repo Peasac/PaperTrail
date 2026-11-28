@@ -50,3 +50,24 @@ export function useCalibrate() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["redteam"] }),
   });
 }
+
+export type ChannelResult = Schemas["ChannelResult"];
+export type Rate = Schemas["RateResult"];
+export type ResultsBody = Schemas["ResultsBody"];
+export type ResultsOut = Schemas["ResultsOut"];
+
+export function useResults() {
+  return useQuery({
+    queryKey: ["results"],
+    queryFn: () => apiFetch<ResultsOut>("/results"),
+    refetchInterval: (q) => (q.state.data?.running ? 3000 : false),
+  });
+}
+
+export function useRunResults() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiFetch<Schemas["ResultsRunOut"]>("/results/run", { method: "POST" }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["results"] }),
+  });
+}

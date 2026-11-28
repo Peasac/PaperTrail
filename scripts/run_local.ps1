@@ -23,7 +23,7 @@ if (-not (Test-Path $py)) {
 & $py -m pip install -q -e "$root\backend[dev]"
 # LeakRadar reads photos with Tesseract OCR (text and PDF leaks work without it)
 if (-not (Get-Command tesseract -ErrorAction SilentlyContinue) -and -not (Test-Path "C:\Program Files\Tesseract-OCR\tesseract.exe")) {
-  Write-Host "Note: Tesseract OCR not found. Photo leaks need it: winget install UB-Mannheim.TesseractOCR" -ForegroundColor Yellow
+  Write-Host "Note: Tesseract OCR not found. Photo leaks need it: winget install UB-Mannheim.TesseractOCR (tick Hindi under additional languages for Hindi photos)" -ForegroundColor Yellow
 } elseif (Test-Path "C:\Program Files\Tesseract-OCR") { $env:PATH = "C:\Program Files\Tesseract-OCR;$env:PATH" }
 
 if (-not (Test-Path "$root\.env")) { Copy-Item "$root\.env.example" "$root\.env" }

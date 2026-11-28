@@ -47,9 +47,10 @@ def overlay_text(user: models.User, session: models.AccessSession | None) -> str
 
 
 def copy_items(
-    db: Session, user: models.User, only: set[uuid.UUID] | None = None
+    db: Session, user: models.User, only: set[uuid.UUID] | None = None, lang: str = "en"
 ) -> list[dict[str, Any]]:
-    """The insider's questions in their version and option order, decoys mixed in."""
+    """The insider's questions in their version and option order, decoys mixed in.
+    lang="hi" uses the Hindi version where one exists (translators' blocks)."""
     from app.exposure.service import exposure_sets
 
     seen = exposure_sets(db).get(user.code, set())
@@ -78,6 +79,17 @@ def copy_items(
             select(models.Variant).where(models.Variant.question_id.in_([q.id for q in ordered]))
         )
     }
+    hindi: dict[tuple[uuid.UUID, int], models.Translation] = {}
+    if lang != "en":
+        hindi = {
+            (t.question_id, t.variant_index): t
+            for t in db.scalars(
+                select(models.Translation).where(
+                    models.Translation.lang == lang,
+                    models.Translation.question_id.in_([q.id for q in ordered]),
+                )
+            )
+        }
     out = []
     block = ordered[0].block_id if ordered else None
     for n, q in enumerate(ordered, start=1):
@@ -86,6 +98,9 @@ def copy_items(
         vi = e.variant_index if e else 0
         row = variants.get((q.id, vi)) if vi else None
         c = open_row(row) if row is not None else open_row(q)
+        tr = hindi.get((q.id, vi))
+        if tr is not None:
+            c = {**c, **{k: v for k, v in open_row(tr).items() if k in ("text", "options")}}
         perm = list(e.option_perm) if e else list(range(len(c["options"])))
         opts, ans = permute(c["options"], c["answer"], perm)
         out.append(
@@ -118,10 +133,12 @@ def copy_view(db: Session, user_code: str) -> dict[str, Any]:
     }
 
 
-def render_copy(db: Session, user_code: str, fmt: Literal["text", "png", "pdf"]) -> bytes | str:
+def render_copy(
+    db: Session, user_code: str, fmt: Literal["text", "png", "pdf"], lang: str = "en"
+) -> bytes | str:
     """The insider's own copy (their codeword of variants plus decoys). Used by the Red Team."""
     user = _user(db, user_code)
-    items = copy_items(db, user)
+    items = copy_items(db, user, lang=lang)
     if fmt == "text":
         lines = []
         for it in items:

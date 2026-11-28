@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -177,3 +177,157 @@ def artifact(name: str, user: models.User = require_role(*DESK)) -> FileResponse
     if base not in path.parents or not path.exists():
         raise HTTPException(404, "No such artifact")
     return FileResponse(path)
+
+
+# ------------------------------------------------------------- results models
+
+
+class ExposureResult(BaseModel):
+    paper_version: int | None = None
+    ours: float | None = None
+    random: float | None = None
+    normal: float | None = None
+    worst_user_code: str | None = None
+
+
+class ChannelResult(BaseModel):
+    channel: str
+    label: str
+    n: int
+    seconds: float | None = None
+    top1_accuracy: float
+    lead_rate: float
+    false_lead_rate: float
+    inconclusive_rate: float
+
+
+class FeedRow(BaseModel):
+    post: str
+    truth: str
+    verdict: str
+    ok: bool
+
+
+class FeedResult(BaseModel):
+    items: int
+    correct: int
+    accuracy: float
+    rows: list[FeedRow]
+
+
+class PhoenixResult(BaseModel):
+    trials: int
+    success_rate: float
+    median_ms: float
+    max_ms: float
+    median_kept: float | None = None
+
+
+class RateResult(BaseModel):
+    rate: float
+    cases: int | None = None
+    trials: int | None = None
+    flagged: int | None = None
+    detected: int | None = None
+    decoded: int | None = None
+    rows: int | None = None
+
+
+class LeakWatchResult(BaseModel):
+    alerts: int
+    median_seconds: float | None = None
+    max_seconds: float | None = None
+    check_interval_minutes: int
+
+
+class CalibrationResult(BaseModel):
+    innocent_samples: int
+    achieved_false_lead_rate: float
+    tau_log10: float | None = None
+    n: int | None = None
+    planted_above_tau: float | None = None
+
+
+class FalseLeadResult(BaseModel):
+    tau_log10: float
+    runs: int
+    false_leads: int
+    calibration: CalibrationResult | None = None
+
+
+class LeakClockResult(BaseModel):
+    minutes: float | None = None
+    first_seen_at: str | None = None
+    first_lead_at: str | None = None
+    rebuilt_at: str | None = None
+
+
+class ResultsBody(BaseModel):
+    exposure: ExposureResult
+    attribution: list[ChannelResult]
+    feed: FeedResult
+    phoenix: PhoenixResult
+    ledger: RateResult
+    sealchain: dict[str, RateResult]
+    booklet_decode: RateResult
+    leakwatch: LeakWatchResult
+    false_leads: FalseLeadResult
+    leak_clock: LeakClockResult
+    seconds: float
+
+
+class ResultsOut(BaseModel):
+    running: bool
+    started_at: str | None = None
+    step: str | None = None
+    finished_at: str | None = None
+    result: ResultsBody | None = None
+
+
+class ResultsRunOut(BaseModel):
+    running: bool
+
+
+# ------------------------------------------------------------- results (guide section 15)
+
+
+def _run_results(actor_id: Any) -> None:
+    from app.core import clock
+    from app.db.session import session_scope
+    from app.redteam import results
+
+    try:
+        with session_scope() as db:
+            results.run_all(db, actor_id)
+    finally:
+        with session_scope() as db:
+            results.set_state(db, running=False, step=None, ended_at=clock.iso(clock.now()))
+
+
+@router.get("/results")
+def get_results(
+    user: models.User = require_role("investigator", "admin", "official"),
+    db: Session = Depends(get_db),
+) -> ResultsOut:
+    from app.redteam import results
+
+    return ResultsOut.model_validate(results.latest(db))
+
+
+@router.post("/results/run", status_code=202)
+def run_results(
+    background: BackgroundTasks,
+    user: models.User = require_role("investigator", "admin"),
+    db: Session = Depends(get_db),
+) -> ResultsRunOut:
+    from app.core import clock
+    from app.redteam import results
+
+    if results.latest(db)["running"]:
+        raise HTTPException(
+            409, {"rule": "running", "message": "The measurements are already running."}
+        )
+    results.set_state(db, running=True, started_at=clock.iso(clock.now()))
+    db.commit()  # the worker reads the flag from its own session
+    background.add_task(_run_results, user.id)
+    return ResultsRunOut(running=True)

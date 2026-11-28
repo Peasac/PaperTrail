@@ -160,6 +160,9 @@ class WorkspaceQuestion(BaseModel):
     topic: str
     text: str
     options: list[str]
+    # translators: their Hindi version of the same item (same option order)
+    text_hi: str | None = None
+    options_hi: list[str] | None = None
 
 
 class Workspace(BaseModel):

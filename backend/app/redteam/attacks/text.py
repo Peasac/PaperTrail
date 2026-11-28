@@ -5,7 +5,7 @@ from __future__ import annotations
 import random
 import re
 
-from app.radar.split import LeakQuestion
+from app.radar.split import LeakQuestion, split_questions
 from app.redteam.artifact import Artifact, handwriting, join
 
 SYNONYMS = [
@@ -66,6 +66,19 @@ def handwrite(a: Artifact, rng: random.Random) -> Artifact:
         image=handwriting(text, rng),
         source_users=a.source_users,
         note=f"handwritten from memory: {len(picked)} questions",
+    )
+
+
+def hindi(a: Artifact, rng: random.Random) -> Artifact:
+    """A translator passes on their Hindi version: about 12 questions, retyped, shuffled."""
+    qs = split_questions(a.text_hi) if a.text_hi else a.questions()
+    rng.shuffle(qs)
+    picked = qs[: min(12, len(qs))]
+    return Artifact(
+        "text",
+        join(picked),
+        source_users=a.source_users,
+        note=f"Hindi version retyped: {len(picked)} questions",
     )
 
 

@@ -31,7 +31,13 @@ export function useBlobUrl(path: string | null | undefined) {
 /** Fetch an authenticated PDF and open it in a new tab. */
 export async function openPdf(path: string) {
   const win = window.open("", "_blank");
-  const blob = await apiFetch<Blob>(strip(path));
+  let blob: Blob;
+  try {
+    blob = await apiFetch<Blob>(strip(path));
+  } catch (err) {
+    win?.close();
+    throw err;
+  }
   const url = URL.createObjectURL(blob);
   if (win) win.location.href = url;
   else window.location.href = url;

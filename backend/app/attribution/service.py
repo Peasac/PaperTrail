@@ -49,7 +49,7 @@ def set_tau(db: Session, value: float, meta: dict[str, Any]) -> None:
 
 def context(db: Session) -> dict[str, Any]:
     """Everything the LR needs that does not depend on the leak (cached by callers)."""
-    from app.dna.codebook import codebook
+    from app.dna.codebook import codebook, positions
     from app.exposure.service import behaviour_scores, exposure_sets
 
     decoys = {
@@ -65,16 +65,14 @@ def context(db: Session) -> dict[str, Any]:
         "book": {u: {str(q): v for q, v in e.items()} for u, e in codebook(db).items()},
         "decoy_owner": decoys,
         "behaviour": behaviour_scores(db),
+        "k": {str(q): k for q, k in positions(db).items()},  # signed-off versions only
     }
 
 
 def observations(db: Session, leak_id: uuid.UUID) -> list[lr.Obs]:
-    from app.radar.match import matcher_for
+    from app.dna.codebook import positions
 
-    m = matcher_for(db)
-    ks = {t.question_id: 0 for t in m.targets}
-    for t in m.targets:
-        ks[t.question_id] += 1 if t.variant_index is not None else 0
+    ks = {str(q): k for q, k in positions(db).items()}  # signed-off versions only
     rows = db.scalars(select(models.LeakMatch).where(models.LeakMatch.leak_item_id == leak_id))
     return [
         lr.Obs(

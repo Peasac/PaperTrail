@@ -6,6 +6,8 @@ import { MotionConfig } from "framer-motion";
 import "@fontsource/michroma/400.css";
 import "@fontsource-variable/dm-sans";
 import "@fontsource-variable/jetbrains-mono";
+// Hindi versions (translators, LeakRadar): only the Devanagari subset, used as a fallback
+import "@fontsource/noto-sans-devanagari/devanagari-400.css";
 import "./index.css";
 import App from "./App";
 import { AuthProvider } from "@/auth/AuthProvider";

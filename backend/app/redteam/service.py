@@ -37,6 +37,16 @@ def insiders_with_copies(db: Session) -> list[str]:
     return sorted(c for c, qs in exposure_sets(db).items() if len(qs) >= 8)
 
 
+def hindi_holders(db: Session) -> set[str]:
+    """Insiders whose copy has Hindi versions (the translators who wrote them)."""
+    rows = db.scalars(
+        select(models.User.code)
+        .join(models.Translation, models.Translation.translated_by == models.User.id)
+        .distinct()
+    )
+    return set(rows)
+
+
 def base_artifact(db: Session, target: dict[str, Any]) -> Artifact:
     from app.dna.booklets import booklet_pdf, render_booklet_page
     from app.dna.copies import render_copy
@@ -46,7 +56,10 @@ def base_artifact(db: Session, target: dict[str, Any]) -> Artifact:
         text = render_copy(db, code, "text")
         png = render_copy(db, code, "png")
         img = png if isinstance(png, bytes) else png.encode()
-        return Artifact("image", str(text), image=img, source_users=[code], note="insider copy")
+        hi = str(render_copy(db, code, "text", lang="hi")) if code in hindi_holders(db) else ""
+        return Artifact(
+            "image", str(text), image=img, source_users=[code], note="insider copy", text_hi=hi
+        )
     bid = int(target["booklet_id"])
     import pymupdf as fitz
 
@@ -58,6 +71,8 @@ def base_artifact(db: Session, target: dict[str, Any]) -> Artifact:
 
 
 def apply(db: Session, name: str, base: Artifact, rng: random.Random) -> Artifact:
+    if name == "original":  # the copy exactly as issued, as text
+        return Artifact("text", base.text, source_users=base.source_users, note="original copy")
     if name == "phone_photo":
         return img_attacks.phone_photo(base, rng)
     if name == "screenshot":
@@ -68,6 +83,8 @@ def apply(db: Session, name: str, base: Artifact, rng: random.Random) -> Artifac
         return txt_attacks.handwrite(base, rng)
     if name == "paraphrase":
         return txt_attacks.paraphrase(base, rng)
+    if name == "hindi":
+        return txt_attacks.hindi(base, rng)
     if name == "answer_key":
         return txt_attacks.answer_key(base, rng)
     if name == "dilute":
@@ -161,12 +178,9 @@ def run_attack(
     att = attribution.stored(db, lid)
     leak_row = db.get(models.LeakItem, lid)
     decoded = dict(leak_row.decoded or {}) if leak_row else {}
-    from app.radar.match import matcher_for
+    from app.dna.codebook import positions
 
-    m = matcher_for(db)
-    ks = {t.question_id: 0 for t in m.targets}
-    for t in m.targets:
-        ks[t.question_id] += 1 if t.variant_index is not None else 0
+    ks = {str(q): k for q, k in positions(db).items()}
     obs = [
         type(
             "M",
@@ -273,7 +287,7 @@ def _score(ctx: dict[str, Any], matches: list[Any], guess_max: float) -> list[lr
             variant_index=x.variant_index,
             option_perm=x.option_perm,
             guessability=x.guessability,
-            k=x.k,
+            k=ctx["k"].get(x.question_id, 1),
             is_decoy=x.is_decoy_hit,
         )
         for x in matches
@@ -290,18 +304,20 @@ def _score(ctx: dict[str, Any], matches: list[Any], guess_max: float) -> list[lr
 
 
 def simulate(db: Session, name: str, n: int, seed: int, tau: float | None = None) -> dict[str, Any]:
-    if name not in ATTACKS or name == "edit_log":
+    if name != "original" and (name not in ATTACKS or name == "edit_log"):
         raise ValueError(f"{name} cannot run in Monte Carlo")
-    if ATTACKS[name].image:
+    if name in ATTACKS and ATTACKS[name].image:
         n = min(n, IMAGE_MC_MAX)
     rng = random.Random(seed)
     ctx = attribution.context(db)
     t = attribution.tau(db) if tau is None else tau
     users = insiders_with_copies(db)
+    if name == "hindi":  # only translators hold a Hindi version
+        users = [u for u in users if u in hindi_holders(db)] or users
     bases: dict[str, Artifact] = {}
     planted_scores: list[float] = []
     others: list[float] = []
-    top1 = false_lead = inconclusive = 0
+    top1 = false_lead = inconclusive = lead_ok = 0
     t0 = time.perf_counter()
     for _ in range(n):
         code = rng.choice(users)
@@ -320,12 +336,15 @@ def simulate(db: Session, name: str, n: int, seed: int, tau: float | None = None
             false_lead += 1
         if status == "inconclusive":
             inconclusive += 1
+        if status == "lead" and scores[0].user_code in art.source_users:
+            lead_ok += 1
     return {
         "attack": name,
         "n": n,
         "top1_accuracy": round(top1 / n, 3),
         "false_lead_rate": round(false_lead / n, 4),
         "inconclusive_rate": round(inconclusive / n, 3),
+        "lead_rate": round(lead_ok / n, 3),
         "tau_log10": t,
         "distributions": {
             "planted_source": [round(x, 2) for x in planted_scores],

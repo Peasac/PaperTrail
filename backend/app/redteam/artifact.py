@@ -18,6 +18,7 @@ class Artifact:
     source_users: list[str] = field(default_factory=list)
     booklet_id: int | None = None
     note: str = ""
+    text_hi: str = ""  # the holder's Hindi version, if they translate
 
     def with_(self, **kw: Any) -> Artifact:
         return replace(self, **kw)

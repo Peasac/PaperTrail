@@ -71,7 +71,10 @@ def test_bank_is_encrypted_and_matchable(full: Session) -> None:
     corpus = bank.match_corpus(full)
     with_variants = {t.question_id for t in corpus if t.variant_index is not None}
     assert len(with_variants) == 148
-    assert sum(t.is_decoy for t in corpus) == 24
+    assert sum(t.is_decoy and t.lang == "en" for t in corpus) == 24
+    # translators' Hindi versions are extra targets for the same questions and versions
+    hi = [t for t in corpus if t.lang == "hi"]
+    assert hi and {t.question_id for t in hi} <= {t.question_id for t in corpus if t.lang == "en"}
     k = len(codebook.variants_for(full, uuid.UUID(next(iter(with_variants)))))
     assert k in (2, 3)
 
@@ -414,3 +417,124 @@ def test_exposure_sets_contract(full: Session) -> None:
     sets = exposure.exposure_sets(full)
     assert set(sets) >= {"T-07", "S-02", "P-01"}
     assert all(isinstance(q, uuid.UUID) for q in sets["T-07"])
+
+
+# --------------------------------------------------------------------------- name reveal
+
+
+def test_name_reveal_needs_two_officials(api: TestClient, full: Session) -> None:
+    inv = login(api, "investigator")
+    r = api.post(
+        "/api/reveals",
+        headers=inv,
+        json={"user_code": "T-07", "reason": "Top lead on a handwritten leak"},
+    )
+    assert r.status_code == 201 and r.json()["status"] == "pending"
+    rid = r.json()["id"]
+    assert (
+        api.post(
+            "/api/reveals",
+            headers=inv,
+            json={"user_code": "T-07", "reason": "Second request for the same code"},
+        ).status_code
+        == 409
+    )
+    assert api.get(f"/api/reveals/{rid}/identity", headers=inv).status_code == 409  # not approved
+    assert (
+        api.post(
+            f"/api/reveals/{rid}/decide", headers=inv, json={"decision": "approve"}
+        ).status_code
+        == 403
+    )
+    o1, o2 = login(api, "official", "O-01"), login(api, "official", "O-02")
+    assert (
+        api.post(f"/api/reveals/{rid}/decide", headers=o1, json={"decision": "approve"}).json()[
+            "status"
+        ]
+        == "pending"
+    )
+    assert (
+        api.post(f"/api/reveals/{rid}/decide", headers=o1, json={"decision": "approve"}).status_code
+        == 409
+    )
+    assert (
+        api.post(f"/api/reveals/{rid}/decide", headers=o2, json={"decision": "approve"}).json()[
+            "status"
+        ]
+        == "approved"
+    )
+    who = api.get(f"/api/reveals/{rid}/identity", headers=inv).json()
+    assert (
+        who["user_code"] == "T-07"
+        and who["staff_id"].startswith("SR-")
+        and "synthetic" in who["name"]
+    )
+    types = list(
+        full.scalars(
+            select(models.LedgerEvent.type)
+            .where(models.LedgerEvent.object_id == rid)
+            .order_by(models.LedgerEvent.seq)
+        )
+    )
+    assert types == [
+        "privacy.reveal_request",
+        "privacy.reveal_decide",
+        "privacy.reveal_decide",
+        "privacy.reveal_granted",
+        "privacy.reveal_view",
+    ]
+    ident = full.scalar(select(models.Identity))
+    assert ident is not None and b"SR-" not in ident.ciphertext  # encrypted at rest
+    # one rejection closes a request
+    r2 = api.post(
+        "/api/reveals",
+        headers=inv,
+        json={"user_code": "M-02", "reason": "Night sessions look unusual"},
+    ).json()
+    assert (
+        api.post(f"/api/reveals/{r2['id']}/decide", headers=o1, json={"decision": "reject"}).json()[
+            "status"
+        ]
+        == "rejected"
+    )
+
+
+# --------------------------------------------------------------------------- expert sign-off
+
+
+def test_unsigned_versions_carry_no_weight_until_a_moderator_signs(
+    api: TestClient, full: Session
+) -> None:
+    from app.dna.codebook import positions
+
+    before = len(positions(full))
+    counts = api.get("/api/signoff/counts", headers=login(api, "admin")).json()
+    pending = counts["pending"]
+    assert pending >= 8 and counts["signed_off"] == before == counts["variant_questions"] - pending
+    m02 = login(api, "moderator", "M-02")
+    queue = api.get("/api/signoff", headers=m02).json()
+    assert queue and all(q["subject"] == "Chemistry" for q in queue)
+    assert all(len(q["versions"]) >= 2 for q in queue)
+    item = queue[0]
+    r = api.post(f"/api/signoff/{item['question_id']}", headers=m02, json={"decision": "revise"})
+    assert r.status_code == 409  # a revision needs a note
+    api.post(
+        f"/api/signoff/{item['question_id']}",
+        headers=m02,
+        json={"decision": "revise", "note": "Version 2 is harder"},
+    )
+    assert api.get("/api/signoff", headers=m02).json()[0]["notes"] == ["Version 2 is harder"]
+    r = api.post(f"/api/signoff/{item['question_id']}", headers=m02, json={"decision": "approve"})
+    assert r.json()["pending"] == pending - 1
+    m01 = login(api, "moderator", "M-01")
+    assert (
+        api.post(
+            f"/api/signoff/{queue[1]['question_id']}", headers=m01, json={"decision": "approve"}
+        ).status_code
+        == 409
+    )
+    full.expire_all()
+    assert len(positions(full)) == before + 1
+    # the codebook only uses signed-off versions once regenerated
+    out = api.post("/api/codebook/generate", headers=login(api, "admin"), json={}).json()
+    assert out["positions"] == before + 1
