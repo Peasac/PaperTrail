@@ -70,6 +70,10 @@ def raise_alert(
             "leak_id": str(leak_id) if leak_id else None,
         },
     )
+    if severity == "red":
+        from app.ledger.holds import hold_for_alert
+
+        hold_for_alert(db, alert)  # related records become "do not delete"
     return alert
 
 

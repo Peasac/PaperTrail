@@ -1,0 +1,85 @@
+# Hosted PaperTrail (PLAN.md section 11). The witness runs on a different host:
+# see witness/docker-compose.yml and docs/DEPLOY.md.
+#
+#   docker compose -f docker-compose.prod.yml up -d --build
+#   docker compose -f docker-compose.prod.yml exec backend python -m app.cli seed
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: papertrail
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: papertrail
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U papertrail"]
+      interval: 5s
+      retries: 20
+    # no published port: only the backend reaches the database
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      args:
+        EXTRAS: forensics,watch
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://papertrail:${POSTGRES_PASSWORD}@db:5432/papertrail
+      DEPLOY_ENV: hosted
+      RUN_SCHEDULER: "true"
+      STORAGE_DIR: /app/backend/storage
+      MODELS_DIR: /app/backend/models
+      CORS_ORIGINS: https://${DOMAIN:?set DOMAIN in .env}
+    # One worker: APScheduler runs inside the API process (PLAN.md 11.3).
+    # Proxy headers so the login rate limit sees the client IP, not Caddy's.
+    command: >
+      sh -c "alembic upgrade head &&
+             uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1
+             --proxy-headers --forwarded-allow-ips='*'"
+    volumes:
+      - storage:/app/backend/storage
+      - models:/app/backend/models
+      - ./.secrets:/app/backend/.secrets:ro   # Telethon session (read-only)
+    depends_on:
+      db: { condition: service_healthy }
+
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile.prod
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${DOMAIN}
+      BACKEND_UPSTREAM: backend:8000
+    ports: ["80:80", "443:443"]
+    volumes:
+      - caddy_data:/data     # certificates
+      - caddy_config:/config
+    depends_on: [backend]
+
+  backup:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    entrypoint: >
+      sh -c 'mkdir -p /backups && while true; do
+               pg_dump -h db -U papertrail papertrail | gzip > /backups/papertrail-$$(date +%F).sql.gz;
+               find /backups -name "*.sql.gz" -mtime +7 -delete;
+               sleep 86400; done'
+    volumes:
+      - storage:/storage
+      - backups:/backups
+    depends_on:
+      db: { condition: service_healthy }
+
+volumes:
+  pgdata:
+  storage:
+  models:
+  caddy_data:
+  caddy_config:
+  backups:

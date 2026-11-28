@@ -60,3 +60,14 @@ export function useTamper() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["ledger"] }),
   });
 }
+
+export type LegalHold = Schemas["LegalHold"];
+
+export function useHolds(enabled = true) {
+  return useQuery({
+    queryKey: ["ledger", "holds"],
+    queryFn: () => apiFetch<LegalHold[]>("/ledger/holds"),
+    refetchInterval: FEED_MS,
+    enabled,
+  });
+}

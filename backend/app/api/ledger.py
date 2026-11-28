@@ -9,11 +9,11 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.schemas import Checkpoint, LedgerEvent, VerifyResult
+from app.core.schemas import Checkpoint, LedgerEvent, LegalHold, VerifyResult
 from app.core.security import require_role
 from app.db import models
 from app.db.session import get_db
-from app.ledger import service
+from app.ledger import holds, service
 
 router = APIRouter(tags=["ledger"])
 
@@ -77,6 +77,24 @@ def checkpoints(
     db: Session = Depends(get_db),
 ) -> list[Checkpoint]:
     return [service.checkpoint_schema(cp) for cp in service.list_checkpoints(db)]
+
+
+@router.get("/ledger/holds", response_model=list[LegalHold])
+def legal_holds(
+    _: models.User = require_role("investigator", "admin"),
+    db: Session = Depends(get_db),
+) -> list[LegalHold]:
+    return [
+        LegalHold(
+            id=str(h.id),
+            object_type=h.object_type,  # type: ignore[arg-type]
+            object_id=h.object_id,
+            reason=h.reason,
+            alert_id=str(h.alert_id) if h.alert_id else None,
+            created_at=h.created_at,
+        )
+        for h in holds.list_holds(db)
+    ]
 
 
 @router.post("/demo/tamper", response_model=TamperOut)

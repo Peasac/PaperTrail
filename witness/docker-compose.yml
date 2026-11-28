@@ -1,0 +1,27 @@
+# The witness on its OWN host (a second small VM or a free app host with a disk).
+# If it shares the backend's server and database it is not an outside auditor.
+#
+#   WITNESS_DOMAIN=witness.example.org WITNESS_TRUSTED_PUBKEY=<backend public key> \
+#     docker compose up -d --build
+#
+# Get the backend's public key with:  python -m app.cli pubkey   (on the backend host)
+services:
+  witness:
+    build: .
+    restart: unless-stopped
+    environment:
+      WITNESS_DB: /witness/data/witness.db
+      WITNESS_TRUSTED_PUBKEY: ${WITNESS_TRUSTED_PUBKEY:-}
+    volumes: [witnessdata:/witness/data]
+
+  https:
+    image: caddy:2.8-alpine
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${WITNESS_DOMAIN:?set WITNESS_DOMAIN} --to witness:8100
+    ports: ["80:80", "443:443"]
+    volumes: [caddydata:/data]
+    depends_on: [witness]
+
+volumes:
+  witnessdata:
+  caddydata:

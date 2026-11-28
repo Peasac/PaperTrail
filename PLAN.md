@@ -92,6 +92,7 @@ Shapes are written as compact JSON-like sketches. `?` marks optional fields. `[.
 | `GET /ledger/verify` | investigator, admin | | `{ok, checked, first_bad_seq?, reason?, checkpoints: {ok, total, last?: Checkpoint}}` |
 | `POST /ledger/checkpoint` | admin | | `Checkpoint` (also sent to witness) |
 | `GET /ledger/checkpoints` | investigator, admin | | `[Checkpoint]` |
+| `GET /ledger/holds` | investigator, admin | | `[LegalHold]` newest first: `{id, object_type: packet\|scan\|alert\|leak_item\|cctv_window, object_id, reason, alert_id?, created_at}` |
 | `POST /demo/tamper` | admin, `DEMO_MODE` only | `{seq, field: "payload"\|"actor_id"\|"at", value}` | `{ok, seq, note: "row edited directly; run verify"}` |
 
 `LedgerEvent = {seq, at, actor_code, type, object_type, object_id, payload, prev_hash, hash, signature}`
@@ -248,6 +249,7 @@ def append(db: Session, actor_id: UUID | None, type: str, object_type: str,
            object_id: str, payload: dict | None = None) -> models.LedgerEvent: ...  # caller's transaction
 def events_for(db: Session, object_ids: list[str]) -> list[models.LedgerEvent]: ...
 def verify(db: Session) -> schemas.VerifyResult: ...
+def is_on_hold(db: Session, object_type: str, object_id: str) -> bool: ...   # check before deleting or expiring anything
 
 # app/seals/alerts.py
 def raise_alert(db: Session, kind: str, severity: str, message: str,
@@ -317,7 +319,7 @@ Every write emits exactly one of these (more may be added; tell the team). `obje
 
 | Owner | Event types |
 |---|---|
-| P1 | `auth.login` [user], `platform.seed` [cast], `demo.clock` [clock], `demo.tamper` [ledger_event], `ledger.checkpoint` [checkpoint], `seals.packet_create` [packet], `seals.scan` [packet], `seals.alert` [alert], `seals.alert_ack` [alert] |
+| P1 | `auth.login` [user], `platform.seed` [cast], `ledger.legal_hold` [alert], `demo.clock` [clock], `demo.tamper` [ledger_event], `ledger.checkpoint` [checkpoint], `seals.packet_create` [packet], `seals.scan` [packet], `seals.alert` [alert], `seals.alert_ack` [alert] |
 | P2 | `exposure.assign` [assignment], `exposure.assign_blocked` [assignment], `exposure.session_start` [session], `exposure.access` [question], `exposure.rough_issue` [rough_sheet], `exposure.rough_return` [rough_sheet], `compiler.compile` [paper], `compiler.approve` [paper], `compiler.sign` [paper], `compiler.revoke` [paper], `dna.codebook` [codebook], `dna.booklets` [paper], `phoenix.quarantine` [question], `phoenix.rebuild` [paper] |
 | P3 | `radar.ingest` [leak_item], `radar.match` [leak_item], `radar.verdict` [leak_item], `attribution.rank` [leak_item], `watch.run` [watch], `watch.tip` [leak_item], `redteam.attack` [leak_item], `redteam.montecarlo` [redteam], `redteam.calibrate` [redteam], `evidence.export` [leak_item] |
 
@@ -359,14 +361,14 @@ Payloads hold IDs and numbers, never question text or names.
 - [x] Command Centre (HQ): `/summary`, Leak Clock, alert list, counts, live 3D custody view
 - [x] Tests: each alert type fires on a crafted scenario
 - [x] `scripts/demo_reset.sh` (also clears the demo witness), `scripts/run_local.ps1` / `.sh` (one-command local run on SQLite), `scripts/scan.py` (real API scan from a laptop)
-- [ ] cloudflared tunnel tested on a real phone
+- [ ] cloudflared tunnel tested on a real phone (setup done: Vite allows tunnel hosts, `scripts/tunnel.ps1`; needs a real phone on the team laptop)
 
 **Deployment (H24–30, see section 11)**
 - [x] `DEPLOY_ENV` switch: per-role demo passwords, login rate limit, demo endpoints locked down (`core/ratelimit.py` is reusable for the tipline)
-- [ ] `docker-compose.prod.yml` with Caddy (HTTPS), one backend worker, named volumes for Postgres and `storage/`
-- [ ] Witness deployed as a separate service with its own storage
-- [ ] `VITE_API_URL` in the frontend, CORS allow-list in the backend
-- [ ] Hosted smoke test: login, scan from a phone over the real URL, alert appears, verify passes after redeploy
+- [x] `docker-compose.prod.yml` with Caddy (HTTPS), one backend worker, named volumes for Postgres and `storage/` (+ models, nightly backup); `deploy/Caddyfile`, `frontend/Dockerfile.prod`, `docs/DEPLOY.md`
+- [x] Witness as a separate service with its own storage: `witness/docker-compose.yml` (own Caddy, pinned backend key via `python -m app.cli pubkey`)
+- [x] `VITE_API_URL` in the frontend, CORS allow-list in the backend
+- [ ] Hosted smoke test: login, scan from a phone over the real URL, alert appears, verify passes after redeploy (passed locally through the production Caddyfile in hosted mode, 14/14; the real-URL run needs a VM and domain)
 
 ### P2: Paper & DNA
 
@@ -593,4 +595,6 @@ Added columns:
 **SealChain backend (P1).** Physical-chain data moved from P2 to P1 (`seals/generator.py`, loaded by `python -m app.cli seed`): 6 containers `C-01..C-06` (2 per centre), 30 envelopes `E-4467..E-4496` (E-4471 is in C-01 for centre C212), five-step route timed from the exam start, and pre-recorded scans for the journey so far. A container scan covers its envelopes for the first three checkpoints; opening needs two officials within 10 minutes. New routes: `GET /scans`, `GET /scans/{id}/photo`.
 
 **Design pass (P1).** Four bento templates (`hub`, `atlas`, `ledger`, `poster`; DESIGN.md section 2), status shown with CSS shape marks instead of stock icons, no event names or "synthetic data" labels in the UI (DESIGN.md section 9). Each P2/P3 placeholder already uses its template. Test photos of seal labels: `data/test_images/make_seal_photos.py` (regenerate per environment: the QR is signed with that environment's key).
+
+**Finishing P1.** Legal hold (guide module 4): every red alert marks its packet, the scans of it and its container, the alert, a linked leak item and the CCTV window at that place (one hour either side) as "do not delete" (`legal_holds` table, migration 0002, `GET /ledger/holds`, `ledger.is_on_hold(...)` for other modules, shown in Ledger Explorer). CI: `.github/workflows/ci.yml` runs the backend checks on SQLite and PostgreSQL plus migration drift, and the frontend lint, types, tests and build. Deployment files and `docs/DEPLOY.md` added; Vite accepts tunnel hosts (it refused them before, which would have broken the phone demo).
 

@@ -26,6 +26,9 @@ export default defineConfig({
   server: {
     host: true, // reachable from a phone on the LAN / through the HTTPS tunnel
     port: 5173,
+    // Phone browsers need HTTPS for camera and GPS, so phones reach the dev server
+    // through a tunnel. Vite refuses unknown Host headers, so allow the tunnel domains.
+    allowedHosts: [".trycloudflare.com", ".ngrok-free.app", ".ngrok.app", ".ngrok.io", ".loca.lt"],
     proxy: {
       "/api": { target: process.env.API_PROXY ?? "http://localhost:8000", changeOrigin: true },
     },

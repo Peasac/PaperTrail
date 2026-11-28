@@ -8,10 +8,12 @@ import { useHealth } from "@/api/platform";
 import {
   useCheckpoints,
   useCreateCheckpoint,
+  useHolds,
   useLedger,
   useTamper,
   useVerify,
   type LedgerEvent,
+  type LegalHold,
 } from "@/api/ledger";
 import { BentoGrid, Tile, TileLabel, WorkArea } from "@/components/Bento";
 import { Button } from "@/components/Button";
@@ -26,6 +28,40 @@ import { compactJson, formatDateIST, formatIST } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
 const PAGE = 25;
+
+const HOLD_LABELS: Record<string, string> = {
+  packet: "Packet",
+  scan: "Scan record",
+  alert: "Alert",
+  leak_item: "Leak item",
+  cctv_window: "CCTV footage",
+};
+
+const holdColumns: Column<LegalHold>[] = [
+  { key: "what", header: "Record", render: (h) => HOLD_LABELS[h.object_type] ?? h.object_type },
+  {
+    key: "id",
+    header: "Which",
+    render: (h) =>
+      h.object_type === "cctv_window" ? (
+        <span className="font-mono text-xs">
+          {h.object_id.split(":")[0]} ·{" "}
+          {formatIST(h.object_id.split(":").slice(1).join(":").split("/")[0])}–
+          {formatIST(h.object_id.split("/")[1])}
+        </span>
+      ) : (
+        <span className="font-mono text-xs" title={h.object_id}>
+          {h.object_id.length > 14 ? `${h.object_id.slice(0, 8)}…` : h.object_id}
+        </span>
+      ),
+  },
+  { key: "reason", header: "Why", render: (h) => <span className="text-sm">{h.reason}</span> },
+  {
+    key: "at",
+    header: "Since",
+    render: (h) => <span className="font-mono text-xs">{formatIST(h.created_at)}</span>,
+  },
+];
 
 function chainWindow(checked: number, firstBad: number | null | undefined) {
   const max = 7;
@@ -93,6 +129,7 @@ export default function LedgerExplorerPage() {
   const health = useHealth();
   const verify = useVerify();
   const checkpoints = useCheckpoints();
+  const holds = useHolds();
   const createCp = useCreateCheckpoint();
   const [type, setType] = useState("");
   const [objectId, setObjectId] = useState("");
@@ -309,6 +346,31 @@ export default function LedgerExplorerPage() {
           </div>
         </Tile>
       </BentoGrid>
+
+      <WorkArea title="Legal holds">
+        <p className="-mt-2 mb-3 max-w-prose text-sm text-umber">
+          A red alert marks the packet, its scans, the alert and the CCTV footage around it as
+          &ldquo;do not delete&rdquo;, so the evidence is still there when an inquiry starts.
+        </p>
+        {holds.error ? (
+          <ErrorState error={holds.error} />
+        ) : !holds.data ? (
+          <LoadingTile className="h-24" />
+        ) : (
+          <DataTable
+            caption="Legal holds"
+            columns={holdColumns}
+            rows={holds.data.slice(0, 12)}
+            rowKey={(h) => h.id}
+            empty={
+              <EmptyState title="No legal holds">Holds appear when a red alert fires.</EmptyState>
+            }
+          />
+        )}
+        {holds.data && holds.data.length > 12 && (
+          <p className="mt-3 text-xs text-umber">Showing the latest 12 of {holds.data.length}.</p>
+        )}
+      </WorkArea>
 
       <WorkArea
         title="Event timeline"

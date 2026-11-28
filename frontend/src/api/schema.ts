@@ -175,6 +175,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/ledger/holds": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Legal Holds */
+    get: operations["legal_holds_api_ledger_holds_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/demo/tamper": {
     parameters: {
       query?: never;
@@ -603,6 +620,24 @@ export interface components {
       events: components["schemas"]["LedgerEvent"][];
       /** Next Seq */
       next_seq?: number | null;
+    };
+    /** LegalHold */
+    LegalHold: {
+      /** Id */
+      id: string;
+      /**
+       * Object Type
+       * @enum {string}
+       */
+      object_type: "packet" | "scan" | "alert" | "leak_item" | "cctv_window";
+      /** Object Id */
+      object_id: string;
+      /** Reason */
+      reason: string;
+      /** Alert Id */
+      alert_id?: string | null;
+      /** Created At */
+      created_at: string;
     };
     /** LoginIn */
     LoginIn: {
@@ -1191,6 +1226,26 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Checkpoint"][];
+        };
+      };
+    };
+  };
+  legal_holds_api_ledger_holds_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LegalHold"][];
         };
       };
     };

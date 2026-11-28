@@ -460,6 +460,23 @@ class Checkpoint(Base):
     witness_ack: Mapped[str | None] = mapped_column(String(64))  # added: witness receipt id
 
 
+class LegalHold(Base):
+    """Added: records marked "do not delete" when a red alert fires (guide module 4).
+
+    object_type: packet | scan | alert | leak_item | cctv_window. For cctv_window the
+    object_id is "<site code>:<start ISO>/<end ISO>", the footage that must be kept.
+    """
+
+    __tablename__ = "legal_holds"
+    __table_args__ = (UniqueConstraint("object_type", "object_id"),)
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=_uuid)
+    object_type: Mapped[str] = mapped_column(String(16), index=True)
+    object_id: Mapped[str] = mapped_column(String(96))
+    reason: Mapped[str] = mapped_column(Text)
+    alert_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("alerts.id"))
+    created_at: Mapped[datetime] = mapped_column(default=now)
+
+
 class AppState(Base):
     """Added: small key/value store (demo clock offset, calibrated values)."""
 

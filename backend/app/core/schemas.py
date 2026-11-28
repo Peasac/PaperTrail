@@ -236,6 +236,15 @@ class CheckpointCheck(ApiModel):
     reason: str | None = None
 
 
+class LegalHold(ApiModel):
+    id: str
+    object_type: Literal["packet", "scan", "alert", "leak_item", "cctv_window"]
+    object_id: str
+    reason: str
+    alert_id: str | None = None
+    created_at: UtcDatetime
+
+
 class VerifyResult(ApiModel):
     ok: bool
     checked: int

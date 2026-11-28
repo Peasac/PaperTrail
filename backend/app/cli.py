@@ -82,6 +82,12 @@ def cmd_verify() -> int:
     return 0 if result.ok else 1
 
 
+def cmd_pubkey() -> None:
+    from app.core.security import public_key_b64
+
+    print(public_key_b64())
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="python -m app.cli")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -90,6 +96,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("seed", help="load demo data")
     sub.add_parser("checkpoint", help="create a ledger checkpoint")
     sub.add_parser("verify", help="verify the ledger")
+    sub.add_parser("pubkey", help="print the ledger public key")
     args = p.parse_args(argv)
     if args.cmd == "keys":
         cmd_keys(args.write)
@@ -99,6 +106,8 @@ def main(argv: list[str] | None = None) -> int:
         cmd_checkpoint()
     elif args.cmd == "verify":
         return cmd_verify()
+    elif args.cmd == "pubkey":
+        cmd_pubkey()
     return 0
 
 

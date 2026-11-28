@@ -228,3 +228,46 @@ def test_labels_pdf(client: TestClient, chain: Session) -> None:
     assert (
         r.content.count(b"/Type /Page\n") + r.content.count(b"/Type /Page ") >= 2
     )  # 36 labels, 21 a page
+
+
+# --------------------------------------------------------------------------- legal hold
+
+
+def test_red_alert_places_legal_holds(client: TestClient, chain: Session) -> None:
+    h = login(client, "official", "O-02")
+    r = _scan(client, h, "E-4471", _site(chain, "C212")).json()
+    assert r["alerts_raised"][0]["severity"] == "red"
+    admin = login(client, "admin")
+    holds = client.get("/api/ledger/holds", headers=admin).json()
+    kinds = Counter(x["object_type"] for x in holds)
+    # packet, alert, a CCTV window at C212, and every scan of E-4471 and its container C-01
+    assert kinds["packet"] == 1 and kinds["alert"] == 1 and kinds["cctv_window"] == 1
+    assert kinds["scan"] == len(service.packet_scans(chain, "E-4471")) + len(
+        service.packet_scans(chain, "C-01")
+    )
+    cctv = next(x for x in holds if x["object_type"] == "cctv_window")
+    assert cctv["object_id"].startswith("C212:") and "keep CCTV footage" in cctv["reason"]
+    assert ledger.is_on_hold(chain, "packet", "E-4471")
+    events = client.get("/api/ledger", params={"type": "ledger.legal_hold"}, headers=admin).json()
+    assert len(events["events"]) == 1
+
+
+def test_amber_alerts_place_no_hold_and_holds_are_not_repeated(
+    client: TestClient, chain: Session
+) -> None:
+    admin = login(client, "admin")
+    client.post(
+        "/api/demo/clock", json={"action": "advance", "minutes": 50}, headers=admin
+    )  # amber only
+    assert client.get("/api/ledger/holds", headers=admin).json() == []
+    h = login(client, "official", "O-02")
+    _scan(client, h, "E-4471", _site(chain, "C212"))
+    first = len(client.get("/api/ledger/holds", headers=admin).json())
+    client.post(
+        "/api/demo/clock", json={"action": "advance", "minutes": 3}, headers=admin
+    )  # single official
+    after = client.get("/api/ledger/holds", headers=admin).json()
+    # the second red alert on the same packet adds its own alert and CCTV window, no duplicates
+    assert len(after) == first + 2
+    assert Counter(x["object_type"] for x in after)["packet"] == 1
+    assert client.get("/api/ledger/holds", headers=login(client, "official")).status_code == 403
