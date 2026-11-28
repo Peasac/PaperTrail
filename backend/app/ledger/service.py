@@ -58,12 +58,19 @@ def list_events(
     type: str | None = None,
     object_id: str | None = None,
     limit: int = 100,
+    order: str = "asc",
 ) -> tuple[list[models.LedgerEvent], int | None]:
-    q = select(models.LedgerEvent).order_by(models.LedgerEvent.seq)
+    """One page of events. `order="desc"` returns the newest first (next_seq then
+    points further back in time)."""
+    desc = order == "desc"
+    q = select(models.LedgerEvent).order_by(
+        models.LedgerEvent.seq.desc() if desc else models.LedgerEvent.seq
+    )
     if from_seq is not None:
         q = q.where(models.LedgerEvent.seq >= from_seq)
     if to_seq is not None:
         q = q.where(models.LedgerEvent.seq <= to_seq)
+    # in desc order, paging continues with to_seq=next_seq
     if type:
         q = q.where(models.LedgerEvent.type == type)
     if object_id:

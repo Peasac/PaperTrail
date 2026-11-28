@@ -58,7 +58,13 @@ def health(db: Session = Depends(get_db)) -> Health:
     except Exception:
         db_ok = False
     w = witness_ok()
-    return Health(ok=db_ok, db=db_ok, witness=w, demo_mode=settings.DEMO_MODE)
+    return Health(
+        ok=db_ok,
+        db=db_ok,
+        witness=w,
+        demo_mode=settings.DEMO_MODE,
+        password_required=settings.hosted,
+    )
 
 
 @router.post("/auth/login", response_model=LoginOut)

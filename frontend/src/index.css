@@ -1,0 +1,98 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* PaperTrail base styles. Source of truth: docs/DESIGN.md. */
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-paper font-sans text-[15px] text-ink md:text-base;
+  }
+  /* Visible focus ring: 2 px steel with an ink offset (DESIGN.md section 10) */
+  :focus-visible {
+    outline: 2px solid #73a1b2;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 4px rgba(41, 9, 7, 0.85);
+    border-radius: 6px;
+  }
+  ::selection {
+    background: #73a1b2;
+    color: #290907;
+  }
+}
+
+@layer components {
+  .display {
+    @apply font-display uppercase tracking-[0.04em];
+  }
+
+  /* ---------------------------------------------------------------- bento grid
+     DESIGN.md section 2. Areas: title hero card text media body cta.
+     Phones: one column in reading order. md-lg: 6 columns. xl: 12 columns.
+     A page can override the templates with --bento-md / --bento-xl. */
+  .bento {
+    display: grid;
+    gap: 10px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: var(--bento-base, "title" "hero" "card" "cta" "text" "media" "body");
+  }
+  @media (min-width: 768px) {
+    .bento {
+      gap: 12px;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-template-areas: var(
+        --bento-md,
+        "title title title hero hero hero" "media media media hero hero hero"
+          "card card card text text text" "body body body cta cta cta"
+      );
+    }
+  }
+  @media (min-width: 1280px) {
+    .bento {
+      gap: 16px;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      grid-template-rows: repeat(5, minmax(88px, auto));
+      grid-template-areas: var(
+        --bento-xl,
+        "title title title title hero hero hero hero hero card card card"
+          "title title title title hero hero hero hero hero card card card"
+          "media media media . hero hero hero hero hero text text text"
+          "body body body . hero hero hero hero hero text text text"
+          "body body body . hero hero hero hero hero cta cta cta"
+      );
+    }
+  }
+
+  .hero-height {
+    min-height: 34vh;
+  }
+  @media (min-width: 768px) {
+    .hero-height {
+      min-height: 44vh;
+    }
+  }
+  @media (min-width: 1280px) {
+    .hero-height {
+      min-height: 56vh;
+    }
+  }
+
+  /* Leaflet tiles inside the palette (DESIGN.md section 3) */
+  .map-muted .leaflet-tile-pane {
+    filter: grayscale(1) sepia(0.25) contrast(0.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

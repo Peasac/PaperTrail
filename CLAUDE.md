@@ -129,7 +129,7 @@ Design (full system in `docs/DESIGN.md`):
 
 ### Infrastructure
 
-- **Docker Compose.** One command starts PostgreSQL, the backend, the witness service and the frontend, so every teammate has the same setup. (The frontend service joins in the frontend-shell PR.)
+- **Docker Compose.** One command starts PostgreSQL, the backend, the witness service and the frontend, so every teammate has the same setup.
 - **Witness service** (`witness/`). A tiny separate FastAPI app with its own storage that receives signed ledger checkpoints. It stands in for an outside auditor, so even our own admin cannot quietly rewrite history.
 - **HTTPS tunnel for phones** (cloudflared or ngrok). Phone browsers only allow camera and GPS on secure (HTTPS) pages, so the `/scan` page must be opened through a tunnel URL during testing and the demo.
 
@@ -161,7 +161,7 @@ backend/app/
   api/             one router per module
 backend/tests/
 witness/           checkpoint receiver
-frontend/src/      pages/, components/, api/, theme/
+frontend/src/      routes.tsx (every screen: path, roles, owner), pages/, components/, scenes/ (3D), api/, auth/, lib/
 data/              cast.json (shared demo users + sites), generate.py, public_corpus/, feed/, seeds/
 scripts/           print_labels.py, demo_reset.sh
 docs/              PAPERTRAIL_PROJECT_GUIDE.md, DESIGN.md
@@ -188,7 +188,7 @@ docker compose up --build
 # tests and checks
 cd backend && pytest -q && ruff check . && ruff format --check .
 TEST_DATABASE_URL=postgresql+psycopg://papertrail:papertrail@localhost:5432/papertrail_test pytest -q
-cd frontend && npm run lint && npm run typecheck
+cd frontend && npm run lint && npm run typecheck && npm run test
 
 # demo helpers
 python scripts/print_labels.py --out labels.pdf     # QR labels for envelopes
@@ -256,7 +256,8 @@ Generate the three keys with `python -m app.cli keys --write` (from `backend/`).
 - **Attribution output:** always include `log10_lr`, per-layer contributions, `coverage`, `prior_mult` and `status` (`lead` or `inconclusive`).
 - **Frontend:**
   - one folder per page
-  - API calls only through `src/api/` hooks
+  - add or change a screen in `src/routes.tsx` first (path, roles, owner); the nav and guards follow
+  - API calls only through `src/api/` hooks (ESLint blocks `fetch` elsewhere); types come from `npm run gen:api`
   - palette, fonts and components from `docs/DESIGN.md` (use the shared components; don't restyle per page)
   - text labels on every status
   - every screen built mobile-first and checked at phone, tablet and desktop widths

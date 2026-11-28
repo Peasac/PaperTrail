@@ -42,10 +42,13 @@ def list_ledger(
     type: str | None = None,
     object_id: str | None = None,
     limit: int = 100,
+    order: Literal["asc", "desc"] = "asc",
     _: models.User = require_role("investigator", "admin"),
     db: Session = Depends(get_db),
 ) -> LedgerPage:
-    rows, next_seq = service.list_events(db, from_seq, to_seq, type, object_id, min(limit, 500))
+    rows, next_seq = service.list_events(
+        db, from_seq, to_seq, type, object_id, min(limit, 500), order
+    )
     return LedgerPage(events=service.to_schema(rows, db), next_seq=next_seq)
 
 

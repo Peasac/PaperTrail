@@ -9,7 +9,13 @@ from tests.conftest import login
 def test_health(client: TestClient) -> None:
     r = client.get("/api/health")
     assert r.status_code == 200
-    assert r.json() == {"ok": True, "db": True, "witness": False, "demo_mode": True}
+    assert r.json() == {
+        "ok": True,
+        "db": True,
+        "witness": False,
+        "demo_mode": True,
+        "password_required": False,
+    }
 
 
 def test_login_by_role_and_code(client: TestClient) -> None:
@@ -187,3 +193,16 @@ def test_hosted_mode_rate_limits_failures(client: TestClient, monkeypatch) -> No
         client.post("/api/auth/login", json={"role": "admin", "password": "hq-pass"}).status_code
         == 200
     )
+
+
+def test_ledger_newest_first(client: TestClient) -> None:
+    admin = login(client, "admin")
+    for _ in range(3):
+        login(client, "official")
+    page = client.get("/api/ledger", params={"order": "desc", "limit": 2}, headers=admin).json()
+    seqs = [e["seq"] for e in page["events"]]
+    assert seqs == sorted(seqs, reverse=True) and len(seqs) == 2
+    older = client.get(
+        "/api/ledger", params={"order": "desc", "to_seq": page["next_seq"]}, headers=admin
+    ).json()
+    assert older["events"][0]["seq"] == page["next_seq"]

@@ -124,14 +124,14 @@ Every chip is colour **plus icon plus words** (`StatusChip`). The words come fro
 
 | Meaning | Style | Icon (lucide) | Example label |
 |---|---|---|---|
-| OK / verified / signed / real match found in our bank | moss fill, ink text | `CircleCheck` | "Chain verified", "Signed" |
+| OK / verified / signed / not our paper | moss fill, ink text | `CircleCheck` | "Chain verified", "Signed" |
 | Info / in transit / processing | steel fill, ink text | `Truck`, `Loader` | "In transit", "Processing" |
 | Neutral / draft / inconclusive / not our paper | mist fill, umber text | `CircleDashed` | "Draft: needs 2 approvals", "Inconclusive" |
 | **Amber** severity | paper fill, 2 px umber outline, umber text | `TriangleAlert` | "Amber: check now" |
-| **Red** severity | ink fill, paper text | `OctagonAlert` | "Red: urgent" |
+| **Red** severity, and a leak verdict of *real* (about the paper, never a person) | ink fill, paper text | `OctagonAlert` | "Red: urgent", "Real: matches our paper" |
 | Attribution **lead** | paper fill, 1 px ink outline, ink text, *never red* | `Search` | "Lead: needs second evidence" |
 
-Amber and red differ in **shape** (outline vs solid), **icon** and **words**, not just hue.
+Amber and red differ in **shape** (outline vs solid), **icon** and **words**, not just hue. The code → tone maps live in `frontend/src/lib/status.ts`; use them rather than choosing tones per page.
 
 ### Charts and maps
 
@@ -149,6 +149,8 @@ Amber and red differ in **shape** (outline vs solid), **icon** and **words**, no
 | Codes, hashes, IDs, times | **JetBrains Mono** (variable) | `T-07`, `E-4471`, `7731`, SHA-256, `12:52 IST` |
 
 All three are self-hosted with `@fontsource` packages, so the demo works offline. (Michroma replaces Fraunces from the first draft to match the editorial-tech reference.)
+
+**Numbers:** Michroma's zero reads like a box at small sizes, so use it only for numbers 28 px and up (`StatTile`). Small counts, table figures and percentages use DM Sans with `tabular-nums`.
 
 Scale (desktop / phone): display-xl 56/32, display-lg 40/28, display-md 28/22, body 16/15, small 14/13, micro 12/12. Line height 1.1 for display, 1.5 for body. Hashes are shown shortened (`3fe0…c7a2`) with a copy button (`HashText`), never wrapped mid-word.
 
@@ -200,6 +202,14 @@ Times are stored UTC and **shown in IST** with the suffix: `12:52 IST`.
 5. **Offline.** Procedural geometry or local `.glb` files under 500 KB in `frontend/public/models/`. **No remote assets:** do not use drei `<Environment preset=...>` (it downloads HDRs from a CDN); use local lights or a local `.hdr`.
 6. **Monochrome materials.** `MeshStandardMaterial` in paper, mist and umber tones, soft contact shadows, one accent colour from the palette at most. This matches the reference's quiet, photographic look.
 
+### Building a scene
+
+- Scenes live in `frontend/src/scenes/<Name>Scene.tsx` (default export) and are registered by name in `scenes/registry.ts`. Pages render them with `<Scene3D scene="chain" props={...} label="..." fallback={<ChainFallback />} />` inside a `bleed` Hero tile, with a `StatusChip` overlaid so the state is also in words.
+- Call `useFitCamera(width, height)` (from `scenes/fit.ts`) so the object fits the tile whether it is portrait (desktop) or landscape (phone).
+- Every scene gets `still` (reduced motion: skip `useFrame` animation) and `lowDetail` (phones: fewer objects).
+- Colours come from `scenes/materials.ts`.
+- `vite.config.ts` puts three.js and its helpers in one lazy chunk; the main bundle stays around 80 KB gzipped.
+
 ### 2D motion
 
 Tiles fade and rise in with a 40 ms stagger (300 ms, ease-out). New alerts slide into the Card tile. Hover raises a tile by 2 px with a softer shadow. Nothing loops forever except a scene's idle rotation.
@@ -224,6 +234,9 @@ Everything lives in `frontend/src/components/`. P2 and P3 use these rather than 
 | `DataTable`, `EmptyState`, `ErrorState`, `LoadingTile` | Work-area table and states |
 | `Scene3D` | Lazy three.js canvas wrapper with fallback, reduced-motion and visibility handling |
 | `chartTheme` | Recharts colours and axis styles |
+| `Button`, `ButtonLink` | Primary, secondary, ghost and `danger` (demo-only destructive actions; umber outline, never red) |
+| `TileLabel` | The small uppercase label at the top of a tile |
+| `PlaceholderPage` | Blueprint shown until a screen's owner builds it; lists what goes in each tile |
 
 ---
 

@@ -14,6 +14,7 @@ class Health(BaseModel):
     db: bool
     witness: bool
     demo_mode: bool
+    password_required: bool  # true when DEPLOY_ENV=hosted (login screen shows a password field)
 
 
 class LoginIn(BaseModel):

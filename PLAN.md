@@ -74,7 +74,7 @@ Shapes are written as compact JSON-like sketches. `?` marks optional fields. `[.
 
 | Method & path | Roles | Input | Output |
 |---|---|---|---|
-| `GET /health` | none | | `{ok: true, db: true, witness: true, demo_mode: bool}` |
+| `GET /health` | none | | `{ok: true, db: true, witness: true, demo_mode: bool, password_required: bool}` |
 | `POST /auth/login` | none | `{role, user_code?, password?}` (no `user_code`: first user with that role; `password` required when `DEPLOY_ENV=hosted`, see section 11) | `{access_token, token_type: "bearer", user: User}`, or `401` on a wrong password, `429` after 5 failures per minute per IP |
 | `GET /users` | any | `?role` | `[User]` |
 | `GET /users/{code}` | any | | `User` |
@@ -88,7 +88,7 @@ Shapes are written as compact JSON-like sketches. `?` marks optional fields. `[.
 
 | Method & path | Roles | Input | Output |
 |---|---|---|---|
-| `GET /ledger` | investigator, admin | `?from_seq&to_seq&type&object_id&limit=100` | `{events: [LedgerEvent], next_seq?}` |
+| `GET /ledger` | investigator, admin | `?from_seq&to_seq&type&object_id&limit=100&order=asc\|desc` | `{events: [LedgerEvent], next_seq?}` (`desc`: newest first; page back with `to_seq=next_seq`) |
 | `GET /ledger/verify` | investigator, admin | | `{ok, checked, first_bad_seq?, reason?, checkpoints: {ok, total, last?: Checkpoint}}` |
 | `POST /ledger/checkpoint` | admin | | `Checkpoint` (also sent to witness) |
 | `GET /ledger/checkpoints` | investigator, admin | | `[Checkpoint]` |
@@ -331,21 +331,21 @@ Payloads hold IDs and numbers, never question text or names.
 - [x] Repo skeleton from CLAUDE.md layout; `backend/pyproject.toml` with `[dev]`, `[forensics]`, `[ocr-paddle]`, `[watch]`, `[watermark]` extras
 - [x] `data/cast.json`: the shared synthetic users and sites, loaded by `python -m app.cli seed`; P2's generator reads it
 - [x] Contract stubs for every P2/P3 function in section 5, with their return models
-- [ ] `frontend/` Vite + TS + Tailwind with palette, fonts, shared components and 3D wrapper (DESIGN.md)
+- [x] `frontend/` Vite + TS + Tailwind with palette, fonts, shared components and 3D wrapper (DESIGN.md)
 - [x] `docker-compose.yml` (db, backend, witness; frontend joins with the shell PR), `.env.example`, `python -m app.cli keys --write`
 - [x] `core/config.py`, `core/clock.py`, `core/security.py` (JWT, roles, AES-GCM, HMAC QR, Ed25519)
 - [x] `db/models.py` with **all** tables from guide section 7 + first Alembic migration
 - [x] `core/schemas.py` with the shared models in section 5
 - [x] `ledger.append` working (hash chain + signature) so everyone can call it from day one
 - [x] `main.py`: register every router (stub routers created for P2/P3 so their files exist), start APScheduler
-- [ ] Frontend shell: router, layout, role switcher login, `src/api/client.ts` (JWT header, base URL), `npm run gen:api`
+- [x] Frontend shell: router, layout, role switcher login, `src/api/client.ts` (JWT header, base URL), `npm run gen:api`
 - [x] `/health`, `/auth/login`, `/users`, `/demo/clock`
 
 **Witness Ledger**
 - [x] `ledger/verify`, Merkle root, checkpoint job every `CHECKPOINT_MINUTES`, send to witness
 - [x] `witness/` service with its own SQLite file
 - [x] `POST /demo/tamper` guarded by `DEMO_MODE`
-- [ ] Ledger Explorer screen: timeline, filters, verify button (green "Chain verified" / rust "Broken at seq N"), tamper button, checkpoint list
+- [x] Ledger Explorer screen: timeline, filters, verify button ("Chain verified" / "Broken at seq N"), tamper button, checkpoints and witness
 - [x] Tests: edited row fails verify; checkpoint mismatch detected
 
 **SealChain**
@@ -354,7 +354,7 @@ Payloads hold IDs and numbers, never question text or names.
 - [ ] Alert engine with all 7 rules + 30 s safety-net job; `raise_alert` for other modules
 - [ ] `/scan` mobile page: html5-qrcode, geolocation, photo, localStorage offline queue, "N scans waiting" indicator
 - [ ] SealChain HQ map: Leaflet markers with text labels, route lines, alert feed, demo-clock slider (polls every 1–2 s)
-- [ ] Command Centre (HQ): `/summary`, Leak Clock, alert list, counts
+- [ ] Command Centre (HQ): `/summary`, Leak Clock, alert list, counts (screen built; map thumbnail waits for SealChain)
 - [ ] Tests: each alert type fires on a crafted scenario
 - [ ] cloudflared tunnel tested on a real phone; `scripts/demo_reset.sh`
 
@@ -580,3 +580,10 @@ Added columns:
 **Cast.** Translators are T-01, T-02 and T-07 (3 people; T-07 is the planted source in the synthetic data). Officials O-01..O-04, controllers CT-01..CT-02, investigator I-01, HQ admin HQ-01. Containers are `C-01..C-06`, envelopes `E-xxxx`, centres `C212`, `C214`, `C219`.
 
 **Design.** New palette, bento layout, responsive rules, Michroma / DM Sans / JetBrains Mono, three.js hero scenes: all in `docs/DESIGN.md`.
+
+**Frontend shell (P1, second foundation commit).** How P2 and P3 add their screens:
+- Every screen is listed once in `frontend/src/routes.tsx` (path, nav group, roles, owner). The nav, the role guard and the home redirect come from that list. Each P2/P3 screen already has a placeholder in `src/pages/<Screen>/index.tsx` showing what goes in each tile: replace its body, keep the file.
+- Hooks go in `src/api/<module>.ts` and use `apiFetch` and the generated `Schemas` types (`npm run gen:api` after backend changes). ESLint blocks `fetch` outside `src/api/`.
+- 3D: add a scene to `src/scenes/registry.ts` (DESIGN.md section 6, "Building a scene").
+- Contract additions: `GET /health` returns `password_required`; `GET /ledger` accepts `order=asc|desc`.
+
