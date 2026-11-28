@@ -67,7 +67,7 @@ def hold_for_alert(db: Session, alert: models.Alert) -> int:
             db.scalars(
                 select(models.Scan)
                 .where(or_(*[models.Scan.packet_id == i for i in ids]))
-                .order_by(models.Scan.server_time)
+                .order_by(models.Scan.scanned_at)
             )
         )
         for s in scans:

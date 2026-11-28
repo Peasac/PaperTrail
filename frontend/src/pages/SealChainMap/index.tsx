@@ -136,6 +136,36 @@ function PacketPanel({ id }: { id: string | null }) {
           );
         })}
       </ol>
+      {d.scans.length > 0 && (
+        <div>
+          <div className="mb-1 text-micro uppercase tracking-[0.12em] text-umber">
+            Scans, by when they happened
+          </div>
+          <ul className="flex flex-col gap-1">
+            {d.scans.slice(0, 6).map((s) => {
+              const delayed =
+                Math.abs(new Date(s.server_time).getTime() - new Date(s.scanned_at).getTime()) >
+                60_000;
+              return (
+                <li key={s.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                  <span className="font-mono">{formatIST(s.scanned_at)}</span>
+                  <span>{s.checkpoint_name ?? "no checkpoint"}</span>
+                  <span className="font-mono text-umber">{s.user_code}</span>
+                  {delayed && (
+                    <span className="text-umber">
+                      received at <span className="font-mono">{formatIST(s.server_time)}</span>
+                    </span>
+                  )}
+                  {s.late_sync && <StatusChip tone="info" label="Synced from offline" />}
+                  {!s.device_time_trusted && (
+                    <StatusChip tone="amber" label="Device time not trusted" />
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
       {d.handlers.length > 0 && (
         <div>
           <div className="mb-1 text-micro uppercase tracking-[0.12em] text-umber">Handled by</div>

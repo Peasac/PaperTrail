@@ -138,6 +138,9 @@ function Result({ out }: { out: ScanOut }) {
           <StatusChip tone="red" label="Signature check failed" />
         )}
         {out.late_sync && <StatusChip tone="amber" label="Late sync" />}
+        {out.device_time_trusted === false && (
+          <StatusChip tone="amber" label="Device time not trusted: receive time used" />
+        )}
       </div>
       <p className="text-sm">
         {out.checkpoint_name

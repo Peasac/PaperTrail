@@ -165,7 +165,9 @@ def _evaluate_packet(
     # duplicate QR: impossible speed between two scans, or a scan after the route ended
     for prev, cur in zip(scans, scans[1:], strict=False):
         d = geo.haversine_m(prev.lat, prev.lng, cur.lat, cur.lng)
-        secs = (to_utc(cur.server_time) - to_utc(prev.server_time)).total_seconds()
+        # when the scans happened, not when they reached us: two offline scans synced
+        # together are not "5 km in 0 seconds"
+        secs = (to_utc(cur.scanned_at) - to_utc(prev.scanned_at)).total_seconds()
         if d > 500 and geo.implied_speed_kmh(d, secs) > geo.MAX_SPEED_KMH:
             _raise_once(
                 db,
@@ -187,7 +189,7 @@ def _evaluate_packet(
                 f"dup_after:{s.id}",
                 "duplicate_qr",
                 "red",
-                f"{pid} was scanned again {what} ({ist(s.server_time)}). Possible copied QR.",
+                f"{pid} was scanned again {what} ({ist(s.scanned_at)}). Possible copied QR.",
                 pid,
             )
 
@@ -196,7 +198,7 @@ def _evaluate_packet(
         if cp.kind == "open":
             group = open_scans(db, packet)
             if group:
-                first = to_utc(group[0].server_time)
+                first = to_utc(group[0].scanned_at)
                 if first < start:
                     mins = round((start - first).total_seconds() / 60)
                     _raise_once(

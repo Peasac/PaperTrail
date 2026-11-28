@@ -46,7 +46,8 @@ Build a website or mobile app that works as a secure exam paper tracking system.
 
 - **NEET-UG 2026** (exam 3 May, about 22.8 lakh registered) was cancelled on 12 May. NTA already had GPS-tracked trucks, watermarks, AI CCTV, biometrics and 5G jammers. According to the CBI chargesheet, three NTA subject experts carried questions out of the setting room by memory, on hidden slips of rough paper and by marking NCERT textbooks. The same teachers both set and translated questions. CCTV was kept for 20 to 25 days, but the case was registered 35 days after setting ended. 14 people are accused; the trial is pending.
 - **NEET-UG 2024** (exam 5 May 2024): a trunk was allegedly opened at a school in Hazaribagh on exam morning; the paper was solved and sold. The CBI says 144 candidates paid. The Supreme Court let the exam stand on 23 July 2024.
-- **Assam Class 11 board exams, March 2025**: some schools opened sealed Maths packets on 20 March, a day before the exam. All remaining papers (24 to 29 March) were cancelled and 15 private schools lost affiliation.
+- **UP Police Constable exam, February 2024**: the paper leaked from the TCI Express warehouse in Ahmedabad, in the transport chain; the exam was cancelled on 24 February 2024.
+- **UPPSC RO/ARO exam, February 2024**: the paper leaked through a printing-press worker in Bhopal.
 - **UGC-NET, June 2024**: cancelled on 19 June over a Telegram screenshot that the CBI later found was doctored. Fake leaks cancel exams too.
 - In our team's coded sample of 31 verified leaks: 52% began in the physical chain (printing, transport, storage, centre), an insider took part in at least 74%, none was traced by a watermark or serial number, and statistics caught none of them first.
 - One media tally finds 1 conviction in 148 leak cases (The Wire).
@@ -869,6 +870,5 @@ All from Red Team Lab Monte Carlo runs on synthetic data, reported with failures
 
 - Team research report "Exam Leaks Escape Through People, Not Locks" (28 Nov 2026): the case catalogue, 31-case stage analysis, watermark benchmarks, Tardos code sizes, legal section. It cites CBI and court reporting via ThePrint, Scroll, Careers360, Telangana Today and others.
 - Team NEET solution document (12 modules), AEGIS and Q-TRACE ideation documents.
-- Assam March 2025 board leak: PTI via Careers360, India Today NE and Deccan Herald (March 2025).
 - NEET CBT move: announced for 2027 by the Education Minister (May 2026); reports say it is not yet final pending the Nilekani task force.
 - All NEET 2026 method details are allegations until trial.

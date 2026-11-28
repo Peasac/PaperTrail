@@ -31,6 +31,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     Uuid,
+    true,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -359,7 +360,11 @@ class Scan(Base):
     lng: Mapped[float] = mapped_column(Float)
     accuracy_m: Mapped[float] = mapped_column(Float)
     device_time: Mapped[datetime]
-    server_time: Mapped[datetime] = mapped_column(default=now, index=True)
+    server_time: Mapped[datetime] = mapped_column(default=now, index=True)  # received at
+    # when the scan happened: server time for live scans; for offline-queued scans the
+    # phone's time moved onto the demo clock, if it is believable (see record_scan)
+    scanned_at: Mapped[datetime] = mapped_column(default=now, index=True)
+    device_time_trusted: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
     photo_path: Mapped[str | None] = mapped_column(String(255))
     sig_valid: Mapped[bool] = mapped_column(Boolean)
     late_sync: Mapped[bool] = mapped_column(Boolean, default=False)

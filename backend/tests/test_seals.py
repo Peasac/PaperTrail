@@ -190,7 +190,8 @@ def test_late_sync_and_seal_photo(client: TestClient, chain: Session) -> None:
     ).json()
     assert r["late_sync"] is True
     admin = login(client, "admin")
-    scan = client.get("/api/packets/E-4475", headers=admin).json()["scans"][0]
+    scans = client.get("/api/packets/E-4475", headers=admin).json()["scans"]
+    scan = next(x for x in scans if x["photo_url"])  # listed by when they happened
     photo = client.get(scan["photo_url"], headers=admin)
     assert photo.status_code == 200 and photo.headers["content-type"] == "image/png"
 
@@ -271,3 +272,97 @@ def test_amber_alerts_place_no_hold_and_holds_are_not_repeated(
     assert len(after) == first + 2
     assert Counter(x["object_type"] for x in after)["packet"] == 1
     assert client.get("/api/ledger/holds", headers=login(client, "official")).status_code == 403
+
+
+# --------------------------------------------------------------------------- offline scans
+# Scans are judged by when they happened (scanned_at), not when they reached the server.
+
+
+def _user(db: Session, code: str) -> models.User:
+    return db.query(models.User).filter_by(code=code).one()
+
+
+def test_offline_scans_synced_together_are_not_a_copied_qr(chain: Session) -> None:
+    """(a) Two offline scans ~5 km apart, made 40 minutes apart, synced in one go.
+    E-4480 was never scanned out at its centre, so both scans land on its route."""
+    o1 = _user(chain, "O-01")
+    pkt = chain.get(models.Packet, "E-4480")
+    assert pkt is not None
+    c212 = chain.get(models.Site, pkt.centre_site_id)
+    assert c212 is not None
+    recv = clock.now()
+    real = clock.real_now()
+    first, _ = service.record_scan(
+        chain, o1, pkt.qr_payload, c212.lat + 0.045, c212.lng, 10,
+        real - timedelta(minutes=45), "p", queued_offline=True, server_time=recv,
+    )  # fmt: skip
+    second, raised = service.record_scan(
+        chain, o1, pkt.qr_payload, c212.lat, c212.lng, 10,
+        real - timedelta(minutes=5), "p", queued_offline=True, server_time=recv,
+    )  # fmt: skip
+    assert first.device_time_trusted and second.device_time_trusted
+    gap = clock.to_utc(second.scanned_at) - clock.to_utc(first.scanned_at)
+    assert gap == timedelta(minutes=40)
+    assert clock.to_utc(first.server_time) == clock.to_utc(second.server_time) == recv
+    assert "duplicate_qr" not in [a.kind for a in raised + engine.evaluate(chain)]
+
+
+def test_live_copied_qr_is_still_caught(chain: Session) -> None:
+    """(b) Two live scans ~5 km apart within one minute: a red duplicate_qr."""
+    o1, o2 = _user(chain, "O-01"), _user(chain, "O-02")
+    pkt = chain.get(models.Packet, "E-4474")
+    assert pkt is not None
+    c212 = _site(chain, "C212")
+    t = clock.now()
+    service.record_scan(
+        chain, o1, pkt.qr_payload, c212.lat + 0.045, c212.lng, 10, t, "x", server_time=t
+    )
+    _, raised = service.record_scan(
+        chain, o2, pkt.qr_payload, c212.lat, c212.lng, 10, t, "y",
+        server_time=t + timedelta(minutes=1),
+    )  # fmt: skip
+    dup = [a for a in raised if a.kind == "duplicate_qr"]
+    assert dup and dup[0].severity == "red"
+
+
+def test_offline_opening_before_its_window_is_still_early(
+    client: TestClient, chain: Session
+) -> None:
+    """(c) An opening scan made before the window, queued offline, synced inside it."""
+    admin = login(client, "admin")
+    client.post("/api/demo/clock", json={"action": "advance", "minutes": 100}, headers=admin)
+    window = next(c for c in service.checkpoints_of(chain, "E-4471") if c.kind == "open")
+    assert clock.to_utc(window.window_start) <= clock.now()  # synced inside the window
+    # the phone scanned 100 real minutes ago, i.e. at demo time "now - 100 min"
+    r = _scan(
+        client,
+        login(client, "official", "O-02"),
+        "E-4471",
+        _site(chain, "C212"),
+        queued_offline=True,
+        device_time=clock.real_now() - timedelta(minutes=100),
+    ).json()
+    assert r["device_time_trusted"] is True and r["checkpoint_name"] == "Open at centre"
+    assert "opened_early" in [a["kind"] for a in r["alerts_raised"]]
+    scan = client.get("/api/packets/E-4471", headers=admin).json()["scans"][0]
+    assert scan["scanned_at"] < scan["server_time"]  # shown as "received at"
+
+
+@pytest.mark.parametrize("bad", [timedelta(days=-3), timedelta(hours=5)])
+def test_nonsense_device_time_falls_back_to_receive_time(
+    client: TestClient, chain: Session, bad: timedelta
+) -> None:
+    """(d) A phone clock days behind or hours ahead is not believed."""
+    r = _scan(
+        client,
+        login(client, "official"),
+        "E-4476",
+        _site(chain, "C212"),
+        queued_offline=True,
+        device_time=clock.real_now() + bad,
+    ).json()
+    assert r["device_time_trusted"] is False
+    admin = login(client, "admin")
+    scan = client.get("/api/packets/E-4476", headers=admin).json()["scans"][0]
+    assert scan["device_time_trusted"] is False and scan["scanned_at"] == scan["server_time"]
+    assert "duplicate_qr" not in [a["kind"] for a in r["alerts_raised"]]

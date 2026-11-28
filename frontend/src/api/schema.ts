@@ -2966,6 +2966,13 @@ export interface components {
       device_time: string;
       /** Server Time */
       server_time: string;
+      /** Scanned At */
+      scanned_at: string;
+      /**
+       * Device Time Trusted
+       * @default true
+       */
+      device_time_trusted: boolean;
       /** Sig Valid */
       sig_valid: boolean;
       /** Late Sync */
@@ -2985,6 +2992,11 @@ export interface components {
       checkpoint_name?: string | null;
       /** Late Sync */
       late_sync: boolean;
+      /**
+       * Device Time Trusted
+       * @default true
+       */
+      device_time_trusted: boolean;
       /** Alerts Raised */
       alerts_raised: components["schemas"]["Alert"][];
     };
@@ -3011,6 +3023,13 @@ export interface components {
       device_time: string;
       /** Server Time */
       server_time: string;
+      /** Scanned At */
+      scanned_at: string;
+      /**
+       * Device Time Trusted
+       * @default true
+       */
+      device_time_trusted: boolean;
       /** Sig Valid */
       sig_valid: boolean;
       /** Late Sync */

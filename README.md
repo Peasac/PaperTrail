@@ -12,7 +12,7 @@ Built for **Datanyx 2026 · EdTech · Problem ED-03 (PS ID 1603)**: *Tamper-Evid
 
 ## Why
 
-Recent exam leaks (NEET-UG 2024 and 2026, Assam board 2025, UGC-NET 2024) share a pattern: the paper escapes through **people who are allowed to touch it**, not outsiders breaking locks. In our team's sample of 31 verified leaks, an insider took part in at least 74%, and none was traced by a watermark or serial number.
+Recent exam leaks (NEET-UG 2024 and 2026, UP Police Constable and UPPSC RO/ARO in February 2024, UGC-NET 2024) share a pattern: the paper escapes through **people who are allowed to touch it**, not outsiders breaking locks. In our team's sample of 31 verified leaks, an insider took part in at least 74%, and none was traced by a watermark or serial number.
 
 Most existing approaches guard the container (encryption, time locks, CCTV). PaperTrail targets three gaps:
 

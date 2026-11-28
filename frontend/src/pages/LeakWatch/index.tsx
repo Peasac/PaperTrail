@@ -158,6 +158,8 @@ export default function LeakWatchPage() {
                         {latest.data.booklet.booklet_id} · set {latest.data.booklet.set_code} ·{" "}
                         {latest.data.booklet.centre_id} room {latest.data.booklet.room}
                       </dd>
+                      <dt className="text-paper/60">Envelope</dt>
+                      <dd className="font-mono">{latest.data.booklet.envelope_id}</dd>
                     </>
                   )}
                 </dl>

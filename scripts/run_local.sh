@@ -10,6 +10,12 @@ pip install -q -e "$ROOT/backend[dev]"
 command -v tesseract >/dev/null || echo "Note: Tesseract OCR not found; photo leaks need it (brew install tesseract tesseract-lang / apt install tesseract-ocr tesseract-ocr-hin)"
 [ -f "$ROOT/.env" ] || cp "$ROOT/.env.example" "$ROOT/.env"
 export DATABASE_URL="sqlite:///$ROOT/backend/dev.db" WITNESS_DB="$ROOT/witness/data/witness.db" WITNESS_URL="http://localhost:8100"
+# same database for commands run from another terminal (scripts/scan.py, python -m app.cli ...)
+if grep -q '^DATABASE_URL=' "$ROOT/.env"; then
+  sed -i.bak "s#^DATABASE_URL=.*#DATABASE_URL=$DATABASE_URL#" "$ROOT/.env" && rm -f "$ROOT/.env.bak"
+else
+  printf 'DATABASE_URL=%s\n' "$DATABASE_URL" | cat - "$ROOT/.env" > "$ROOT/.env.tmp" && mv "$ROOT/.env.tmp" "$ROOT/.env"
+fi
 cd "$ROOT/backend" && python -m app.cli keys --write
 if [ "${1:-}" = "--reset" ] || [ ! -f "$ROOT/backend/dev.db" ]; then
   rm -f "$ROOT/backend/dev.db" "$WITNESS_DB"; alembic upgrade head; python -m app.cli seed

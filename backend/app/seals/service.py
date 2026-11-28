@@ -25,6 +25,10 @@ from app.db import models
 COVERED_BY_CONTAINER = {1, 2, 3}  # see generator.py
 OPEN_GROUP = timedelta(minutes=10)  # second official may join an opening within this time
 LATE_SYNC_AFTER = timedelta(minutes=2)
+# an offline scan's device time is believed if it is at most this far before the
+# server received it, and not after it (a little phone-clock drift is tolerated)
+OFFLINE_MAX_AGE = timedelta(hours=12)
+DEVICE_CLOCK_SKEW = timedelta(minutes=2)
 MAX_PHOTO_BYTES = 10 * 1024 * 1024
 PHOTO_MAGIC = {b"\xff\xd8\xff": "jpg", b"\x89PNG\r\n\x1a\n": "png", b"RIFF": "webp"}
 
@@ -47,7 +51,7 @@ def valid_scans(db: Session, packet_id: str) -> list[models.Scan]:
         db.scalars(
             select(models.Scan)
             .where(models.Scan.packet_id == packet_id, models.Scan.sig_valid.is_(True))
-            .order_by(models.Scan.server_time)
+            .order_by(models.Scan.scanned_at, models.Scan.server_time)
         )
     )
 
@@ -86,7 +90,7 @@ def next_checkpoint(
         if cp.kind == "open":
             group = open_scans(db, packet)
             scanners = {s.user_id for s in group}
-            first = clock.to_utc(group[0].server_time) if group else None
+            first = clock.to_utc(group[0].scanned_at) if group else None
             if (
                 first is not None
                 and len(scanners) < cp.required_scanners
@@ -122,7 +126,7 @@ def packet_status(db: Session, packet_id: str) -> schemas.PacketStatus:
         last_scan = schemas.LastScan(
             lat=s.lat,
             lng=s.lng,
-            at=s.server_time,
+            at=s.scanned_at,
             checkpoint_name=names.get(s.checkpoint_id) if s.checkpoint_id else None,
             user_code=_code(db, s.user_id),
         )
@@ -134,7 +138,7 @@ def packet_status(db: Session, packet_id: str) -> schemas.PacketStatus:
             last_scan = schemas.LastScan(
                 lat=s.lat,
                 lng=s.lng,
-                at=s.server_time,
+                at=s.scanned_at,
                 checkpoint_name="in container " + packet.parent_id,
                 user_code=_code(db, s.user_id),
             )
@@ -203,7 +207,7 @@ def handlers_for_packet(db: Session, packet_id: str) -> list[schemas.Handler]:
         .join(models.User, models.User.id == models.Scan.user_id)
         .outerjoin(models.RouteCheckpoint, models.RouteCheckpoint.id == models.Scan.checkpoint_id)
         .where(models.Scan.packet_id.in_(ids), models.Scan.sig_valid.is_(True))
-        .order_by(models.Scan.server_time)
+        .order_by(models.Scan.scanned_at)
     ).all()
     by_user: dict[str, dict[str, Any]] = {}
     for scan, user, cp_name in rows:
@@ -212,12 +216,12 @@ def handlers_for_packet(db: Session, packet_id: str) -> list[schemas.Handler]:
             {
                 "user_code": user.code,
                 "role": user.role,
-                "first_scan_at": scan.server_time,
-                "last_scan_at": scan.server_time,
+                "first_scan_at": scan.scanned_at,
+                "last_scan_at": scan.scanned_at,
                 "checkpoint_names": [],
             },
         )
-        h["last_scan_at"] = scan.server_time
+        h["last_scan_at"] = scan.scanned_at
         if cp_name and cp_name not in h["checkpoint_names"]:
             h["checkpoint_names"].append(cp_name)
     return [schemas.Handler(**h) for h in by_user.values()]
@@ -235,6 +239,8 @@ def scan_schema(db: Session, s: models.Scan) -> schemas.Scan:
         accuracy_m=s.accuracy_m,
         device_time=s.device_time,
         server_time=s.server_time,
+        scanned_at=s.scanned_at,
+        device_time_trusted=s.device_time_trusted,
         sig_valid=s.sig_valid,
         late_sync=s.late_sync,
         photo_url=f"/api/scans/{s.id}/photo" if s.photo_path else None,
@@ -245,7 +251,7 @@ def packet_scans(db: Session, packet_id: str) -> list[schemas.Scan]:
     q = (
         select(models.Scan)
         .where(models.Scan.packet_id == packet_id)
-        .order_by(models.Scan.server_time.desc())
+        .order_by(models.Scan.scanned_at.desc())
     )
     return [scan_schema(db, s) for s in db.scalars(q)]
 
@@ -285,6 +291,26 @@ def _status_after(db: Session, cp: models.RouteCheckpoint) -> str:
     return "at_centre" if site is not None and site.kind == "centre" else "in_transit"
 
 
+def scan_time(
+    received: datetime, device_time: datetime, queued_offline: bool
+) -> tuple[datetime, bool]:
+    """When a scan happened, and whether the phone's time was believed.
+
+    A live scan happened when the server received it. An offline-queued scan
+    happened at the phone's time; phone clocks run on real time, so it is moved onto
+    the demo clock (+ the current demo offset). It is believed only if it is not
+    after the receive time (beyond a little clock drift, then clamped) and at most
+    12 hours before it; otherwise the receive time is used and flagged.
+    """
+    received = clock.to_utc(received)
+    if not queued_offline:
+        return received, True
+    moved = clock.to_utc(device_time) + clock.offset()
+    if moved > received + DEVICE_CLOCK_SKEW or moved < received - OFFLINE_MAX_AGE:
+        return received, False
+    return min(moved, received), True
+
+
 def record_scan(
     db: Session,
     user: models.User,
@@ -303,12 +329,13 @@ def record_scan(
     for this packet straight away (CLAUDE.md: alerts never wait for the next tick)."""
     from app.seals import alerts as engine
 
-    at = server_time or clock.now()
+    at = server_time or clock.now()  # received at
     device_time = clock.to_utc(device_time)
+    scanned_at, trusted = scan_time(at, device_time, queued_offline)
     packet_id = verify_qr(qr_payload)
     packet = db.get(models.Packet, packet_id) if packet_id else None
     sig_valid = packet is not None
-    cp = next_checkpoint(db, packet, at, user.id) if packet else None
+    cp = next_checkpoint(db, packet, scanned_at, user.id) if packet else None
     # device clocks are real time; compare against real time, not the demo clock
     late = queued_offline and (clock.real_now() - device_time) > LATE_SYNC_AFTER
 
@@ -324,6 +351,8 @@ def record_scan(
         accuracy_m=accuracy_m,
         device_time=device_time,
         server_time=at,
+        scanned_at=scanned_at,
+        device_time_trusted=trusted,
         sig_valid=sig_valid,
         late_sync=late,
         queued_offline=queued_offline,
@@ -354,6 +383,8 @@ def record_scan(
             "checkpoint_seq": cp.seq if cp else None,
             "sig_valid": sig_valid,
             "late_sync": late,
+            "queued_offline": queued_offline,
+            "device_time_trusted": trusted,
             "accuracy_m": round(accuracy_m, 1),
         },
     )

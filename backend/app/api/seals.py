@@ -134,6 +134,7 @@ async def create_scan(
         sig_valid=scan.sig_valid,
         checkpoint_name=cp.name if cp else None,
         late_sync=scan.late_sync,
+        device_time_trusted=scan.device_time_trusted,
         alerts_raised=[alert_schema(db, a) for a in raised],
     )
 

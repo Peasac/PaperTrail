@@ -42,6 +42,7 @@ class ScanOut(BaseModel):
     sig_valid: bool
     checkpoint_name: str | None = None
     late_sync: bool
+    device_time_trusted: bool = True
     alerts_raised: list[Alert]
 
 

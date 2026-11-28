@@ -29,6 +29,12 @@ if (-not (Get-Command tesseract -ErrorAction SilentlyContinue) -and -not (Test-P
 if (-not (Test-Path "$root\.env")) { Copy-Item "$root\.env.example" "$root\.env" }
 $db = (Join-Path $root "backend\dev.db") -replace '\\', '/'
 $env:DATABASE_URL = "sqlite:///$db"
+# write it into .env too, so commands run from another terminal (scripts\scan.py,
+# python -m app.cli ...) use the same database as the running API
+$envText = Get-Content "$root\.env" -Raw
+if ($envText -match "(?m)^DATABASE_URL=.*$") { $envText = $envText -replace "(?m)^DATABASE_URL=.*$", "DATABASE_URL=sqlite:///$db" }
+else { $envText = "DATABASE_URL=sqlite:///$db`r`n" + $envText }
+Set-Content "$root\.env" $envText -NoNewline
 $env:WITNESS_DB = Join-Path $root "witness\data\witness.db"
 $env:WITNESS_URL = "http://localhost:8100"
 

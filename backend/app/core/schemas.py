@@ -152,7 +152,9 @@ class Scan(ApiModel):
     lng: float
     accuracy_m: float
     device_time: UtcDatetime
-    server_time: UtcDatetime
+    server_time: UtcDatetime  # received at
+    scanned_at: UtcDatetime  # when the scan happened (offline scans: the phone's time)
+    device_time_trusted: bool = True  # False: offline scan whose phone time was not believable
     sig_valid: bool
     late_sync: bool
     photo_url: str | None = None

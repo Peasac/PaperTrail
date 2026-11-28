@@ -110,7 +110,7 @@ Shapes are written as compact JSON-like sketches. `?` marks optional fields. `[.
 | `GET /packets/labels.pdf` | admin, printer | `?paper_id` | PDF of QR labels |
 | `GET /packets/status` | official, investigator, admin | | `{now, packets: [PacketStatus]}` (HQ map polls this every 1–2 s) |
 | `GET /packets/{packet_id}` | official, investigator, admin | | `PacketStatus + {scans: [Scan], handlers: [Handler]}` |
-| `POST /scans` | official, controller, printer | *multipart*: `qr_payload, lat, lng, accuracy_m, device_time, device_id, photo?, queued_offline?: bool` | `{scan_id, packet_id?, sig_valid, checkpoint_name?, late_sync, alerts_raised: [Alert]}` |
+| `POST /scans` | official, controller, printer | *multipart*: `qr_payload, lat, lng, accuracy_m, device_time, device_id, photo?, queued_offline?: bool` | `{scan_id, packet_id?, sig_valid, checkpoint_name?, late_sync, device_time_trusted, alerts_raised: [Alert]}` |
 | `GET /scans` | official, investigator, admin | `?limit=50` | `[Scan + {packet_id}]` newest first (HQ map scan list) |
 | `GET /scans/{id}/photo` | official, investigator, admin | | seal photo (image only, never served as HTML) |
 | `GET /alerts` | official, investigator, admin | `?since&severity&packet_id&open_only` | `[Alert]` (polled every 1–2 s) |
@@ -122,7 +122,11 @@ PacketStatus = {packet_id, type: "envelope"|"container", parent_id?, centre_id, 
                 last_scan?: {lat, lng, at, checkpoint_name, user_code},
                 next_checkpoint?: {name, window_start, window_end},
                 route: [{seq, name, lat, lng, radius_m, window_start, window_end, kind: "handoff"|"open", required_scanners, done}]}
-Scan    = {id, checkpoint_name?, user_code, device_id, lat, lng, accuracy_m, device_time, server_time, sig_valid, late_sync, photo_url?}
+Scan    = {id, checkpoint_name?, user_code, device_id, lat, lng, accuracy_m, device_time, server_time, scanned_at, device_time_trusted, sig_valid, late_sync, photo_url?}
+          # server_time = received at. scanned_at = when the scan happened: server time for live scans; for
+          # offline-queued scans device_time + the demo offset, if not after receipt (2 min drift allowed) and at
+          # most 12 h before it, else server time with device_time_trusted = false. Every SealChain rule, the
+          # route matching, the scan order and the map use scanned_at (migration 0006).
 Handler = {user_code, role, first_scan_at, last_scan_at, checkpoint_names: [str]}
 Alert   = {id, kind: "missed_scan"|"opening_not_scanned"|"opened_early"|"wrong_place"|"duplicate_qr"|"single_official"|"invalid_signature"|"rough_sheet_mismatch"|"leak_match",
            severity: "amber"|"red", severity_label, packet_id?, user_code?, leak_id?, message, created_at, acknowledged_by?}
