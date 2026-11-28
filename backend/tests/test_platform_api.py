@@ -137,3 +137,53 @@ def test_openapi_lists_every_platform_route(client: TestClient) -> None:
         "/api/demo/tamper",
     ]:
         assert p in paths, p
+
+
+# ---- hosted mode (PLAN.md section 11.2) ----
+
+
+def test_local_mode_needs_no_password(client: TestClient) -> None:
+    assert settings.DEPLOY_ENV == "local"
+    r = client.post("/api/auth/login", json={"role": "admin", "password": "anything"})
+    assert r.status_code == 200
+
+
+def test_hosted_mode_requires_role_password(client: TestClient, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from app.api.platform import login_failures
+
+    login_failures.reset()
+    monkeypatch.setattr(settings, "DEPLOY_ENV", "hosted")
+    monkeypatch.setattr(settings, "DEMO_PASSWORDS", "admin:hq-pass, official:off-pass")
+    assert client.post("/api/auth/login", json={"role": "admin"}).status_code == 401
+    assert (
+        client.post("/api/auth/login", json={"role": "admin", "password": "off-pass"}).status_code
+        == 401
+    )
+    # a role with no password configured cannot log in when hosted
+    assert (
+        client.post("/api/auth/login", json={"role": "setter", "password": "x"}).status_code == 401
+    )
+    ok = client.post("/api/auth/login", json={"role": "official", "password": "off-pass"})
+    assert ok.status_code == 200 and ok.json()["user"]["code"] == "O-01"
+    login_failures.reset()
+
+
+def test_hosted_mode_rate_limits_failures(client: TestClient, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from app.api.platform import login_failures
+
+    login_failures.reset()
+    monkeypatch.setattr(settings, "DEPLOY_ENV", "hosted")
+    monkeypatch.setattr(settings, "DEMO_PASSWORDS", "admin:hq-pass")
+    for _ in range(settings.LOGIN_FAILURES_PER_MINUTE):
+        assert (
+            client.post("/api/auth/login", json={"role": "admin", "password": "no"}).status_code
+            == 401
+        )
+    # now even the right password is refused until the window passes
+    r = client.post("/api/auth/login", json={"role": "admin", "password": "hq-pass"})
+    assert r.status_code == 429
+    login_failures.reset()
+    assert (
+        client.post("/api/auth/login", json={"role": "admin", "password": "hq-pass"}).status_code
+        == 200
+    )

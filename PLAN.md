@@ -18,7 +18,8 @@ Read with: [`docs/PAPERTRAIL_PROJECT_GUIDE.md`](docs/PAPERTRAIL_PROJECT_GUIDE.md
 8. Timeline and integration checkpoints
 9. Demo script ownership
 10. Definition of done
-11. Changes since the first draft
+11. Deployment
+12. Changes since the first draft
 
 ---
 
@@ -74,7 +75,7 @@ Shapes are written as compact JSON-like sketches. `?` marks optional fields. `[.
 | Method & path | Roles | Input | Output |
 |---|---|---|---|
 | `GET /health` | none | | `{ok: true, db: true, witness: true, demo_mode: bool}` |
-| `POST /auth/login` | none | `{role, user_code?}` (no `user_code`: first user with that role) | `{access_token, token_type: "bearer", user: User}` |
+| `POST /auth/login` | none | `{role, user_code?, password?}` (no `user_code`: first user with that role; `password` required when `DEPLOY_ENV=hosted`, see section 11) | `{access_token, token_type: "bearer", user: User}`, or `401` on a wrong password, `429` after 5 failures per minute per IP |
 | `GET /users` | any | `?role` | `[User]` |
 | `GET /users/{code}` | any | | `User` |
 | `GET /demo/clock` | any | | `{now, offset_minutes, demo_mode}` |
@@ -206,7 +207,7 @@ Status `lead` only when the top entry has `log10_lr ≥ tau_log10` and `coverage
 | `POST /watch/run` | admin | `{sources?: ["telegram","feed","tipline"]}` | `{fetched, new_items, leak_ids: [id], errors: [{source, message}]}` |
 | `GET /watch/feed` | investigator, admin | `?since` | `[LeakSummary]` (polled every 5 s) |
 | `GET /watch/status` | admin | | `{interval_minutes, exam_day_mode, last_run_at?, sources: [{name, ok, cursor?, last_error?}]}` |
-| `POST /tipline` | none (public) | *multipart*: `file`, `note?` | `{receipt_id, message: "Thank you. Your tip was received."}` |
+| `POST /tipline` | none (public) | *multipart*: `file` (JPEG, PNG, PDF only; max `TIPLINE_MAX_MB`, default 10), `note?` (max 1,000 chars) | `{receipt_id, message: "Thank you. Your tip was received."}`, or `413` too large, `415` wrong type, `429` over `TIPLINE_RATE_PER_HOUR` per IP |
 
 ### 4.9 Red Team Lab and Evidence Desk (P3)
 
@@ -357,6 +358,13 @@ Payloads hold IDs and numbers, never question text or names.
 - [ ] Tests: each alert type fires on a crafted scenario
 - [ ] cloudflared tunnel tested on a real phone; `scripts/demo_reset.sh`
 
+**Deployment (H24–30, see section 11)**
+- [x] `DEPLOY_ENV` switch: per-role demo passwords, login rate limit, demo endpoints locked down (`core/ratelimit.py` is reusable for the tipline)
+- [ ] `docker-compose.prod.yml` with Caddy (HTTPS), one backend worker, named volumes for Postgres and `storage/`
+- [ ] Witness deployed as a separate service with its own storage
+- [ ] `VITE_API_URL` in the frontend, CORS allow-list in the backend
+- [ ] Hosted smoke test: login, scan from a phone over the real URL, alert appears, verify passes after redeploy
+
 ### P2: Paper & DNA
 
 **Data (H0–8, P3 needs the bank early)**
@@ -418,6 +426,7 @@ Payloads hold IDs and numbers, never question text or names.
 - [ ] Scheduler interval (60 min, 5 min in exam-day mode), dedupe, `process_leak`, `raise_alert(kind="leak_match")`
 - [ ] `data/feed/`: ~20 posts (2 real leaks, 1 fake guess paper, noise), images made from P2's renderers
 - [ ] LeakWatch feed screen (polls every 5 s), public tipline page
+- [ ] Tipline limits: file type check by content (not just extension), size cap, per-IP rate limit
 
 **Evidence Desk**
 - [ ] Evidence pack PDF (ReportLab) with hash, matches, ranked leads + notice, `events_for(...)` ledger rows, verify result, s.63 Part A/B template, "template, not legal advice" line
@@ -438,7 +447,7 @@ Hours from start. **Bold** rows are whole-team integration checkpoints (15 minut
 | H12–18 | Alert engine, HQ map, `/scan` page, Ledger Explorer | Codebook, insider copies, booklets, compiler screen, approvals | Variant detection, attribution v1, Forensic Lab screen |
 | H18–24 | Command Centre, phone test via tunnel, offline queue | Phoenix + advisor, Exposure Graph, Question Workspace | LeakWatch (feed + Telegram + tipline), Red Team attacks |
 | **H24** | **Checkpoint 3: Story A (T-07 handwritten leak → lead → Phoenix rebuild) and Story B (E-4471 opened early → booklet photo → booklet 7731 → envelope) run end to end** | | |
-| H24–30 | `demo_reset.sh`, polish, error states | Polish, TrustMark if time | Monte Carlo + τ calibration, Evidence PDF |
+| H24–30 | `demo_reset.sh`, polish, error states, **hosted deployment** (section 11) | Polish, TrustMark if time, seed the hosted DB | Monte Carlo + τ calibration, Evidence PDF, tipline limits |
 | H30 | **Feature freeze. Only bug fixes after this.** | | |
 | H30+ | **Three full rehearsals, record backup video** | | |
 
@@ -473,10 +482,78 @@ A module is done when:
 - its tests from CLAUDE.md pass, plus `ruff` and the TypeScript checks
 - its screens show text labels on every status, mark illustrative numbers, and (for attribution) show the notice
 - it runs from a fresh `bash scripts/demo_reset.sh`
+- it works on the hosted deployment as well as on localhost
 
 ---
 
-## 11. Changes since the first draft
+## 11. Deployment
+
+Everything above works unchanged on a hosted server. This section lists what is **different** when PaperTrail runs on the public internet instead of a laptop. Owner: **P1**, with help from P2 (seeding) and P3 (model downloads, tipline).
+
+### 11.1 Where to run it
+
+| Piece | Where | Why |
+|---|---|---|
+| Backend + Postgres + frontend | One VM with **at least 4 GB RAM** (2 vCPU), running `docker compose -f docker-compose.prod.yml up -d` | sentence-transformers and PaddleOCR need about 2–4 GB. Free tiers with 512 MB will not run them. If RAM is short, set `OCR_ENGINE=tesseract`. |
+| Witness | A **separate** host or service with its own storage (a second small VM, or a free-tier app with a persistent disk) | If the witness shares the backend's server and database, it is not an outside auditor. |
+| HTTPS | **Caddy** in front of the frontend and backend (automatic Let's Encrypt certificates) | The phone `/scan` page needs HTTPS for camera and GPS. No cloudflared tunnel needed once hosted. |
+
+The frontend is built (`npm run build`) and served as static files by Caddy. Caddy routes `/api/*` to the backend, so frontend and API share one origin and CORS stays simple.
+
+### 11.2 Security changes (must do before sharing the URL)
+
+1. **Passwords on login.** With `DEPLOY_ENV=hosted`, `POST /auth/login` requires `password`, checked against `DEMO_PASSWORDS` (one per role, set in the host's environment, shared only with the team and judges). Rate-limit to 5 failures per minute per IP. On `DEPLOY_ENV=local` the password is not required, so development stays quick.
+2. **Demo endpoints.** `POST /demo/tamper` and `POST /demo/clock` stay admin-only and work only when `DEMO_MODE=true`. For a public link left running after the event, set `DEMO_MODE=false`.
+3. **Tipline limits.** File type checked by content, size cap, note length cap and a per-IP rate limit (section 4.8).
+4. **Uploads are never executed or served raw from the API origin as HTML.** Serve stored files with `Content-Disposition: attachment` or a fixed image/PDF content type.
+5. **Secrets** live only in the host's environment settings, never in the repo or the image.
+6. **Telethon session**: copy the `.secrets/` session file to the server once, mounted as a read-only volume. It is not baked into the Docker image.
+
+### 11.3 Infrastructure changes
+
+- **One backend worker.** APScheduler runs inside the API process; several uvicorn workers would run every job several times. Run `uvicorn app.main:app --workers 1` (enough for demo traffic). If we ever need more workers, move the jobs to a separate `scheduler` container and set `RUN_SCHEDULER=false` on the API.
+- **Persistent volumes.**
+  - `pgdata` for Postgres
+  - `storage/` for leak files, seal photos, generated PDFs and booklet images (all file paths in the code go through `settings.STORAGE_DIR`)
+  - `models/` for the downloaded sentence-transformers and PaddleOCR weights, so restarts do not re-download them
+- **Keep the ledger key stable.** `LEDGER_ED25519_PRIVATE_B64` must stay the same across redeploys, or the existing chain and checkpoints can no longer be verified.
+- **Frontend API URL.** `src/api/client.ts` reads `import.meta.env.VITE_API_URL` (default `/api`). Backend CORS allows only `CORS_ORIGINS`.
+- **Polling is unchanged.** Requests take tens of milliseconds instead of a few, which is not noticeable at 1–2 s intervals.
+- **Map tiles.** OpenStreetMap's public tiles are fine for demo traffic. Keep the attribution line on the map.
+- **Backups.** Nightly `pg_dump` to the `storage/backups/` volume. For the hackathon, `scripts/demo_reset.sh` against the hosted DB is the recovery plan.
+
+### 11.4 Extra environment variables
+
+```
+DEPLOY_ENV=local                # local | hosted
+DEMO_PASSWORDS=                 # hosted only: role:password pairs, e.g. admin:...,official:...,investigator:...
+CORS_ORIGINS=http://localhost:5173
+STORAGE_DIR=./storage
+MODELS_DIR=./models
+OCR_ENGINE=paddle               # paddle | tesseract
+RUN_SCHEDULER=true
+TIPLINE_MAX_MB=10
+TIPLINE_RATE_PER_HOUR=10
+VITE_API_URL=/api               # frontend build-time
+```
+
+P1 adds these to `.env.example` and `core/config.py` at H2, so the code reads them from the start even though they only matter once hosted. **Done** in the foundation PR (`settings.hosted`, `settings.demo_passwords`).
+
+### 11.5 Deploy checklist
+
+- [ ] VM up with Docker; DNS name pointing at it; Caddy issuing a certificate
+- [ ] Witness deployed separately; `WITNESS_URL` points at it
+- [ ] Host environment has every secret, `DEPLOY_ENV=hosted` and `DEMO_PASSWORDS`
+- [ ] `docker compose -f docker-compose.prod.yml up -d`, then `alembic upgrade head` and `python -m app.cli seed` in the backend container
+- [ ] Log in as each role with its password; a wrong password is rejected
+- [ ] Phone opens `https://<domain>/scan`, scans a printed label, alert shows on the HQ map within 2 s
+- [ ] Post to our test Telegram channel; LeakWatch picks it up
+- [ ] Redeploy once, then `GET /ledger/verify` still passes and earlier uploads are still there
+- [ ] Tipline rejects a 50 MB file and a `.exe`
+
+---
+
+## 12. Changes since the first draft
 
 Made in the P1 foundation PR, so everyone builds on the same baseline. All are reflected above and in the guide.
 
@@ -503,4 +580,3 @@ Added columns:
 **Cast.** Translators are T-01, T-02 and T-07 (3 people; T-07 is the planted source in the synthetic data). Officials O-01..O-04, controllers CT-01..CT-02, investigator I-01, HQ admin HQ-01. Containers are `C-01..C-06`, envelopes `E-xxxx`, centres `C212`, `C214`, `C219`.
 
 **Design.** New palette, bento layout, responsive rules, Michroma / DM Sans / JetBrains Mono, three.js hero scenes: all in `docs/DESIGN.md`.
-

@@ -22,7 +22,7 @@ os.environ["QR_HMAC_KEY_B64"] = base64.b64encode(b"q" * 32).decode()
 os.environ["LEDGER_ED25519_PRIVATE_B64"] = base64.b64encode(b"e" * 32).decode()
 os.environ["JWT_SECRET"] = "test-secret-" + "x" * 32
 os.environ["WITNESS_URL"] = "http://127.0.0.1:9"  # unreachable unless the witness fixture is used
-os.environ["SCHEDULER_ENABLED"] = "false"
+os.environ["RUN_SCHEDULER"] = "false"
 os.environ["DEMO_MODE"] = "true"
 os.environ["STORAGE_DIR"] = str(_tmp / "storage")
 

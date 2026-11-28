@@ -407,7 +407,7 @@ Each run shows which layers survived and whether attribution held. **Monte Carlo
 
 ## 7. Data model
 
-Main tables (PostgreSQL, SQLAlchemy models in `backend/app/db/models.py`, which is the source of truth). `id` columns are UUIDs unless noted. All timestamps are UTC. Tables and columns marked `+` were added in the foundation PR (see PLAN.md section 11).
+Main tables (PostgreSQL, SQLAlchemy models in `backend/app/db/models.py`, which is the source of truth). `id` columns are UUIDs unless noted. All timestamps are UTC. Tables and columns marked `+` were added in the foundation PR (see PLAN.md section 12).
 
 ```
 users            id, code (e.g. T-07), display_name (synthetic), role [setter|moderator|translator|printer|controller|official|investigator|admin], subject, active

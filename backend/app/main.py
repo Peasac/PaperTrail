@@ -87,7 +87,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         log.warning("could not restore demo clock: %s", exc)
 
     scheduler: AsyncIOScheduler | None = None
-    if settings.SCHEDULER_ENABLED:
+    if settings.RUN_SCHEDULER:
         scheduler = AsyncIOScheduler(timezone="UTC")
         register_jobs(scheduler)
         scheduler.start()

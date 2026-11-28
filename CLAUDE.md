@@ -217,9 +217,17 @@ TELEGRAM_CHANNELS=@our_test_channel
 WATCH_INTERVAL_MINUTES=60
 EXAM_DAY_MODE=false              # true -> watch interval 5 min
 DEMO_MODE=true                   # enables demo clock + tamper endpoint
-SCHEDULER_ENABLED=true           # false in tests
+RUN_SCHEDULER=true               # false in tests; one uvicorn worker only
 CORS_ORIGINS=http://localhost:5173
 STORAGE_DIR=./storage            # uploads, scan photos, generated PDFs
+MODELS_DIR=./models              # ML model weights
+OCR_ENGINE=paddle                # paddle | tesseract
+TIPLINE_MAX_MB=10
+TIPLINE_RATE_PER_HOUR=10
+DEPLOY_ENV=local                 # local | hosted (PLAN.md section 11)
+DEMO_PASSWORDS=                  # hosted only: role:password pairs
+LOGIN_FAILURES_PER_MINUTE=5
+VITE_API_URL=/api                # frontend build time
 ```
 
 Generate the three keys with `python -m app.cli keys --write` (from `backend/`). It only fills blank values, so it never orphans encrypted data.

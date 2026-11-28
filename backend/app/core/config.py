@@ -8,6 +8,7 @@ from __future__ import annotations
 import base64
 from functools import cached_property
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -45,9 +46,18 @@ class Settings(BaseSettings):
     EXAM_DAY_MODE: bool = False
 
     DEMO_MODE: bool = True
-    SCHEDULER_ENABLED: bool = True
+    RUN_SCHEDULER: bool = True
     CORS_ORIGINS: str = "http://localhost:5173"
     STORAGE_DIR: Path = Field(default=BACKEND_DIR / "storage")
+    MODELS_DIR: Path = Field(default=BACKEND_DIR / "models")
+    OCR_ENGINE: Literal["paddle", "tesseract"] = "paddle"
+    TIPLINE_MAX_MB: int = 10
+    TIPLINE_RATE_PER_HOUR: int = 10
+
+    # deployment (PLAN.md section 11)
+    DEPLOY_ENV: Literal["local", "hosted"] = "local"
+    DEMO_PASSWORDS: str = ""  # "role:password,role:password"
+    LOGIN_FAILURES_PER_MINUTE: int = 5
 
     @field_validator("ATTRIBUTION_TAU_LOG10", mode="before")
     @classmethod
@@ -58,6 +68,16 @@ class Settings(BaseSettings):
     @property
     def watch_interval_minutes(self) -> int:
         return 5 if self.EXAM_DAY_MODE else self.WATCH_INTERVAL_MINUTES
+
+    @property
+    def hosted(self) -> bool:
+        return self.DEPLOY_ENV == "hosted"
+
+    @property
+    def demo_passwords(self) -> dict[str, str]:
+        """role -> password, parsed from DEMO_PASSWORDS."""
+        pairs = (p.split(":", 1) for p in self.DEMO_PASSWORDS.split(",") if ":" in p)
+        return {role.strip(): pw.strip() for role, pw in pairs if role.strip() and pw.strip()}
 
     @property
     def cors_origins(self) -> list[str]:

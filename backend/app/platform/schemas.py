@@ -19,6 +19,7 @@ class Health(BaseModel):
 class LoginIn(BaseModel):
     role: Role
     user_code: str | None = None
+    password: str | None = None  # required when DEPLOY_ENV=hosted (PLAN.md section 11.2)
 
 
 class LoginOut(BaseModel):

@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, status
+import hmac
+import logging
+
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.core.ratelimit import SlidingWindowLimiter
 from app.core.schemas import User
 from app.core.security import create_token, require_role
 from app.db import models
@@ -24,6 +28,26 @@ from app.platform.schemas import (
 )
 
 router = APIRouter(tags=["platform"])
+log = logging.getLogger(__name__)
+
+# failed logins per client IP, hosted mode only (PLAN.md section 11.2)
+login_failures = SlidingWindowLimiter(settings.LOGIN_FAILURES_PER_MINUTE, 60)
+
+
+def _check_password(request: Request, role: str, password: str | None) -> None:
+    """On DEPLOY_ENV=hosted, require the role's demo password. No-op locally."""
+    if not settings.hosted:
+        return
+    ip = request.client.host if request.client else "unknown"
+    if login_failures.is_limited(ip):
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS, "Too many failed logins. Try again in a minute."
+        )
+    expected = settings.demo_passwords.get(role)
+    if not expected or not password or not hmac.compare_digest(password, expected):
+        login_failures.hit(ip)
+        log.warning("failed login for role %s from %s", role, ip)
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Wrong password")
 
 
 @router.get("/health", response_model=Health)
@@ -38,7 +62,8 @@ def health(db: Session = Depends(get_db)) -> Health:
 
 
 @router.post("/auth/login", response_model=LoginOut)
-def login(body: LoginIn, db: Session = Depends(get_db)) -> LoginOut:
+def login(body: LoginIn, request: Request, db: Session = Depends(get_db)) -> LoginOut:
+    _check_password(request, body.role, body.password)
     user = service.login(db, body.role, body.user_code)
     if user is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No active user with that role/code")
