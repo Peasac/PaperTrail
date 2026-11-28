@@ -1,6 +1,6 @@
 # CLAUDE.md: PaperTrail
 
-This file tells Claude (and any new teammate) how this repository works: what we are building, the tech stack and why each piece was chosen, how to run things, and the rules every change must follow. Read `docs/PAPERTRAIL_PROJECT_GUIDE.md` for the full design. This file is the short, practical version.
+This file tells Claude (and any new teammate) how this repository works: what we are building, the tech stack and why each piece was chosen, how to run things, and the rules every change must follow. Read `docs/PAPERTRAIL_PROJECT_GUIDE.md` for the full design, `PLAN.md` for who builds what and the API contracts, and `docs/DESIGN.md` for the design system. This file is the short, practical version.
 
 ## What PaperTrail is
 
@@ -27,7 +27,7 @@ Each one lives in its own package under `backend/app/`.
    - Attribution returns ranked leads with likelihood ratios, or "inconclusive".
    - Never write UI text, report text or variable names that call someone guilty.
    - Every attribution view must show: "Lead only. Acting on a person needs a second, independent piece of evidence."
-3. **Every state change writes a ledger event** via `app.ledger.append(...)` in the same database transaction. No exceptions. `ledger_events` is append-only: never write UPDATE or DELETE against it in application code (only the explicit tamper-demo endpoint does, and it is disabled unless `DEMO_MODE=true`).
+3. **Every state change writes a ledger event** via `ledger.append(db, actor_id, type, object_type, object_id, payload)` in the same database transaction. No exceptions. `ledger_events` is append-only: never write UPDATE or DELETE against it in application code (only the explicit tamper-demo endpoint does, and it is disabled unless `DEMO_MODE=true`).
 4. **Secrets come from environment variables** (`.env`, never committed). Use `app.core.config.settings`.
 5. **LeakWatch reads only our own test Telegram channel, the simulated feed and the tipline.** Never add code that joins or reads private groups or scrapes real platforms.
 6. **Candidates never get different questions.** Content variants are for insiders only. Booklets differ only in hidden ID layers and set order.
@@ -38,10 +38,13 @@ Each one lives in its own package under `backend/app/`.
 
 ### Backend
 
-- **Python 3.11.** One language for the web API and all the data science, so the forensic code and the API share models and tests.
+- **Python 3.11** (3.12 also works). One language for the web API and all the data science, so the forensic code and the API share models and tests.
 - **FastAPI.** A modern Python web framework. It gives automatic request validation and interactive API docs at `/docs`, which is handy for the demo and for teammates testing endpoints. It is async, so the background scheduler and API run in one process.
 - **Pydantic v2.** Defines request and response shapes. If a field is wrong, the request is rejected before it reaches our logic.
-- **SQLAlchemy 2.0 + Alembic.** SQLAlchemy maps Python classes to database tables; Alembic manages schema changes (migrations) so everyone's database matches.
+- **SQLAlchemy 2.0 + Alembic.** SQLAlchemy maps Python classes to database tables; Alembic manages schema changes (migrations) so everyone's database matches. Portable column types (`Uuid`, JSON/JSONB) so the same models run on PostgreSQL and SQLite.
+- **psycopg 3.** The PostgreSQL driver (`postgresql+psycopg://`).
+- **pydantic-settings.** Loads `.env` into `app.core.config.settings`.
+- **httpx.** Backend → witness calls.
 - **PostgreSQL 16.** The main database. Reliable, handles JSON columns (for event payloads and variant data) and runs easily in Docker. SQLite is allowed for quick local tests only (`DATABASE_URL=sqlite:///./dev.db`).
 - **APScheduler.** Runs background jobs inside the backend:
   - the SealChain alert engine every 30 seconds (a safety net: alerts are also evaluated immediately after every `POST /scans` and `POST /demo/clock`)
@@ -89,41 +92,50 @@ Each one lives in its own package under `backend/app/`.
 
 ### Frontend
 
-- **React 18 + TypeScript + Vite.** React builds the screens, TypeScript catches mistakes early, and Vite gives fast reloads during development.
-- **Tailwind CSS.** Utility classes for quick, consistent styling. Our palette and fonts are defined once in `tailwind.config.ts`.
-- **React Router.** Page routing, including the mobile `/scan` route.
-- **TanStack Query.** Fetches and caches API data. **Live updates use polling, not WebSockets or SSE:**
+Versions are pinned together because they must agree (React 18 is the line that react-three-fiber 8, drei 9 and react-leaflet 4 support).
+
+- **React 18.3 + TypeScript 5 (strict) + Vite 5.** React builds the screens, TypeScript catches mistakes early, and Vite gives fast reloads during development.
+- **Tailwind CSS 3.4.** Utility classes for quick, consistent styling. Palette, fonts, radii and the bento grid areas are defined once in `tailwind.config.ts` (v3 config file; do not upgrade to v4, which drops it). `clsx` + `tailwind-merge` for class composition.
+- **React Router 6.** Page routing, including the mobile `/scan` route.
+- **TanStack Query 5.** Fetches and caches API data. **Live updates use polling, not WebSockets or SSE:**
   - the HQ map (`GET /packets/status`) and alert feed (`GET /alerts`) use `refetchInterval` of 2 seconds (1 second when `DEMO_MODE=true`)
   - the LeakWatch feed and Command Centre counts poll every 5 seconds
   - polling pauses when the tab is hidden (`refetchIntervalInBackground: false`)
   - after a mutation (scan, approval, quarantine, leak upload), call `invalidateQueries` so the change shows at once
   - on localhost a poll takes milliseconds, so this looks instant in the demo; do not add WebSocket code
-- **react-leaflet + Leaflet + OpenStreetMap tiles.** The SealChain HQ map with packet markers, route lines and alert pins. Free, with no API key.
+- **openapi-typescript.** `npm run gen:api` turns the backend's `/openapi.json` into `src/api/schema.ts`. Never hand-write response types.
+- **three.js + @react-three/fiber 8 + @react-three/drei 9.** The 3D hero scenes (one per screen, see `docs/DESIGN.md` section 6). fiber is React's renderer for three.js; drei adds helpers (cameras, controls, text, shadows). Scenes are lazy-loaded, respect `prefers-reduced-motion`, and never fetch remote assets.
+- **framer-motion 11.** 2D motion: tile entrances, hover, page transitions.
+- **lucide-react.** Icons; every status chip has one (colour is never the only signal).
+- **@fontsource** packages. Self-hosted fonts so the demo works offline.
+- **react-leaflet 4 + Leaflet + OpenStreetMap tiles.** The SealChain HQ map with packet markers, route lines and alert pins. Free, with no API key.
 - **html5-qrcode.** Uses the phone camera to scan QR codes on the `/scan` page.
 - **Browser Geolocation API.** Captures GPS position and accuracy at each scan.
-- **Recharts.** Charts for the Risk Compiler exposure comparison and Red Team Monte Carlo results.
+- **Recharts 2.** Charts for the Risk Compiler exposure comparison and Red Team Monte Carlo results.
 - **Cytoscape.js (react-cytoscapejs).** Draws the interactive Exposure Graph.
 - **localStorage queue.** Holds scans while the phone is offline and syncs them later; late syncs are flagged.
+- **Vitest + Testing Library.** Small component tests for shared components.
 
-Design palette:
-- `#0c0a08` near-black
-- `#2a3723` forest green
-- `#b9bba8` sage
-- `#e8e5dd` paper
-- `#dcbc98` sand
-- `#7a4f25` rust, for alerts on light backgrounds
-
-Fonts: Fraunces for headings, DM Sans for body text.
+Design (full system in `docs/DESIGN.md`):
+- **Layout:** a bento grid of rounded tiles under a top navigation bar (Title, Hero, Card, Text, Media, Body, CTA), 12 columns on desktop, 6 on tablets, 1 on phones with a sticky CTA. Every screen works on desktop and phone.
+- **Palette** (no other hues; text is only ink or umber on light backgrounds):
+  - `#290907` ink: text, dark tiles, red severity
+  - `#57473A` umber: secondary text, borders, amber severity
+  - `#6E8658` moss: OK / verified (fill)
+  - `#73A1B2` steel: info / in transit (fill)
+  - `#D0D5CE` mist: tile surfaces, neutral chips
+  - `#EFE9E1` paper: page background
+- **Fonts:** Michroma for display headings and big numbers, DM Sans for body text, JetBrains Mono for codes, hashes and times.
 
 ### Infrastructure
 
-- **Docker Compose.** One command starts PostgreSQL, the backend, the witness service and the frontend, so every teammate has the same setup.
+- **Docker Compose.** One command starts PostgreSQL, the backend, the witness service and the frontend, so every teammate has the same setup. (The frontend service joins in the frontend-shell PR.)
 - **Witness service** (`witness/`). A tiny separate FastAPI app with its own storage that receives signed ledger checkpoints. It stands in for an outside auditor, so even our own admin cannot quietly rewrite history.
 - **HTTPS tunnel for phones** (cloudflared or ngrok). Phone browsers only allow camera and GPS on secure (HTTPS) pages, so the `/scan` page must be opened through a tunnel URL during testing and the demo.
 
 ### Quality tools
 
-- **Backend:** ruff (lint + format), mypy (types, where practical), pytest (tests).
+- **Backend:** ruff (lint + format; the `DTZ` rule bans `datetime.now()` outside `core/clock.py`), mypy (types, where practical), pytest (tests run on SQLite by default, on PostgreSQL with `TEST_DATABASE_URL`).
 - **Frontend:** ESLint + Prettier, and the TypeScript compiler in strict mode.
 
 ## Repository layout
@@ -131,8 +143,10 @@ Fonts: Fraunces for headings, DM Sans for body text.
 ```
 backend/app/
   main.py          app factory, routers, scheduler start
-  core/            config (settings), security (jwt, hmac, ed25519, aes-gcm), clock (demo time)
+  cli.py           keys, seed, checkpoint, verify
+  core/            config (settings), security (jwt, hmac, ed25519, aes-gcm), clock (demo time), schemas (shared models)
   db/              models, session, migrations (alembic)
+  platform/        users, demo login, demo clock, Command Centre summary
   ledger/          append, verify, checkpoint, merkle
   exposure/        ExposureGuard: rules, matrix, graph, rough sheets, behaviour
   compiler/        Risk Compiler: CP-SAT model, baselines
@@ -148,18 +162,20 @@ backend/app/
 backend/tests/
 witness/           checkpoint receiver
 frontend/src/      pages/, components/, api/, theme/
-data/              generate.py, public_corpus/, feed/, seeds/
+data/              cast.json (shared demo users + sites), generate.py, public_corpus/, feed/, seeds/
 scripts/           print_labels.py, demo_reset.sh
-docs/              PAPERTRAIL_PROJECT_GUIDE.md
+docs/              PAPERTRAIL_PROJECT_GUIDE.md, DESIGN.md
 ```
 
 ## Commands
 
 ```bash
 # first time
-cp .env.example .env                 # fill in keys (see below)
+cp .env.example .env
 docker compose up -d db witness
-cd backend && pip install -e ".[dev]" && alembic upgrade head
+cd backend && pip install -e ".[dev]"     # add ,forensics,watch for P3 work
+python -m app.cli keys --write       # fills the blank keys in .env
+alembic upgrade head
 python ../data/generate.py --seed 42 # writes data/seeds/
 python -m app.cli seed               # loads seeds into the database
 uvicorn app.main:app --reload        # API on :8000, docs at /docs
@@ -171,6 +187,7 @@ docker compose up --build
 
 # tests and checks
 cd backend && pytest -q && ruff check . && ruff format --check .
+TEST_DATABASE_URL=postgresql+psycopg://papertrail:papertrail@localhost:5432/papertrail_test pytest -q
 cd frontend && npm run lint && npm run typecheck
 
 # demo helpers
@@ -181,24 +198,31 @@ cloudflared tunnel --url http://localhost:5173      # HTTPS URL for the phone sc
 
 ## Environment variables (`.env.example`)
 
+`.env.example` in the repo root is the reference. Key settings:
+
 ```
 DATABASE_URL=postgresql+psycopg://papertrail:papertrail@localhost:5432/papertrail
-JWT_SECRET=change-me
-MASTER_KEY_B64=                 # 32 random bytes, base64 (wraps per-question AES keys)
-QR_HMAC_KEY_B64=                # 32 random bytes, base64
-LEDGER_ED25519_PRIVATE_B64=     # generate with: python -m app.cli keys
+JWT_SECRET=change-me             # cli keys --write replaces it
+MASTER_KEY_B64=                  # 32 random bytes, base64 (wraps per-question AES keys)
+QR_HMAC_KEY_B64=                 # 32 random bytes, base64
+LEDGER_ED25519_PRIVATE_B64=      # 32-byte Ed25519 seed, base64
 WITNESS_URL=http://localhost:8100
 CHECKPOINT_MINUTES=5
 EXPOSURE_CAP_PCT=20
 ATTRIBUTION_EPSILON=0.05
-ATTRIBUTION_TAU_LOG10=          # set from Red Team calibration
+ATTRIBUTION_TAU_LOG10=           # set from Red Team calibration
 TELEGRAM_API_ID=
 TELEGRAM_API_HASH=
 TELEGRAM_CHANNELS=@our_test_channel
 WATCH_INTERVAL_MINUTES=60
-EXAM_DAY_MODE=false             # true -> WATCH_INTERVAL 5 min
-DEMO_MODE=true                  # enables demo clock + tamper endpoint
+EXAM_DAY_MODE=false              # true -> watch interval 5 min
+DEMO_MODE=true                   # enables demo clock + tamper endpoint
+SCHEDULER_ENABLED=true           # false in tests
+CORS_ORIGINS=http://localhost:5173
+STORAGE_DIR=./storage            # uploads, scan photos, generated PDFs
 ```
+
+Generate the three keys with `python -m app.cli keys --write` (from `backend/`). It only fills blank values, so it never orphans encrypted data.
 
 ## Coding conventions
 
@@ -207,9 +231,14 @@ DEMO_MODE=true                  # enables demo clock + tamper endpoint
   - Pydantic schemas in `schemas.py` per module
   - business logic in `service.py`, not in routers
   - routers stay thin
-- **Ledger writes:**
-  - use `with db.begin(): ...; ledger.append(db, actor, type, obj, payload)`
-  - event `type` names are `module.verb`, for example `seals.scan`, `compiler.sign`, `radar.match`
+- **Transactions and ledger writes:**
+  - routes depend on `get_db` (`app.db.session`): **one transaction per request**, committed at the end, rolled back on any exception
+  - services make their changes and call `ledger.append(db, actor_id, type, object_type, object_id, payload)` next to them; they never call `db.commit()`
+  - background jobs and scripts use `with session_scope() as db:` (same behaviour)
+  - event `type` names are `module.verb` from PLAN.md section 6, for example `seals.scan`, `compiler.sign`, `radar.match`
+  - payloads hold IDs and numbers, never question text or names
+- **Auth:** protect routes with `user: models.User = require_role("admin", "official")` (from `app.core.security`); `require_role()` with no roles means any logged-in user.
+- **Heavy imports:** forensics libraries (sentence-transformers, OpenCV, PaddleOCR, Telethon, TrustMark) are optional extras. Import them inside functions, not at module top, so the API boots without them.
 - **Time:** always use `app.core.clock.now()` (it supports the demo fast-forward), never `datetime.now()` directly. Store UTC; display IST in the UI.
 - **IDs:**
   - UUIDs internally
@@ -220,8 +249,10 @@ DEMO_MODE=true                  # enables demo clock + tamper endpoint
 - **Frontend:**
   - one folder per page
   - API calls only through `src/api/` hooks
-  - palette and fonts from the theme
+  - palette, fonts and components from `docs/DESIGN.md` (use the shared components; don't restyle per page)
   - text labels on every status
+  - every screen built mobile-first and checked at phone, tablet and desktop widths
+  - 3D only in the Hero tile, lazy-loaded, with a static fallback
 - **Tests:** every module gets unit tests for its core function, plus at least one end-to-end test:
   - ledger: an edited row fails verify
   - compiler: constraints hold and the exposure cap is met

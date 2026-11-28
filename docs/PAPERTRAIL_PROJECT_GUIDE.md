@@ -55,7 +55,7 @@ Build a website or mobile app that works as a secure exam paper tracking system.
 
 1. a fingerprint that survives retyping or memorisation
 2. one custody record from setter to exam hall
-3. a tested tool that turns a leak into a suspect list
+3. a tested tool that turns a leak into a ranked list of leads
 
 Those three gaps are PaperTrail's job.
 
@@ -239,7 +239,7 @@ It minimises the worst insider exposure share.
 - the guessability score
 - the verdict
 
-### Module 6: Attribution Engine (ranked suspects, never a verdict)
+### Module 6: Attribution Engine (ranked leads, never a verdict)
 
 **Purpose:** combine all evidence into a ranked list with honest odds.
 
@@ -407,31 +407,39 @@ Each run shows which layers survived and whether attribution held. **Monte Carlo
 
 ## 7. Data model
 
-Main tables (PostgreSQL, SQLAlchemy models). `id` columns are UUIDs unless noted. All timestamps are UTC.
+Main tables (PostgreSQL, SQLAlchemy models in `backend/app/db/models.py`, which is the source of truth). `id` columns are UUIDs unless noted. All timestamps are UTC. Tables and columns marked `+` were added in the foundation PR (see PLAN.md section 11).
 
 ```
 users            id, code (e.g. T-07), display_name (synthetic), role [setter|moderator|translator|printer|controller|official|investigator|admin], subject, active
+sites +          id, code (PRESS-1, WH-1, C212, HQ-1), name (fictional), kind [press|warehouse|centre|hq], lat, lng
+rooms            id, site_id +, name, lat, lng
 devices          id, user_id, label, fingerprint_hash, registered_at
-rooms            id, name, lat, lng
 sessions         id, user_id, device_id, room_id, token (opaque), started_at, ended_at, ip_hash
+exams +          id, code (DEMO-2026), name, starts_at
 assignments      id, user_id, stage, subject, block_id, window_start, window_end, status
-questions        id, family_id, subject, topic, difficulty (1-5), marks, is_decoy, decoy_owner_user_id (nullable), ciphertext, nonce, created_by
-variants         id, question_id, variant_index, text, options_json, answer, numbers_json, approved_by, approved_at
-codebook         user_id, question_id, variant_index, option_perm      -- one row per insider per variant-able question
-access_events    id, session_id, user_id, question_id, action [view|edit|approve|translate|export_attempt], dwell_ms, at
+questions        id, code + (PHY-017), family_id, subject, topic, difficulty (1-5), marks, is_decoy, decoy_owner_user_id (nullable), ciphertext, nonce, wrapped_key +, created_by, created_at
+variants         id, question_id, variant_index, ciphertext, nonce, wrapped_key, sign_off_required, approved_by, approved_at
+                 -- content {text, options, answer, numbers} is encrypted like questions (no plaintext columns)
+codebook         id, user_id, question_id, variant_index, option_perm      -- one row per insider per variant-able question
+access_events    id, session_id, user_id, question_id, action [view|edit|approve|translate|export_attempt], allowed +, reason +, dwell_ms, at
 rough_sheets     id, serial, issued_to, issued_at, returned_at
-papers           id, exam_id, version, status [draft|signed|revoked], question_ids_json, worst_exposure_pct, signed_hash, created_at
-booklets         id (booklet_id, 32-bit int), paper_id, set_code, centre_id, room, envelope_id, printed_at, qr_payload
-packets          id (e.g. E-4471), type [envelope|container], parent_id, paper_id, centre_id, qr_payload, status
-route_checkpoints id, packet_id, seq, name, lat, lng, radius_m, window_start, window_end, required_scanners, kind [handoff|open]
-scans            id, packet_id, checkpoint_id, user_id, device_id, lat, lng, accuracy_m, device_time, server_time, photo_path, sig_valid, late_sync
-alerts           id, kind, severity [amber|red], packet_id, user_id, message, created_at, acknowledged_by
-leak_items       id, source [telegram|feed|tipline|upload], source_ref, file_path, sha256, phash, ocr_text, first_seen_at
-leak_matches     id, leak_item_id, question_id, variant_index (nullable), option_perm (nullable), similarity, guessability, is_decoy_hit
-attributions     id, leak_item_id, user_id, log10_lr, coverage, prior_mult, rank, status [lead|inconclusive]
-approvals        id, object_type, object_id, approver_id, decision, at
-ledger_events    seq (bigint), at, actor_id, type, object_type, object_id, payload_json, prev_hash, hash, signature
-checkpoints      id, from_seq, to_seq, merkle_root, signature, sent_to_witness_at
+papers           id, exam_id, version, status [draft|signed|revoked], question_ids, worst_exposure_pct, worst_user_id +, parent_paper_id +, signed_hash, created_at
+approvals        id, object_type, object_id, approver_id, decision, note +, at
+quarantines +    id, question_id, family_id, reason, leak_id, by_user_id, at
+booklets         id (booklet_id, 32-bit int), paper_id, set_code, centre_site_id, room, envelope_id, printed_at, qr_payload
+packets          id (e.g. E-4471, C-01), type [envelope|container], parent_id, paper_id, centre_site_id, qr_payload, status [at_press|in_transit|at_centre|opened], created_at
+route_checkpoints id, packet_id, seq, name, site_id +, lat, lng, radius_m, window_start, window_end, required_scanners, kind [handoff|open]
+scans            id, packet_id, checkpoint_id, user_id, device_id, qr_payload +, lat, lng, accuracy_m, device_time, server_time, photo_path, sig_valid, late_sync, queued_offline +
+alerts           id, kind, severity [amber|red], packet_id, user_id, leak_id +, message, dedupe_key +, created_at, acknowledged_by, acknowledged_at +, ack_note +
+leak_items       id, source [telegram|feed|tipline|upload|redteam], source_ref, file_path, text_input +, sha256, phash, ocr_text, status + [processing|done|failed], error +, duplicate_of +, decoded +, booklet_id +, verdict +, verdict_reason +, first_seen_at
+leak_matches     id, leak_item_id, leak_q_index +, leak_text +, question_id, variant_index (nullable), option_perm (nullable), similarity, guessability, is_decoy_hit
+attributions     id, leak_item_id, user_id, log10_lr, coverage, prior_mult, contributions +, coalition_flag +, rank, status [lead|inconclusive], created_at +
+tips +           id, receipt_id, leak_item_id, note, received_at
+watch_sources +  name (PK), cursor, ok, last_run_at, last_error
+redteam_runs +   id, kind [attack|montecarlo|calibrate], params, result, created_at
+ledger_events    seq (bigint), at, actor_id, type, object_type, object_id, payload, prev_hash, hash, signature
+checkpoints      id, from_seq, to_seq, merkle_root, signature, created_at +, sent_to_witness_at, witness_ack +
+app_state +      key (PK), value              -- demo clock offset and similar
 ```
 
 Rules:
@@ -546,9 +554,10 @@ Generated by `data/generate.py`, with a fixed seed so runs are reproducible.
 - **Insiders:** 12
   - 4 setters (S-01..S-04)
   - 3 moderators (M-01..M-03)
-  - 3 translators (T-01..T-03, T-07 as the planted leaker)
+  - 3 translators (T-01, T-02 and T-07; T-07 is the planted source)
   - 2 printers (P-01, P-02)
-  - plus officials and an investigator for approvals
+  - plus officials O-01..O-04, controllers CT-01..CT-02, investigator I-01 and HQ admin HQ-01
+  - users and sites come from `data/cast.json` so every module uses the same codes
 - **Access logs:** 14 days of sessions with realistic patterns:
   - mostly daytime work
   - some honest night owls and device swaps (harmless noise)
@@ -649,21 +658,20 @@ POST /redteam/montecarlo              body: attack, n -> metrics
    - OCR text
    - matched questions with variant and guessability
    - decoded booklet ID
-   - ranked suspects with layer contributions and an "inconclusive" state
+   - ranked leads with layer contributions, the notice, and an "inconclusive" state
    - export evidence
 10. **Phoenix:** quarantined items, old/new paper diff, blueprint check, approvals, advisor recommendation.
 11. **Red Team Lab:** attack buttons, before/after preview, layers-survived checklist, Monte Carlo charts.
 12. **Ledger Explorer:** event timeline, verify button, tamper demo, checkpoints.
 
-**Design:** use our deck palette.
-- `#0c0a08` near-black
-- `#2a3723` forest green
-- `#b9bba8` sage
-- `#e8e5dd` paper
-- `#dcbc98` sand
-- `#7a4f25` rust, for alerts on light backgrounds
+**Design:** every screen follows [`DESIGN.md`](DESIGN.md): a bento grid of rounded tiles under a top navigation bar, responsive from phone to desktop, a calm three.js hero scene per screen, and the palette below. Headings in Michroma, body text in DM Sans, codes and hashes in JetBrains Mono. Status must never rely on colour alone; always add an icon and a text label.
 
-Headings in Fraunces, body text in DM Sans. Status must never rely on colour alone; always add a text label.
+- `#290907` ink
+- `#57473A` umber
+- `#6E8658` moss
+- `#73A1B2` steel
+- `#D0D5CE` mist
+- `#EFE9E1` paper
 
 ---
 
@@ -674,13 +682,17 @@ papertrail/
   CLAUDE.md
   README.md
   docs/PAPERTRAIL_PROJECT_GUIDE.md      (this file)
+  docs/DESIGN.md                    (design system)
+  PLAN.md                           (3-person split and contracts)
   docker-compose.yml                (postgres + backend + frontend + witness)
   .env.example
   backend/
     pyproject.toml
     app/
       main.py                       FastAPI app, routers, scheduler start
-      core/                         config, security (JWT, HMAC, Ed25519, AES-GCM), clock (demo time)
+      cli.py                        keys, seed, checkpoint, verify
+      core/                         config, security (JWT, HMAC, Ed25519, AES-GCM), clock (demo time), shared schemas
+      platform/                     users, demo login, demo clock, summary
       db/                           SQLAlchemy models, session, alembic migrations
       ledger/                       append, verify, checkpoint, merkle
       exposure/                     ExposureGuard rules, matrix, graph, behaviour
@@ -700,10 +712,12 @@ papertrail/
     package.json
     src/
       pages/                        one folder per screen above
-      components/
+      components/                   shared components (DESIGN.md section 7)
+      scenes/                       three.js hero scenes (lazy-loaded)
       api/                          typed client + TanStack Query hooks (polling intervals set here)
       theme/                        palette, fonts
   data/
+    cast.json                       shared synthetic users and sites
     generate.py                     synthetic dataset generator (seeded)
     public_corpus/                  NCERT-style generic questions (ours)
     feed/                           simulated social posts + images
