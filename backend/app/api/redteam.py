@@ -219,6 +219,7 @@ class FeedResult(BaseModel):
 class PhoenixResult(BaseModel):
     trials: int
     success_rate: float
+    max_leak: int = 12
     median_ms: float
     max_ms: float
     median_kept: float | None = None

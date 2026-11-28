@@ -289,6 +289,27 @@ class Translation(Base):
     created_at: Mapped[datetime] = mapped_column(default=now)
 
 
+class Handoff(Base):
+    """A signed handoff receipt for one question block: the sender records what they
+    passed on (a hash of the sealed content), the receiver confirms the same hash.
+    stage: to_translator (setter -> translator) | to_approver (translator -> approver).
+    status: sent | received | returned (content changed after sending)."""
+
+    __tablename__ = "handoffs"
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=_uuid)
+    block_id: Mapped[str] = mapped_column(String(16), index=True)
+    stage: Mapped[str] = mapped_column(String(16))
+    from_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    to_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    content_hash: Mapped[str] = mapped_column(String(64))
+    items: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(16), default="sent")
+    sent_at: Mapped[datetime]
+    sent_seq: Mapped[int] = mapped_column(BigInteger)
+    received_at: Mapped[datetime | None]
+    received_seq: Mapped[int | None] = mapped_column(BigInteger)
+
+
 class NameReveal(Base):
     """A request to see who is behind a code. Two officials must approve."""
 

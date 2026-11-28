@@ -44,6 +44,15 @@ export const SCREENS: Screen[] = [
     Page: lazy(() => import("@/pages/QuestionWorkspace")),
   },
   {
+    path: "/handoffs",
+    label: "Handoff receipts",
+    group: "Setting",
+    roles: ["setter", "translator", "official", ...DESK],
+    owner: "P1",
+    summary: "Setter to translator to approver: each side confirms the same hash in the ledger.",
+    Page: lazy(() => import("@/pages/Handoffs")),
+  },
+  {
     path: "/exposure",
     label: "Exposure Graph",
     group: "Setting",

@@ -16,6 +16,7 @@ from app.api import (
     dna,
     evidence,
     exposure,
+    handoff,
     ledger,
     phoenix,
     platform,
@@ -44,6 +45,7 @@ ROUTERS = [
     redteam.router,
     evidence.router,
     privacy.router,
+    handoff.router,
 ]
 
 

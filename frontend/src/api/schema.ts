@@ -1260,6 +1260,57 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/handoffs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Handoffs */
+    get: operations["list_handoffs_api_handoffs_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/handoffs/send": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Send */
+    post: operations["send_api_handoffs_send_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/handoffs/{handoff_id}/receive": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Receive */
+    post: operations["receive_api_handoffs__handoff_id__receive_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1751,6 +1802,18 @@ export interface components {
       /** Planted Above Tau */
       planted_above_tau?: number | null;
     };
+    /** CanSend */
+    CanSend: {
+      /** Block Id */
+      block_id: string;
+      /**
+       * Stage
+       * @enum {string}
+       */
+      stage: "to_translator" | "to_approver";
+      /** To Code */
+      to_code: string;
+    };
     /** CardCheck */
     CardCheck: {
       /** Key */
@@ -2194,6 +2257,73 @@ export interface components {
       last_scan_at: string;
       /** Checkpoint Names */
       checkpoint_names: string[];
+    };
+    /** HandoffRow */
+    HandoffRow: {
+      /** Id */
+      id: string;
+      /** Block Id */
+      block_id: string;
+      /**
+       * Stage
+       * @enum {string}
+       */
+      stage: "to_translator" | "to_approver";
+      /** Stage Label */
+      stage_label: string;
+      /** From Code */
+      from_code: string;
+      /** To Code */
+      to_code: string;
+      /** Items */
+      items: number;
+      /** Content Hash */
+      content_hash: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "sent" | "received" | "returned";
+      /** Status Label */
+      status_label: string;
+      /**
+       * Sent At
+       * Format: date-time
+       */
+      sent_at: string;
+      /** Sent Seq */
+      sent_seq: number;
+      /** Received At */
+      received_at?: string | null;
+      /** Received Seq */
+      received_seq?: number | null;
+    };
+    /** HandoffsOut */
+    HandoffsOut: {
+      /** Rows */
+      rows: components["schemas"]["HandoffRow"][];
+      /** Can Send */
+      can_send: components["schemas"]["CanSend"][];
+      /** Blocks Total */
+      blocks_total: number;
+      /** Blocks Ready */
+      blocks_ready: string[];
+      /** Approvers */
+      approvers: string[];
+      /**
+       * Received
+       * @default {}
+       */
+      received: {
+        [key: string]: number;
+      };
+      /**
+       * Awaiting
+       * @default {}
+       */
+      awaiting: {
+        [key: string]: number;
+      };
     };
     /** Health */
     Health: {
@@ -2721,6 +2851,11 @@ export interface components {
       trials: number;
       /** Success Rate */
       success_rate: number;
+      /**
+       * Max Leak
+       * @default 12
+       */
+      max_leak: number;
       /** Median Ms */
       median_ms: number;
       /** Max Ms */
@@ -2834,6 +2969,14 @@ export interface components {
       diff: components["schemas"]["Diff"];
       blueprint_check: components["schemas"]["BlueprintCheck"];
       advisor: components["schemas"]["Advisor"];
+    };
+    /** ReceiveOut */
+    ReceiveOut: {
+      handoff: components["schemas"]["HandoffRow"];
+      /** Ok */
+      ok: boolean;
+      /** Message */
+      message: string;
     };
     /** ResultsBody */
     ResultsBody: {
@@ -3120,6 +3263,13 @@ export interface components {
       photo_url?: string | null;
       /** Packet Id */
       packet_id?: string | null;
+    };
+    /** SendIn */
+    SendIn: {
+      /** Block Id */
+      block_id: string;
+      /** To Code */
+      to_code?: string | null;
     };
     /** SessionIn */
     SessionIn: {
@@ -5721,6 +5871,90 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["IdentityOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_handoffs_api_handoffs_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HandoffsOut"];
+        };
+      };
+    };
+  };
+  send_api_handoffs_send_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SendIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HandoffRow"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  receive_api_handoffs__handoff_id__receive_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        handoff_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReceiveOut"];
         };
       };
       /** @description Validation Error */

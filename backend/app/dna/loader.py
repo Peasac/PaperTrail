@@ -314,6 +314,9 @@ def seed_all(db: Session) -> dict[str, Any]:
     from app.dna.signoff import seed_signoffs
 
     out["signoff"] = seed_signoffs(db)
+    from app.handoff.service import seed_handoffs
+
+    out["handoffs"] = seed_handoffs(db)["handoffs"]
     out["rough_alerts"] = raise_rough_alerts(db) if out["insiders"]["rough_sheets"] else 0
     out["papers"] = seed_papers(db)
     return out

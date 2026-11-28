@@ -283,7 +283,7 @@ export default function ResultsPage() {
                   {pct(r.phoenix.success_rate * 100)}
                 </dd>
                 <dd className="text-xs text-umber">
-                  {r.phoenix.trials} random leaks of 3–12 questions
+                  {r.phoenix.trials} random leaks of 3–{r.phoenix.max_leak} questions
                 </dd>
               </div>
               <div>

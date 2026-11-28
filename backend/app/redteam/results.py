@@ -137,8 +137,9 @@ def feed_verdicts(db: Session) -> dict[str, Any]:
 
 
 def phoenix_rebuilds(db: Session, trials: int, seed: int) -> dict[str, Any]:
-    """Random leaks of 3-12 questions from the signed paper: can a fair paper be
-    rebuilt, and how fast?"""
+    """Random leaks from the signed paper (3 to 12 questions, never more than the pool has
+    spare families: past that no rebuild is possible and the advisor says cancel): can a
+    fair paper be rebuilt, and how fast?"""
     from app.compiler import model
     from app.compiler import service as compiler
     from app.phoenix.service import _spec_like
@@ -151,9 +152,11 @@ def phoenix_rebuilds(db: Session, trials: int, seed: int) -> dict[str, Any]:
     fam = {it.id: it.family for it in its}
     exposure_map = compiler._exposure_str(db)
     base = _spec_like(db, p)
+    spare = len({it.family for it in its}) - len(p.question_ids)
+    hi = max(3, min(12, spare))
     ok, times, kept = 0, [], []
     for _ in range(trials):
-        leaked = rng.sample(p.question_ids, rng.randint(3, 12))
+        leaked = rng.sample(p.question_ids, rng.randint(3, hi))
         fams = {fam[q] for q in leaked}
         excl = base.exclude | {it.id for it in its if it.family in fams}
         keep = {q for q in p.question_ids if q not in excl}
@@ -170,6 +173,7 @@ def phoenix_rebuilds(db: Session, trials: int, seed: int) -> dict[str, Any]:
     return {
         "trials": trials,
         "success_rate": round(ok / trials, 3),
+        "max_leak": hi,
         "median_ms": round(times[len(times) // 2]),
         "max_ms": round(times[-1]),
         "median_kept": sorted(kept)[len(kept) // 2] if kept else 0,

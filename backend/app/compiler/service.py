@@ -41,12 +41,16 @@ NEW_DAYS = 30  # "written this cycle"
 
 
 def items(db: Session) -> list[model.Item]:
-    """Every eligible question (decoys never are)."""
+    """Every eligible question: decoys never are, and only blocks an approver has
+    received (handoff receipts) enter the pool."""
+    from app.handoff.service import ready_blocks
+
     out = []
+    ready = ready_blocks(db)
     cutoff = clock.to_utc(clock.now()).timestamp() - NEW_DAYS * 86400
     for q in db.scalars(
         select(models.Question)
-        .where(models.Question.is_decoy.is_(False))
+        .where(models.Question.is_decoy.is_(False), models.Question.block_id.in_(ready))
         .order_by(models.Question.code)
     ):
         out.append(
