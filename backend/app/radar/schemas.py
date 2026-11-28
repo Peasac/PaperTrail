@@ -40,6 +40,8 @@ class LeakSummary(BaseModel):
 class Decoded(BaseModel):
     qr_valid: bool | None = None
     booklet_id: int | None = None
+    booklet_source: str | None = None  # "qr" or "typography": which layer named the booklet
+    typography_booklet_id: int | None = None  # what the typography layer read, if anything
     trustmark_payload: str | None = None
 
 

@@ -319,3 +319,52 @@ def test_engines_are_reported_in_plain_words(
     (engines.model_dir() / "config.json").write_text("{}")
     expected = "embedding" if engines._installed("sentence_transformers") else "tfidf"
     assert engines.matching()["engine"] == expected
+
+
+def test_typography_fingerprint_names_the_booklet(full: Session) -> None:
+    """Booklet 7731's option indents carry its keyed pattern: read from a clean render,
+    a phone photo and a page with the QR cut off. Candidates still get the same text."""
+    import pymupdf as fitz
+    from PIL import Image
+
+    from app.dna import typography as enc
+    from app.dna.booklets import booklet_pdf, render_booklet_page
+    from app.radar import typography
+    from app.redteam.artifact import Artifact
+    from app.redteam.attacks.image import phone_photo
+
+    ids = [int(i) for i in full.scalars(select(models.Booklet.id))]
+    png = render_booklet_page(full, 7731, 1)
+    clean = typography.decode(Image.open(io.BytesIO(png)), ids)
+    assert clean is not None and clean["booklet_id"] == 7731 and clean["score"] >= 0.9
+    photo = phone_photo(Artifact("image", "", image=png), random.Random(3)).image
+    read = typography.decode(Image.open(io.BytesIO(photo or b"")), ids)
+    assert read is None or read["booklet_id"] == 7731  # may not survive; never a wrong id
+    # the QR cut off: LeakRadar still names the booklet, from the typography alone
+    page = Image.open(io.BytesIO(png))
+    buf = io.BytesIO()
+    page.crop((0, int(page.height * 0.1), page.width, page.height)).save(buf, "PNG")
+    lid = ingest(full, "upload", buf.getvalue(), "cropped.png")
+    leak = process_leak(full, lid)
+    assert leak.decoded.qr_valid is not True and leak.decoded.booklet_source == "typography"
+    assert leak.booklet and leak.booklet.booklet_id == 7731 and leak.booklet.envelope_id == "E-4471"
+    assert leak.verdict and leak.verdict.label == "real"
+    # rule 6: two booklets of the same set have the same words; only the indents differ
+    same_set = full.scalars(
+        select(models.Booklet.id).where(models.Booklet.set_code == "C", models.Booklet.id != 7731)
+    ).first()
+    assert same_set is not None
+
+    def lines(bid: int) -> list[str]:
+        out = []
+        with fitz.open(stream=booklet_pdf(full, bid), filetype="pdf") as d:
+            for pg in d:
+                for block in pg.get_text("dict")["blocks"]:
+                    for ln in block.get("lines", []):
+                        t = "".join(sp["text"] for sp in ln["spans"]).strip()
+                        if t and t != str(bid) and not t.startswith("Centre "):
+                            out.append(t)
+        return out
+
+    assert lines(7731) == lines(same_set)  # identical questions, options and order
+    assert enc.code(7731) != enc.code(same_set)

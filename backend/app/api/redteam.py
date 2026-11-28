@@ -47,6 +47,7 @@ class Layers(BaseModel):
     qr: bool
     trustmark: bool
     order_set: bool
+    typography: bool = False
 
 
 class Top(BaseModel):
@@ -231,6 +232,21 @@ class RateResult(BaseModel):
     detected: int | None = None
     decoded: int | None = None
     rows: int | None = None
+    already_broken_at: int | None = None  # ledger: the real chain was already broken here
+
+
+class TypographyCase(BaseModel):
+    decoded: int
+    rate: float
+
+
+class TypographyResult(BaseModel):
+    trials: int
+    clean: TypographyCase
+    screenshot: TypographyCase
+    phone_photo: TypographyCase
+    qr_cut_off: TypographyCase
+    wrong: int  # pages that named the wrong booklet
 
 
 class LeakWatchResult(BaseModel):
@@ -281,6 +297,7 @@ class ResultsBody(BaseModel):
     ledger: RateResult
     sealchain: dict[str, RateResult]
     booklet_decode: RateResult
+    typography: TypographyResult | None = None  # older runs did not measure it
     leakwatch: LeakWatchResult
     false_leads: FalseLeadResult
     leak_clock: LeakClockResult

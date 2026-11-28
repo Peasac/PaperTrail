@@ -46,16 +46,26 @@ def _sup(s: str) -> str:
     return re.sub(r"10\^(-?\d+)", r"10<sup>\1</sup>", html.escape(s))
 
 
-def items_html(title: str, meta: str, items: list[Item]) -> str:
+def items_html(
+    title: str, meta: str, items: list[Item], opt_shifts: list[float] | None = None
+) -> str:
+    """opt_shifts: indent offset (pt) for every option line in reading order (booklets'
+    typography fingerprint, dna/typography.py); None keeps the plain 14 pt indent."""
     out = [f"<h1>{html.escape(title)}</h1><div class='meta'>{html.escape(meta)}</div>"]
     section = None
+    g = 0
     for it in items:
         if it.section and it.section != section:
             section = it.section
             out.append(f"<div class='sec'>{html.escape(section)}</div>")
-        opts = "".join(
-            f"<div class='opt'>({LETTERS[k]}) {_sup(o)}</div>" for k, o in enumerate(it.options)
-        )
+        parts = []
+        for k, o in enumerate(it.options):
+            style = ""
+            if opt_shifts is not None and g < len(opt_shifts):
+                style = f" style='margin-left:{14 + opt_shifts[g]:.2f}pt'"
+            g += 1
+            parts.append(f"<div class='opt'{style}>({LETTERS[k]}) {_sup(o)}</div>")
+        opts = "".join(parts)
         out.append(
             f"<div class='q'><span class='n'>{it.number}.</span> {_sup(it.text)}{opts}</div>"
         )

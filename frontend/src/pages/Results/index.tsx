@@ -237,11 +237,36 @@ export default function ResultsPage() {
                 <RateRow key={k} label={SEAL_LABELS[k] ?? k} r={v} unit="flagged" />
               ))}
               <RateRow label="Edited ledger rows" r={r.ledger} unit="caught" />
+              {r.ledger.already_broken_at != null && (
+                <li className="text-xs text-umber">
+                  The live chain was already broken at seq {r.ledger.already_broken_at} (the tamper
+                  demo); edits were tested on the {r.ledger.rows} intact rows before it.
+                </li>
+              )}
               <RateRow
                 label="Booklet QR after a chat-app photo"
                 r={r.booklet_decode}
                 unit="decoded"
               />
+              {r.typography && (
+                <>
+                  <RateRow
+                    label="Typography ID after a chat-app photo"
+                    r={{ ...r.typography.phone_photo, trials: r.typography.trials }}
+                    unit="read"
+                  />
+                  <RateRow
+                    label="Typography ID with the QR cut off"
+                    r={{ ...r.typography.qr_cut_off, trials: r.typography.trials }}
+                    unit="read"
+                  />
+                  <li className="text-xs text-umber">
+                    Typography named the wrong booklet {r.typography.wrong} times; clean{" "}
+                    {pct(r.typography.clean.rate * 100)}, screenshot{" "}
+                    {pct(r.typography.screenshot.rate * 100)}.
+                  </li>
+                </>
+              )}
             </ul>
           ) : (
             <LoadingTile className="h-28" />

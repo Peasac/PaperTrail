@@ -5,7 +5,9 @@ from __future__ import annotations
 from app.radar.match import Match
 
 
-def verdict(matches: list[Match], th: dict[str, float], booklet_ok: bool) -> tuple[str, str]:
+def verdict(
+    matches: list[Match], th: dict[str, float], booklet_ok: bool, typography: bool = False
+) -> tuple[str, str]:
     """("real" | "not_our_paper" | "inconclusive", reason in plain words)."""
     decoys = [m for m in matches if m.is_decoy_hit]
     strong = [
@@ -14,6 +16,11 @@ def verdict(matches: list[Match], th: dict[str, float], booklet_ok: bool) -> tup
     specific = [m for m in matches if m.guessability <= th["guess_max"]]
     if booklet_ok:
         return "real", "A valid signed booklet QR was decoded: this is a page of our printed paper."
+    if typography:
+        return "real", (
+            "The page's hidden typography pattern matches one of our booklets: "
+            "this is a page of our printed paper."
+        )
     if decoys:
         return (
             "real",

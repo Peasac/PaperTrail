@@ -140,6 +140,7 @@ def layers(
         "qr": bool(decoded.get("qr_valid")),
         "trustmark": False,  # optional extra; not installed in this build
         "order_set": decoded.get("order_set") is not None,
+        "typography": decoded.get("typography") is not None,
     }
 
 
@@ -201,6 +202,7 @@ def run_attack(
     if target["kind"] == "booklet":
         held = (
             decoded.get("booklet_id") == target["booklet_id"]
+            or (decoded.get("typography") or {}).get("booklet_id") == target["booklet_id"]
             or decoded.get("order_set") is not None
         )
     else:
@@ -265,6 +267,7 @@ def _edit_log(db: Session, actor: models.User) -> dict[str, Any]:
             "qr": False,
             "trustmark": False,
             "order_set": False,
+            "typography": False,
         },
         "attribution_held": not v.ok,  # held = the edit was caught
         "top": None,

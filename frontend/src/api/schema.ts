@@ -1990,6 +1990,10 @@ export interface components {
       qr_valid?: boolean | null;
       /** Booklet Id */
       booklet_id?: number | null;
+      /** Booklet Source */
+      booklet_source?: string | null;
+      /** Typography Booklet Id */
+      typography_booklet_id?: number | null;
       /** Trustmark Payload */
       trustmark_payload?: string | null;
     };
@@ -2235,6 +2239,11 @@ export interface components {
       trustmark: boolean;
       /** Order Set */
       order_set: boolean;
+      /**
+       * Typography
+       * @default false
+       */
+      typography: boolean;
     };
     /** Leak */
     Leak: {
@@ -2776,6 +2785,8 @@ export interface components {
       decoded?: number | null;
       /** Rows */
       rows?: number | null;
+      /** Already Broken At */
+      already_broken_at?: number | null;
     };
     /** RebuildIn */
     RebuildIn: {
@@ -2802,6 +2813,7 @@ export interface components {
         [key: string]: components["schemas"]["RateResult"];
       };
       booklet_decode: components["schemas"]["RateResult"];
+      typography?: components["schemas"]["TypographyResult"] | null;
       leakwatch: components["schemas"]["LeakWatchResult"];
       false_leads: components["schemas"]["FalseLeadResult"];
       leak_clock: components["schemas"]["LeakClockResult"];
@@ -3204,6 +3216,24 @@ export interface components {
       log10_lr: number;
       /** Status */
       status: string;
+    };
+    /** TypographyCase */
+    TypographyCase: {
+      /** Decoded */
+      decoded: number;
+      /** Rate */
+      rate: number;
+    };
+    /** TypographyResult */
+    TypographyResult: {
+      /** Trials */
+      trials: number;
+      clean: components["schemas"]["TypographyCase"];
+      screenshot: components["schemas"]["TypographyCase"];
+      phone_photo: components["schemas"]["TypographyCase"];
+      qr_cut_off: components["schemas"]["TypographyCase"];
+      /** Wrong */
+      wrong: number;
     };
     /** User */
     User: {

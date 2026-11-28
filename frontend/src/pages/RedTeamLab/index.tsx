@@ -48,8 +48,11 @@ const LAYERS: [keyof AttackOut["layers_survived"], string][] = [
   ["decoy", "Decoy"],
   ["qr", "Signed QR"],
   ["order_set", "Set order"],
+  ["typography", "Typography pattern"],
   ["trustmark", "Invisible watermark"],
 ];
+// layers that only exist on candidate booklets
+const BOOKLET_ONLY = new Set(["qr", "order_set", "typography", "trustmark"]);
 
 function histogram(mc: MonteCarloOut) {
   const all = [...mc.distributions.planted_source, ...mc.distributions.others].filter((x) =>
@@ -243,8 +246,10 @@ export default function RedTeamLabPage() {
                     {res.layers_survived[k]
                       ? "survived"
                       : k === "trustmark"
-                        ? "not installed"
-                        : "lost"}
+                        ? "not installed in this build"
+                        : res.planted.length > 0 && BOOKLET_ONLY.has(k)
+                          ? "booklets only"
+                          : "lost"}
                   </span>
                 </motion.li>
               ))}

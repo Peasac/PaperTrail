@@ -118,7 +118,12 @@ def feed_verdicts(db: Session) -> dict[str, Any]:
             continue
         imgs = [load(render(db, att))] if att else []
         _, decoded, matches, m = analyse(db, "" if imgs else p["text"], imgs)
-        label, _ = verdict(matches, m.th, bool(decoded.get("qr_valid")))
+        label, _ = verdict(
+            matches,
+            m.th,
+            bool(decoded.get("qr_valid")),
+            typography=decoded.get("typography") is not None,
+        )
         rows.append(
             {"post": p["id"], "truth": p["truth"], "verdict": label, "ok": label == p["truth"]}
         )
@@ -180,9 +185,14 @@ def ledger_tamper(db: Session, trials: int, seed: int) -> dict[str, Any]:
         SimpleNamespace(**{c: getattr(r, c) for c in cols})
         for r in db.scalars(select(models.LedgerEvent).order_by(models.LedgerEvent.seq))
     ]
+    # if the real chain is already broken (the tamper demo was run), measure on the
+    # intact rows before the break, and say so
+    broken_at, _ = check_chain(rows)  # type: ignore[arg-type]
+    if broken_at is not None:
+        rows = [r for r in rows if r.seq < broken_at]
     rng = random.Random(seed)
     caught = 0
-    for _ in range(trials):
+    for _ in range(trials if rows else 0):
         i = rng.randrange(len(rows))
         copy = list(rows)
         r = SimpleNamespace(**vars(rows[i]))
@@ -201,6 +211,7 @@ def ledger_tamper(db: Session, trials: int, seed: int) -> dict[str, Any]:
         "detected": caught,
         "rate": round(caught / trials, 3),
         "rows": len(rows),
+        "already_broken_at": broken_at,
     }
 
 
@@ -320,6 +331,52 @@ def booklet_decode(db: Session, trials: int, seed: int) -> dict[str, Any]:
     return {"trials": trials, "decoded": ok, "rate": round(ok / trials, 3)}
 
 
+def typography_layer(db: Session, trials: int, seed: int) -> dict[str, Any]:
+    """The typography booklet ID (dna/typography.py) on random booklet page 1s: clean,
+    screenshot, phone photo, and a clean page with the QR cut off. Wrong IDs are counted."""
+    import io
+
+    from PIL import Image
+
+    from app.dna.booklets import render_booklet_page
+    from app.radar import typography
+    from app.redteam.artifact import Artifact
+    from app.redteam.attacks.image import phone_photo, screenshot
+
+    rng = random.Random(seed)
+    ids = list(db.scalars(select(models.Booklet.id)))
+    out = {k: 0 for k in ("clean", "screenshot", "phone_photo", "qr_cut_off")}
+    wrong = 0
+    for _ in range(trials):
+        bid = rng.choice(ids)
+        png = render_booklet_page(db, bid, 1)
+        page = Image.open(io.BytesIO(png))
+        cut = page.crop((0, int(page.height * 0.1), page.width, page.height))  # QR gone
+        cases = {
+            "clean": page,
+            "screenshot": Image.open(
+                io.BytesIO(screenshot(Artifact("image", "", image=png), rng).image or b"")
+            ),
+            "phone_photo": Image.open(
+                io.BytesIO(phone_photo(Artifact("image", "", image=png), rng).image or b"")
+            ),
+            "qr_cut_off": cut,
+        }
+        for name, img in cases.items():
+            t = typography.decode(img, ids)
+            if t is None:
+                continue
+            if t["booklet_id"] == bid:
+                out[name] += 1
+            else:
+                wrong += 1
+    return {
+        "trials": trials,
+        **{k: {"decoded": v, "rate": round(v / trials, 3)} for k, v in out.items()},
+        "wrong": wrong,
+    }
+
+
 def watch_latency(db: Session) -> dict[str, Any]:
     from app.core.config import settings
 
@@ -354,6 +411,7 @@ def run_all(db: Session, actor_id: uuid.UUID | None, seed: int = 7) -> dict[str,
         ("ledger", lambda: ledger_tamper(db, 200, seed)),
         ("sealchain", lambda: sealchain_flags(db, seed)),
         ("booklet_decode", lambda: booklet_decode(db, 20, seed)),
+        ("typography", lambda: typography_layer(db, 20, seed)),
         ("leakwatch", lambda: watch_latency(db)),
     ]
     result: dict[str, Any] = {}

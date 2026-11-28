@@ -447,6 +447,11 @@ export default function ForensicLabPage() {
                   {" "}
                   · set {chain.booklet.set_code}
                   {L?.decoded.qr_valid ? " · signed QR valid" : ""}
+                  {L?.decoded.typography_booklet_id === chain.booklet.booklet_id
+                    ? L?.decoded.booklet_source === "typography"
+                      ? " · read from the typography pattern (no QR)"
+                      : " · typography pattern agrees"
+                    : ""}
                   {L?.order_set ? ` · order matches set ${L.order_set}` : ""}
                 </span>
               </li>

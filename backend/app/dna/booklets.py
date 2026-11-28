@@ -21,7 +21,7 @@ from app.core import clock
 from app.core.schemas import Booklet
 from app.core.security import sign_qr, verify_qr
 from app.db import models
-from app.dna import render
+from app.dna import render, typography
 from app.dna.content import open_row
 
 SETS = ("A", "B", "C", "D")
@@ -192,12 +192,16 @@ def booklet_pdf(db: Session, booklet_id: int) -> bytes:
         c = open_row(q)
         items.append(render.Item(n, c["text"], [c["options"][i] for i in perm], q.subject))
     title = exam.name if exam else "Examination"
-    body = render.items_html(
-        title,
-        f"Paper version {paper.version} · Set {b.set_code} · {len(items)} questions · 4 marks each",
-        items,
+    meta = (
+        f"Paper version {paper.version} · Set {b.set_code} · {len(items)} questions · 4 marks each"
     )
-    pdf = render.story_pdf(body, top=84)
+    # typography fingerprint: lay out once to see which options land on each page, then
+    # indent every option line by the booklet's keyed +/- pattern (dna/typography.py)
+    plain = render.story_pdf(render.items_html(title, meta, items), top=84)
+    per_page = typography.options_per_page(plain)
+    pdf = render.story_pdf(
+        render.items_html(title, meta, items, typography.option_shifts(b.id, per_page)), top=84
+    )
     return render.add_booklet_marks(
         pdf, b.id, b.set_code, b.qr_payload, site.code if site else "", b.room
     )

@@ -131,6 +131,20 @@ def analyse(
         good = [i for i in ids if i is not None]
         decoded["qr_valid"] = bool(good)
         decoded["booklet_id"] = good[0] if good else None
+    if imgs:
+        # second, independent booklet ID: the keyed typography pattern (dna/typography.py);
+        # it names the booklet when the QR is cropped, covered or retyped
+        from app.radar import typography
+
+        booklets = [int(i) for i in db.scalars(select(models.Booklet.id))]
+        for img in imgs:
+            t = typography.decode(img, booklets)
+            if t is not None:
+                decoded["typography"] = t
+                if decoded.get("booklet_id") is None:
+                    decoded["booklet_id"] = t["booklet_id"]
+                    decoded["booklet_source"] = "typography"
+                break
     if imgs and not text.strip():
         from app.radar import ocr
 
@@ -182,7 +196,12 @@ def process_leak(db: Session, leak_id: uuid.UUID) -> Leak:
             )
         from app.radar.verdict import verdict
 
-        label, reason = verdict(matches, m.th, bool(decoded.get("qr_valid")))
+        label, reason = verdict(
+            matches,
+            m.th,
+            bool(decoded.get("qr_valid")),
+            typography=decoded.get("typography") is not None,
+        )
         leak.verdict, leak.verdict_reason = label, reason
         decoded["processed_at"] = clock.iso(clock.now())
         leak.decoded = decoded
@@ -318,6 +337,8 @@ def leak_schema(db: Session, leak: models.LeakItem) -> Leak:
         decoded=Decoded(
             qr_valid=d.get("qr_valid"),
             booklet_id=d.get("booklet_id"),
+            booklet_source=d.get("booklet_source") or ("qr" if d.get("qr_valid") else None),
+            typography_booklet_id=(d.get("typography") or {}).get("booklet_id"),
             trustmark_payload=d.get("trustmark_payload"),
         ),
         booklet=lookup_booklet(db, leak.booklet_id) if leak.booklet_id else None,
