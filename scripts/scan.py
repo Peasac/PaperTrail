@@ -4,6 +4,7 @@
     python scripts/scan.py E-4471 --as O-02 --at C212 --off 2000 # 2 km away: wrong place
     python scripts/scan.py E-4471 --forge                        # retyped QR: invalid signature
     python scripts/scan.py C-04 --as CT-02 --at C214 --photo seal.jpg
+    python scripts/scan.py E-4478 --code                         # just print the seal code
 
 The packet's signed QR payload is read from the database (as if read off the label).
 Until the /scan phone page lands, this is how to scan live during a demo.
@@ -43,6 +44,9 @@ def main() -> None:
     ap.add_argument("--forge", action="store_true", help="send a retyped QR (invalid signature)")
     ap.add_argument("--photo", type=Path, default=None)
     ap.add_argument("--api", default="http://localhost:8000/api")
+    ap.add_argument(
+        "--code", action="store_true", help="only print the signed seal code (to paste on /scan)"
+    )
     a = ap.parse_args()
 
     with session_scope() as db:
@@ -59,6 +63,9 @@ def main() -> None:
         qr, lat, lng = packet.qr_payload, site.lat + a.off / 111_320, site.lng
     if a.forge:
         qr = qr[:-2] + ("AA" if not qr.endswith("AA") else "BB")
+    if a.code:
+        print(qr)
+        return
 
     role = ROLE[a.user.split("-")[0]]
     tok = httpx.post(f"{a.api}/auth/login", json={"role": role, "user_code": a.user}).json()

@@ -157,3 +157,6 @@ What the seed produces, from our own runs: the compiled paper's worst insider ex
 - [`docs/DESIGN.md`](docs/DESIGN.md): the design system (bento layout, palette, type, 3D rules, shared components, screen map).
 - [`PLAN.md`](PLAN.md): the 3-person build plan, API route contracts (inputs and outputs), cross-module function contracts and timeline.
 - [`CLAUDE.md`](CLAUDE.md): the short practical guide and the non-negotiable rules for every change.
+- [`docs/CHECK_EVERYTHING.md`](docs/CHECK_EVERYTHING.md): a tick-list to run it on a Windows laptop and check every part yourself.
+- [`docs/PRESENT_NOW.md`](docs/PRESENT_NOW.md): the 10-step stage demo, with clicks, commands and lines.
+- [`docs/PHONE_SCANNER.md`](docs/PHONE_SCANNER.md): the phone scanner over an HTTPS tunnel, including offline scans.
