@@ -26,6 +26,11 @@ h1 { font-size: 13pt; margin: 0 0 2pt 0; }
 .q { margin: 0 0 7pt 0; }
 .n { font-weight: bold; }
 .opt { margin: 1pt 0 0 14pt; font-size: 9.5pt; }
+table { border-collapse: collapse; width: 100%; font-size: 8pt; margin: 4pt 0; }
+th { text-align: left; color: #57473A; border-bottom: 0.6pt solid #57473A; padding: 2pt; }
+td { padding: 2pt; border-bottom: 0.3pt solid #D0D5CE; }
+p { margin: 3pt 0; }
+.notice { border: 0.8pt solid #290907; padding: 4pt; }
 """
 
 

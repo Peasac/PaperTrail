@@ -33,16 +33,17 @@ dependencies = [
   "pymupdf>=1.24",
   "reportlab>=4.2",
   "qrcode[pil]>=7.4",
+  # LeakRadar core (small): image clean-up, QR, perceptual hash, fuzzy match, Tesseract
+  "opencv-python-headless>=4.10",
+  "imagehash>=4.3",
+  "rapidfuzz>=3.9",
+  "pytesseract>=0.3.10",
 ]
 
 [project.optional-dependencies]
 # LeakRadar / Red Team (P3). Pulls in PyTorch via sentence-transformers.
 forensics = [
   "sentence-transformers>=3.0",
-  "rapidfuzz>=3.9",
-  "opencv-python-headless>=4.10",
-  "imagehash>=4.3",
-  "pytesseract>=0.3.10",
   "datasketch>=1.6",
 ]
 # Better OCR than Tesseract, but a heavy install. Optional.
@@ -73,6 +74,7 @@ select = ["E", "F", "I", "B", "UP", "SIM", "DTZ"]
 ignore = ["B008"]  # FastAPI uses function calls (Depends) in defaults
 
 [tool.ruff.lint.per-file-ignores]
+"app/evidence/service.py" = ["E501"]  # HTML template strings
 "app/core/clock.py" = ["DTZ"]
 "tests/*" = ["DTZ"]
 

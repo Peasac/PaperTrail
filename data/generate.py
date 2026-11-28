@@ -50,10 +50,13 @@ ASSIGN: list[tuple[str, str, str, list[int]]] = [
 WINDOWS = {"set": (14, 8), "moderate": (9, 4), "translate": (6, -1)}  # translation runs to exam eve
 ROLE_DWELL_S = {"set": 110, "moderate": 70, "translate": 85}
 
+
 def build_bank(rng: random.Random) -> list[dict[str, Any]]:
     questions: list[dict[str, Any]] = []
     for subject, prefix in SUBJECTS.items():
-        families: list[tuple[str, Any, Any, int]] = []  # (kind, template/table, form/row, difficulty)
+        families: list[
+            tuple[str, Any, Any, int]
+        ] = []  # (kind, template/table, form/row, difficulty)
         if subject == "Physics":
             for t in qbank.PHYSICS:
                 families += [("num", t, f, t.difficulty) for f in t.forms]
@@ -79,11 +82,15 @@ def build_bank(rng: random.Random) -> list[dict[str, Any]]:
                 for qi, ctx in enumerate(ctxs):
                     k = 3 if diff >= 3 else 2
                     versions = [qbank.make_numeric(item, ctx, rng) for _ in range(k)]
-                    questions.append(_question(prefix, subject, src.topic, fam_id, block, diff, rng, versions))
+                    questions.append(
+                        _question(prefix, subject, src.topic, fam_id, block, diff, rng, versions)
+                    )
             else:
                 for forward in (True, False):
                     v = qbank.make_fact(src, item, forward, rng)
-                    questions.append(_question(prefix, subject, src.topic, fam_id, block, diff, rng, [v]))
+                    questions.append(
+                        _question(prefix, subject, src.topic, fam_id, block, diff, rng, [v])
+                    )
     for subject, prefix in SUBJECTS.items():
         for i, q in enumerate([q for q in questions if q["subject"] == subject], start=1):
             q["code"] = f"{prefix}-{i:03d}"
@@ -109,12 +116,18 @@ def _question(prefix, subject, topic, fam, block, diff, rng, versions) -> dict[s
 
 
 def build_decoys(rng: random.Random) -> list[dict[str, Any]]:
-    insiders = [u for u in CAST["users"] if u["role"] in ("setter", "moderator", "translator", "printer")]
+    insiders = [
+        u for u in CAST["users"] if u["role"] in ("setter", "moderator", "translator", "printer")
+    ]
     out: list[dict[str, Any]] = []
     n = 0
     for u in insiders:
         subject = u["subject"] or "Physics"
-        templates = {"Physics": qbank.PHYSICS, "Chemistry": qbank.CHEM_NUMERIC, "Biology": qbank.BIO_NUMERIC}[subject]
+        templates = {
+            "Physics": qbank.PHYSICS,
+            "Chemistry": qbank.CHEM_NUMERIC,
+            "Biology": qbank.BIO_NUMERIC,
+        }[subject]
         for _ in range(2):
             n += 1
             # a decoy reads like any other question of its subject (so nobody can spot
@@ -124,19 +137,21 @@ def build_decoys(rng: random.Random) -> list[dict[str, Any]]:
             ctx = rng.choice(t.contexts)
             v = qbank.make_numeric(form, ctx, rng)
             v.pop("params", None)
-            out.append({
-                "code": f"DEC-{n:02d}",
-                "subject": subject,
-                "topic": t.topic,
-                "family_id": f"DEC-F{n:02d}",
-                "block_id": None,
-                "difficulty": t.difficulty,
-                "marks": 4,
-                "is_decoy": True,
-                "decoy_owner": u["code"],
-                "created_by": None,
-                "variants": [v],
-            })
+            out.append(
+                {
+                    "code": f"DEC-{n:02d}",
+                    "subject": subject,
+                    "topic": t.topic,
+                    "family_id": f"DEC-F{n:02d}",
+                    "block_id": None,
+                    "difficulty": t.difficulty,
+                    "marks": 4,
+                    "is_decoy": True,
+                    "decoy_owner": u["code"],
+                    "created_by": None,
+                    "variants": [v],
+                }
+            )
     return out
 
 
@@ -152,17 +167,27 @@ def build_insider_activity(rng: random.Random, bank: list[dict[str, Any]]) -> di
         prefix = SUBJECTS[subject]
         start, end = WINDOWS[stage]
         for b in blocks:
-            assignments.append({
-                "user": code, "stage": stage, "subject": subject, "block_id": f"{prefix}-B{b:02d}",
-                "window_start_min": -start * 1440, "window_end_min": -end * 1440 + 18 * 60,
-            })
+            assignments.append(
+                {
+                    "user": code,
+                    "stage": stage,
+                    "subject": subject,
+                    "block_id": f"{prefix}-B{b:02d}",
+                    "window_start_min": -start * 1440,
+                    "window_end_min": -end * 1440 + 18 * 60,
+                }
+            )
         if stage == "set":
             for b in blocks:
                 for qc in by_block[f"{prefix}-B{b:02d}"]:
                     next(q for q in bank if q["code"] == qc)["created_by"] = code
         devices[code] = [f"{code.lower()}-desk"]
         seen = [qc for b in blocks for qc in by_block[f"{prefix}-B{b:02d}"]]
-        room = {"set": "Setting Room A", "moderate": "Setting Room B", "translate": "Translation Room"}[stage]
+        room = {
+            "set": "Setting Room A",
+            "moderate": "Setting Room B",
+            "translate": "Translation Room",
+        }[stage]
         planted = code == "T-07"
         for day in range(start, max(end, 1) - 1, -1):
             n_sessions = rng.choice([1, 1, 2])
@@ -185,20 +210,69 @@ def build_insider_activity(rng: random.Random, bank: list[dict[str, Any]]) -> di
                     dwell = rng.lognormvariate(0, 0.35) * base
                     if planted and day in (4, 3, 2):
                         dwell *= 4  # long dwell on the paper
-                    views.append({"q": qc, "action": "view" if stage != "translate" else "translate", "dwell_ms": int(dwell * 1000), "at_min": t, "allowed": True})
+                    views.append(
+                        {
+                            "q": qc,
+                            "action": "view" if stage != "translate" else "translate",
+                            "dwell_ms": int(dwell * 1000),
+                            "at_min": t,
+                            "allowed": True,
+                        }
+                    )
                     t += max(1, int(dwell / 60) + 1)
                 if planted and day in (3, 2):
-                    others = [b for b in by_block if b.startswith("CHE") and int(b[-2:]) in (1, 2, 3, 4)]
+                    others = [
+                        b for b in by_block if b.startswith("CHE") and int(b[-2:]) in (1, 2, 3, 4)
+                    ]
                     for blk in rng.sample(others, 3):
-                        views.append({"q": by_block[blk][0], "action": "view", "dwell_ms": 0, "at_min": t, "allowed": False, "reason": "outside assigned blocks"})
+                        views.append(
+                            {
+                                "q": by_block[blk][0],
+                                "action": "view",
+                                "dwell_ms": 0,
+                                "at_min": t,
+                                "allowed": False,
+                                "reason": "outside assigned blocks",
+                            }
+                        )
                         t += 1
-                    views.append({"q": rng.choice(seen), "action": "export_attempt", "dwell_ms": 0, "at_min": t, "allowed": False, "reason": "export is not allowed"})
-                sessions.append({"user": code, "device": device, "room": room, "start_min": start_min, "end_min": t + 2, "views": views})
+                    views.append(
+                        {
+                            "q": rng.choice(seen),
+                            "action": "export_attempt",
+                            "dwell_ms": 0,
+                            "at_min": t,
+                            "allowed": False,
+                            "reason": "export is not allowed",
+                        }
+                    )
+                sessions.append(
+                    {
+                        "user": code,
+                        "device": device,
+                        "room": room,
+                        "start_min": start_min,
+                        "end_min": t + 2,
+                        "views": views,
+                    }
+                )
         issued = rng.randint(2, 5) if not planted else 6
         returned = issued if not planted else 4
         for i in range(issued):
-            rough.append({"user": code, "serial": f"RS-{code}-{i + 1:02d}", "issued_min": -(start * 1440) - 180 + i, "returned": i < returned})
-    return {"assignments": assignments, "sessions": sessions, "rough_sheets": rough, "users": list(users)}
+            rough.append(
+                {
+                    "user": code,
+                    "serial": f"RS-{code}-{i + 1:02d}",
+                    "issued_min": -(start * 1440) - 180 + i,
+                    "returned": i < returned,
+                }
+            )
+    return {
+        "assignments": assignments,
+        "sessions": sessions,
+        "rough_sheets": rough,
+        "users": list(users),
+    }
 
 
 # Generic textbook-style questions, worded by us, standing in for public material
@@ -297,18 +371,34 @@ def main() -> None:
     activity = build_insider_activity(rng, bank)
     seeds = ROOT / "seeds"
     seeds.mkdir(exist_ok=True)
-    (seeds / "bank.json").write_text(json.dumps({"seed": a.seed, "questions": bank + decoys}, ensure_ascii=False, indent=1), encoding="utf-8")
-    (seeds / "insiders.json").write_text(json.dumps({"seed": a.seed, **activity}, ensure_ascii=False, indent=1), encoding="utf-8")
+    (seeds / "bank.json").write_text(
+        json.dumps({"seed": a.seed, "questions": bank + decoys}, ensure_ascii=False, indent=1),
+        encoding="utf-8",
+    )
+    (seeds / "insiders.json").write_text(
+        json.dumps({"seed": a.seed, **activity}, ensure_ascii=False, indent=1), encoding="utf-8"
+    )
     corpus_dir = ROOT / "public_corpus"
     corpus_dir.mkdir(exist_ok=True)
     assert len(CORPUS_TEXT) == 80, len(CORPUS_TEXT)
-    (corpus_dir / "corpus.json").write_text(json.dumps([{"id": f"PUB-{i + 1:03d}", "text": t} for i, t in enumerate(CORPUS_TEXT)], ensure_ascii=False, indent=1), encoding="utf-8")
+    (corpus_dir / "corpus.json").write_text(
+        json.dumps(
+            [{"id": f"PUB-{i + 1:03d}", "text": t} for i, t in enumerate(CORPUS_TEXT)],
+            ensure_ascii=False,
+            indent=1,
+        ),
+        encoding="utf-8",
+    )
     n_var = sum(1 for q in bank if len(q["variants"]) > 1)
     views = sum(len(s["views"]) for s in activity["sessions"])
-    print(f"bank: {len(bank)} questions in {len({q['family_id'] for q in bank})} families, "
-          f"{n_var} with numeric variants, {len(decoys)} decoys")
-    print(f"insiders: {len(activity['assignments'])} block assignments, {len(activity['sessions'])} sessions, "
-          f"{views} access events, {len(activity['rough_sheets'])} rough sheets")
+    print(
+        f"bank: {len(bank)} questions in {len({q['family_id'] for q in bank})} families, "
+        f"{n_var} with numeric variants, {len(decoys)} decoys"
+    )
+    print(
+        f"insiders: {len(activity['assignments'])} block assignments, {len(activity['sessions'])} sessions, "
+        f"{views} access events, {len(activity['rough_sheets'])} rough sheets"
+    )
     print("public corpus: 80 questions")
 
 

@@ -827,6 +827,282 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/leaks": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Leaks */
+    get: operations["list_leaks_api_leaks_get"];
+    put?: never;
+    /** Upload Leak */
+    post: operations["upload_leak_api_leaks_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/leaks/{leak_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Leak */
+    get: operations["get_leak_api_leaks__leak_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/leaks/{leak_id}/file": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Leak File */
+    get: operations["leak_file_api_leaks__leak_id__file_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/leaks/{leak_id}/attribution": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Attribution */
+    get: operations["get_attribution_api_leaks__leak_id__attribution_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/watch/run": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Run */
+    post: operations["run_api_watch_run_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/watch/feed": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Feed */
+    get: operations["feed_api_watch_feed_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/watch/status": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Status */
+    get: operations["status_api_watch_status_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/tipline": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Tipline
+     * @description Public: no login. Content-checked file type, size cap and a per-IP hourly limit.
+     */
+    post: operations["tipline_api_tipline_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/redteam/attacks": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Attacks */
+    get: operations["attacks_api_redteam_attacks_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/redteam/attack": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Attack */
+    post: operations["attack_api_redteam_attack_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/redteam/montecarlo": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Montecarlo */
+    post: operations["montecarlo_api_redteam_montecarlo_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/redteam/calibrate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Calibrate */
+    post: operations["calibrate_api_redteam_calibrate_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/redteam/runs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Runs */
+    get: operations["runs_api_redteam_runs_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/redteam/defaults": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Defaults */
+    get: operations["defaults_api_redteam_defaults_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/redteam/artifacts/{name}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Artifact */
+    get: operations["artifact_api_redteam_artifacts__name__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/evidence/{leak_id}.pdf": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Evidence */
+    get: operations["evidence_api_evidence__leak_id__pdf_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1042,6 +1318,74 @@ export interface components {
       /** Projected Exposure Pct */
       projected_exposure_pct: number;
     };
+    /** AttackIn */
+    AttackIn: {
+      /** Attack */
+      attack: string;
+      target: components["schemas"]["Target"];
+      /**
+       * Seed
+       * @default 1
+       */
+      seed: number;
+    };
+    /** AttackInfoOut */
+    AttackInfoOut: {
+      /** Name */
+      name: string;
+      /** Label */
+      label: string;
+      /** Description */
+      description: string;
+      /** Targets */
+      targets: string[];
+      /** Slow */
+      slow: boolean;
+    };
+    /** AttackOut */
+    AttackOut: {
+      /** Artifact Url */
+      artifact_url: string | null;
+      /** Preview Text */
+      preview_text?: string | null;
+      /** Leak Id */
+      leak_id: string | null;
+      layers_survived: components["schemas"]["Layers"];
+      /** Attribution Held */
+      attribution_held: boolean;
+      top?: components["schemas"]["Top"] | null;
+      /** Matched */
+      matched: number;
+      /** Verdict */
+      verdict?: string | null;
+      /** Note */
+      note: string;
+      /** Planted */
+      planted: string[];
+    };
+    /** Attribution */
+    Attribution: {
+      /** Leak Id */
+      leak_id: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "lead" | "inconclusive";
+      /** Status Label */
+      status_label: string;
+      /** Tau Log10 */
+      tau_log10: number | null;
+      /**
+       * Notice
+       * @default Lead only. Acting on a person needs a second, independent piece of evidence.
+       * @constant
+       */
+      notice: "Lead only. Acting on a person needs a second, independent piece of evidence.";
+      /** Ranked */
+      ranked: components["schemas"]["RankedLead"][];
+      booklet_chain?: components["schemas"]["BookletChain"] | null;
+    };
     /** Baseline */
     Baseline: {
       /** Worst Exposure Pct */
@@ -1119,6 +1463,27 @@ export interface components {
       /** Photo */
       photo?: string | null;
     };
+    /** Body_tipline_api_tipline_post */
+    Body_tipline_api_tipline_post: {
+      /** File */
+      file: string;
+      /** Note */
+      note?: string | null;
+    };
+    /** Body_upload_leak_api_leaks_post */
+    Body_upload_leak_api_leaks_post: {
+      /** File */
+      file?: string | null;
+      /** Text */
+      text?: string | null;
+      /**
+       * Source
+       * @default upload
+       */
+      source: string;
+      /** Source Ref */
+      source_ref?: string | null;
+    };
     /** Booklet */
     Booklet: {
       /** Booklet Id */
@@ -1138,6 +1503,13 @@ export interface components {
       /** Printed At */
       printed_at: string;
     };
+    /** BookletChain */
+    BookletChain: {
+      booklet: components["schemas"]["Booklet"];
+      envelope: components["schemas"]["PacketStatus"];
+      /** Handlers */
+      handlers: components["schemas"]["Handler"][];
+    };
     /** BookletsIn */
     BookletsIn: {
       /**
@@ -1156,6 +1528,37 @@ export interface components {
       pdf_url: string;
       /** Sample Booklet Ids */
       sample_booklet_ids: number[];
+    };
+    /** CalibrateIn */
+    CalibrateIn: {
+      /**
+       * N
+       * @default 1000
+       */
+      n: number;
+      /**
+       * Target False Lead Rate
+       * @default 0.001
+       */
+      target_false_lead_rate: number;
+      /**
+       * Seed
+       * @default 1
+       */
+      seed: number;
+    };
+    /** CalibrateOut */
+    CalibrateOut: {
+      /** Tau Log10 */
+      tau_log10: number;
+      /** Achieved False Lead Rate */
+      achieved_false_lead_rate: number;
+      /** Planted Above Tau */
+      planted_above_tau: number;
+      /** Innocent Samples */
+      innocent_samples: number;
+      /** N */
+      n: number;
     };
     /** CheckRow */
     CheckRow: {
@@ -1336,6 +1739,17 @@ export interface components {
       /** Cap Pct */
       cap_pct: number | null;
     };
+    /** Contributions */
+    Contributions: {
+      /** Variants Log10 */
+      variants_log10: number;
+      /** Option Order Log10 */
+      option_order_log10: number;
+      /** Decoy Log10 */
+      decoy_log10: number;
+      /** Prior Log10 */
+      prior_log10: number;
+    };
     /** CopyOut */
     CopyOut: {
       /** User Code */
@@ -1371,6 +1785,15 @@ export interface components {
       /** Leaks Today */
       leaks_today: number;
     };
+    /** Decoded */
+    Decoded: {
+      /** Qr Valid */
+      qr_valid?: boolean | null;
+      /** Booklet Id */
+      booklet_id?: number | null;
+      /** Trustmark Payload */
+      trustmark_payload?: string | null;
+    };
     /** Diff */
     Diff: {
       /** Removed */
@@ -1379,6 +1802,13 @@ export interface components {
       added: string[];
       /** Kept */
       kept: number;
+    };
+    /** Distributions */
+    Distributions: {
+      /** Planted Source */
+      planted_source: number[];
+      /** Others */
+      others: number[];
     };
     /** GenerateIn */
     GenerateIn: {
@@ -1513,6 +1943,59 @@ export interface components {
       /** User Code */
       user_code: string;
     };
+    /** Layers */
+    Layers: {
+      /** Variants */
+      variants: boolean;
+      /** Option Order */
+      option_order: boolean;
+      /** Decoy */
+      decoy: boolean;
+      /** Qr */
+      qr: boolean;
+      /** Trustmark */
+      trustmark: boolean;
+      /** Order Set */
+      order_set: boolean;
+    };
+    /** Leak */
+    Leak: {
+      /** Leak Id */
+      leak_id: string;
+      /** Source */
+      source: string;
+      /** Source Ref */
+      source_ref?: string | null;
+      /** First Seen At */
+      first_seen_at: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "processing" | "done" | "failed";
+      verdict?: components["schemas"]["VerdictBrief"] | null;
+      /**
+       * Matched Count
+       * @default 0
+       */
+      matched_count: number;
+      /** Sha256 */
+      sha256: string;
+      /** Phash */
+      phash?: string | null;
+      /** File Url */
+      file_url?: string | null;
+      /** Ocr Text */
+      ocr_text?: string | null;
+      /** @default {} */
+      decoded: components["schemas"]["Decoded"];
+      booklet?: components["schemas"]["Booklet"] | null;
+      /**
+       * Matches
+       * @default []
+       */
+      matches: components["schemas"]["LeakMatchOut"][];
+    };
     /** LeakClock */
     LeakClock: {
       /** First Seen At */
@@ -1523,6 +2006,49 @@ export interface components {
       rebuilt_at?: string | null;
       /** Minutes */
       minutes?: number | null;
+    };
+    /** LeakMatchOut */
+    LeakMatchOut: {
+      /** Leak Q Index */
+      leak_q_index: number;
+      /** Leak Text */
+      leak_text: string;
+      /** Question Id */
+      question_id: string;
+      /** Family Id */
+      family_id: string;
+      /** Variant Index */
+      variant_index?: number | null;
+      /** Option Perm */
+      option_perm?: number[] | null;
+      /** Similarity */
+      similarity: number;
+      /** Guessability */
+      guessability: number;
+      /** Is Decoy Hit */
+      is_decoy_hit: boolean;
+    };
+    /** LeakSummary */
+    LeakSummary: {
+      /** Leak Id */
+      leak_id: string;
+      /** Source */
+      source: string;
+      /** Source Ref */
+      source_ref?: string | null;
+      /** First Seen At */
+      first_seen_at: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "processing" | "done" | "failed";
+      verdict?: components["schemas"]["VerdictBrief"] | null;
+      /**
+       * Matched Count
+       * @default 0
+       */
+      matched_count: number;
     };
     /** LedgerEvent */
     LedgerEvent: {
@@ -1616,6 +2142,39 @@ export interface components {
       paper_share?: {
         [key: string]: number;
       } | null;
+    };
+    /** MonteCarloIn */
+    MonteCarloIn: {
+      /** Attack */
+      attack: string;
+      /**
+       * N
+       * @default 200
+       */
+      n: number;
+      /**
+       * Seed
+       * @default 1
+       */
+      seed: number;
+    };
+    /** MonteCarloOut */
+    MonteCarloOut: {
+      /** Attack */
+      attack: string;
+      /** N */
+      n: number;
+      /** Top1 Accuracy */
+      top1_accuracy: number;
+      /** False Lead Rate */
+      false_lead_rate: number;
+      /** Inconclusive Rate */
+      inconclusive_rate: number;
+      /** Tau Log10 */
+      tau_log10: number;
+      distributions: components["schemas"]["Distributions"];
+      /** Seconds */
+      seconds: number;
     };
     /** NextCheckpoint */
     NextCheckpoint: {
@@ -1849,6 +2408,22 @@ export interface components {
       /** Max */
       max: number;
     };
+    /** RankedLead */
+    RankedLead: {
+      /** Rank */
+      rank: number;
+      /** User Code */
+      user_code: string;
+      /** Log10 Lr */
+      log10_lr: number;
+      /** Coverage */
+      coverage: number;
+      /** Prior Mult */
+      prior_mult: number;
+      /** Coalition Flag */
+      coalition_flag: boolean;
+      contributions: components["schemas"]["Contributions"];
+    };
     /** RebuildIn */
     RebuildIn: {
       advisor_inputs?: components["schemas"]["AdvisorInputs"] | null;
@@ -1923,6 +2498,44 @@ export interface components {
       required_scanners: number;
       /** Done */
       done: boolean;
+    };
+    /** RunError */
+    RunError: {
+      /** Source */
+      source: string;
+      /** Message */
+      message: string;
+    };
+    /** RunIn */
+    RunIn: {
+      /** Sources */
+      sources?: string[] | null;
+    };
+    /** RunOut */
+    RunOut: {
+      /** Fetched */
+      fetched: number;
+      /** New Items */
+      new_items: number;
+      /** Leak Ids */
+      leak_ids: string[];
+      /** Errors */
+      errors: components["schemas"]["RunError"][];
+    };
+    /** RunRow */
+    RunRow: {
+      /** Kind */
+      kind: string;
+      /** Params */
+      params: {
+        [key: string]: unknown;
+      };
+      /** Result */
+      result: {
+        [key: string]: unknown;
+      };
+      /** Created At */
+      created_at: string;
     };
     /** Scan */
     Scan: {
@@ -2012,12 +2625,16 @@ export interface components {
       /** Token */
       token: string;
     };
-    /** StatusOut */
-    StatusOut: {
-      /** Now */
-      now: string;
-      /** Packets */
-      packets: components["schemas"]["PacketStatus"][];
+    /** SourceStatus */
+    SourceStatus: {
+      /** Name */
+      name: string;
+      /** Ok */
+      ok: boolean;
+      /** Cursor */
+      cursor?: string | null;
+      /** Last Error */
+      last_error?: string | null;
     };
     /** SummaryOut */
     SummaryOut: {
@@ -2053,6 +2670,34 @@ export interface components {
        * @default row edited directly; run verify
        */
       note: string;
+    };
+    /** Target */
+    Target: {
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "insider_copy" | "booklet";
+      /** User Code */
+      user_code?: string | null;
+      /** Booklet Id */
+      booklet_id?: number | null;
+    };
+    /** TipOut */
+    TipOut: {
+      /** Receipt Id */
+      receipt_id: string;
+      /** Message */
+      message: string;
+    };
+    /** Top */
+    Top: {
+      /** User Code */
+      user_code: string;
+      /** Log10 Lr */
+      log10_lr: number;
+      /** Status */
+      status: string;
     };
     /** User */
     User: {
@@ -2101,6 +2746,16 @@ export interface components {
       input?: unknown;
       /** Context */
       ctx?: Record<string, never>;
+    };
+    /** VerdictBrief */
+    VerdictBrief: {
+      /**
+       * Label
+       * @enum {string}
+       */
+      label: "real" | "not_our_paper" | "inconclusive";
+      /** Label Text */
+      label_text: string;
     };
     /** VerifyIn */
     VerifyIn: {
@@ -2168,6 +2823,24 @@ export interface components {
       text: string;
       /** Options */
       options: string[];
+    };
+    /** StatusOut */
+    app__api__watch__StatusOut: {
+      /** Interval Minutes */
+      interval_minutes: number;
+      /** Exam Day Mode */
+      exam_day_mode: boolean;
+      /** Last Run At */
+      last_run_at?: string | null;
+      /** Sources */
+      sources: components["schemas"]["SourceStatus"][];
+    };
+    /** StatusOut */
+    app__seals__schemas__StatusOut: {
+      /** Now */
+      now: string;
+      /** Packets */
+      packets: components["schemas"]["PacketStatus"][];
     };
   };
   responses: never;
@@ -2592,7 +3265,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["StatusOut"];
+          "application/json": components["schemas"]["app__seals__schemas__StatusOut"];
         };
       };
     };
@@ -3705,6 +4378,504 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Booklet"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_leaks_api_leaks_get: {
+    parameters: {
+      query?: {
+        limit?: number;
+        include_redteam?: boolean;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LeakSummary"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  upload_leak_api_leaks_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "multipart/form-data": components["schemas"]["Body_upload_leak_api_leaks_post"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_leak_api_leaks__leak_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        leak_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Leak"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  leak_file_api_leaks__leak_id__file_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        leak_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_attribution_api_leaks__leak_id__attribution_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        leak_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Attribution"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  run_api_watch_run_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RunIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RunOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  feed_api_watch_feed_get: {
+    parameters: {
+      query?: {
+        since?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LeakSummary"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  status_api_watch_status_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["app__api__watch__StatusOut"];
+        };
+      };
+    };
+  };
+  tipline_api_tipline_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["Body_tipline_api_tipline_post"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TipOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  attacks_api_redteam_attacks_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AttackInfoOut"][];
+        };
+      };
+    };
+  };
+  attack_api_redteam_attack_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AttackIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AttackOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  montecarlo_api_redteam_montecarlo_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MonteCarloIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MonteCarloOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  calibrate_api_redteam_calibrate_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CalibrateIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CalibrateOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  runs_api_redteam_runs_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RunRow"][];
+        };
+      };
+    };
+  };
+  defaults_api_redteam_defaults_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
+        };
+      };
+    };
+  };
+  artifact_api_redteam_artifacts__name__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        name: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  evidence_api_evidence__leak_id__pdf_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        leak_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
         };
       };
       /** @description Validation Error */

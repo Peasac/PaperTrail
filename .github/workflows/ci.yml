@@ -29,6 +29,8 @@ jobs:
           python-version: "3.11"
           cache: pip
           cache-dependency-path: backend/pyproject.toml
+      - name: Tesseract (LeakRadar OCR fallback)
+        run: sudo apt-get update -q && sudo apt-get install -y -q tesseract-ocr
       - run: pip install -e ".[dev]"
       - name: Lint and format
         run: ruff check . ../scripts ../data/test_images && ruff format --check .

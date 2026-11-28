@@ -4,6 +4,7 @@ python -m app.cli keys [--write]   generate MASTER_KEY, QR_HMAC_KEY and the Ed25
 python -m app.cli seed             cast, physical chain, bank, insiders, paper v1, booklets
 python -m app.cli checkpoint       create a ledger checkpoint now
 python -m app.cli verify           verify the ledger chain and checkpoints
+python -m app.cli calibrate        Red Team calibration of the attribution threshold
 """
 
 from __future__ import annotations
@@ -65,6 +66,44 @@ def cmd_seed() -> None:
     with session_scope() as db:
         p2 = seed_all(db)
     print("bank, insiders, papers:", json.dumps(p2))
+    from sqlalchemy import select
+
+    from app.attribution.service import TAU_KEY
+    from app.db import models
+
+    with session_scope() as db:
+        if db.get(models.AppState, TAU_KEY) is None:
+            from app.redteam.service import calibrate
+
+            admin = db.scalar(select(models.User).where(models.User.role == "admin"))
+            assert admin is not None
+            out = calibrate(db, admin, n=200, target=0.001, seed=1)
+            print("attribution threshold:", json.dumps(out))
+
+
+def cmd_calibrate(n: int, write: bool) -> None:
+    """Re-run the Red Team calibration; --write also records tau in .env."""
+    from sqlalchemy import select
+
+    from app.db import models
+    from app.db.session import session_scope
+    from app.redteam.service import calibrate
+
+    with session_scope() as db:
+        admin = db.scalar(select(models.User).where(models.User.role == "admin"))
+        assert admin is not None
+        out = calibrate(db, admin, n=n, target=0.001, seed=1)
+    print(json.dumps(out))
+    if write:
+        env_path = REPO_ROOT / ".env"
+        text = env_path.read_text(encoding="utf-8") if env_path.exists() else ""
+        line = f"ATTRIBUTION_TAU_LOG10={out['tau_log10']}"
+        if re.search(r"^ATTRIBUTION_TAU_LOG10=.*$", text, re.MULTILINE):
+            text = re.sub(r"^ATTRIBUTION_TAU_LOG10=.*$", line, text, count=1, flags=re.MULTILINE)
+        else:
+            text += f"\n{line}\n"
+        env_path.write_text(text, encoding="utf-8")
+        print(f"wrote {line} to {env_path}")
 
 
 def cmd_checkpoint() -> None:
@@ -101,6 +140,9 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("checkpoint", help="create a ledger checkpoint")
     sub.add_parser("verify", help="verify the ledger")
     sub.add_parser("pubkey", help="print the ledger public key")
+    c = sub.add_parser("calibrate", help="calibrate the attribution threshold (Red Team)")
+    c.add_argument("--n", type=int, default=1000)
+    c.add_argument("--write", action="store_true", help="also write ATTRIBUTION_TAU_LOG10 to .env")
     args = p.parse_args(argv)
     if args.cmd == "keys":
         cmd_keys(args.write)
@@ -110,6 +152,8 @@ def main(argv: list[str] | None = None) -> int:
         cmd_checkpoint()
     elif args.cmd == "verify":
         return cmd_verify()
+    elif args.cmd == "calibrate":
+        cmd_calibrate(args.n, args.write)
     elif args.cmd == "pubkey":
         cmd_pubkey()
     return 0

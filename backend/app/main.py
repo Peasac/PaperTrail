@@ -63,6 +63,17 @@ def alert_job() -> None:
         evaluate(db)
 
 
+def watch_job() -> None:
+    """LeakWatch: our test channel and the simulated feed (P3)."""
+    from app.watch.service import run
+
+    try:
+        with session_scope() as db:
+            run(db, None)
+    except Exception:  # pragma: no cover - logged, never kills the scheduler
+        log.exception("watch job failed")
+
+
 def register_jobs(scheduler: AsyncIOScheduler) -> None:
     """Every background job is registered here.
 
@@ -75,6 +86,14 @@ def register_jobs(scheduler: AsyncIOScheduler) -> None:
         "interval",
         minutes=settings.CHECKPOINT_MINUTES,
         id="ledger.checkpoint",
+        max_instances=1,
+        coalesce=True,
+    )
+    scheduler.add_job(
+        watch_job,
+        "interval",
+        minutes=settings.watch_interval_minutes,
+        id="watch.run",
         max_instances=1,
         coalesce=True,
     )
