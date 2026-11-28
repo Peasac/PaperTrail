@@ -124,6 +124,7 @@ def compare(
                 same_order=va[1] == vb[1],
             )
         )
+    pairs.sort(key=lambda p: (p.same_version, p.same_order, p.code))  # numeric versions first
     diff = sum(1 for p in pairs if not (p.same_version and p.same_order))
     return CompareOut(a=a, b=b, shared=len(pairs), differing_positions=diff, pairs=pairs)
 

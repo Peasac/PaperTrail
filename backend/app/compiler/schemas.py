@@ -75,6 +75,8 @@ class PaperDetail(Paper):
     approvals_needed: int = 2
     parent_paper_id: str | None = None
     per_user: list[UserShare] = []
+    baselines: dict[str, float] = {}  # worst exposure % of random / normal assembly at compile
+    new_share_pct: float | None = None  # share of questions written this cycle
 
 
 class ApproveIn(BaseModel):

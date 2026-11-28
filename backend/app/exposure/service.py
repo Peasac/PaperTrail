@@ -145,9 +145,21 @@ def projected_pct(db: Session, user: models.User, extra_block: str | None) -> fl
     return round(100 * min(len(fams) * MARKS_PER_QUESTION, total) / total, 1)
 
 
-def _families_marks(db: Session, user: models.User, extra_block: str | None) -> int:
-    pct = projected_pct(db, user, extra_block)
-    return round(pct * PAPER_QUESTIONS * MARKS_PER_QUESTION / 100)
+def projections(db: Session) -> list[xs.InsiderProjection]:
+    """Every insider's worst case before the paper exists (what the cap limits)."""
+    held: dict[uuid.UUID, list[str]] = defaultdict(list)
+    for a in db.scalars(select(models.Assignment).where(models.Assignment.status != "blocked")):
+        held[a.user_id].append(a.block_id)
+    return [
+        xs.InsiderProjection(
+            user_code=u.code,
+            role=u.role,
+            subject=u.subject,
+            projected_pct=projected_pct(db, u, None),
+            blocks=sorted(held.get(u.id, [])),
+        )
+        for u in insiders(db)
+    ]
 
 
 def create_assignment(

@@ -59,6 +59,14 @@ class ProjectionOut(BaseModel):
     cap_pct: float
 
 
+class InsiderProjection(BaseModel):
+    user_code: str
+    role: str
+    subject: str | None
+    projected_pct: float
+    blocks: list[str]
+
+
 class SessionIn(BaseModel):
     device_label: str = Field(min_length=1, max_length=80)
     room_id: uuid.UUID | None = None

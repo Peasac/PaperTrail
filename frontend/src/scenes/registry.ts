@@ -21,6 +21,8 @@ export const SCENES = {
   chain: lazy(() => import("./ChainScene")),
   custody: lazy(() => import("./CustodyScene")),
   trail: lazy(() => import("./TrailScene")),
+  towers: lazy(() => import("./TowersScene")),
+  rebuild: lazy(() => import("./RebuildScene")),
 } satisfies Record<string, AnyScene>;
 
 export type SceneName = keyof typeof SCENES;

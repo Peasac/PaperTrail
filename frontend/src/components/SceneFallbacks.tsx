@@ -122,3 +122,71 @@ export function CustodyFallback() {
     </svg>
   );
 }
+
+export function TowersFallback({ heights = [9, 9, 7, 7, 2, 2, 0, 0] }: { heights?: number[] }) {
+  const cap = 20;
+  const n = heights.length;
+  const w = 320 / Math.max(n, 1);
+  return (
+    <svg viewBox="0 0 400 300" className="size-full" preserveAspectRatio="xMidYMid meet">
+      <line
+        x1="30"
+        x2="370"
+        y1={250 - cap * 8}
+        y2={250 - cap * 8}
+        stroke="#73A1B2"
+        strokeWidth="3"
+        strokeDasharray="6 5"
+      />
+      {heights.map((h, i) => (
+        <rect
+          key={i}
+          x={40 + i * w}
+          y={250 - Math.max(2, h * 8)}
+          width={w * 0.6}
+          height={Math.max(2, h * 8)}
+          fill={h > cap ? INK : h === 0 ? MIST : MOSS}
+        />
+      ))}
+      <rect
+        x="30"
+        y="250"
+        width="340"
+        height="6"
+        fill={PAPER50}
+        stroke={UMBER}
+        strokeOpacity=".3"
+      />
+    </svg>
+  );
+}
+
+export function RebuildFallback({ removed = [] as number[] }: { removed?: number[] }) {
+  const gone = new Set(removed);
+  return (
+    <svg viewBox="0 0 400 300" className="size-full" preserveAspectRatio="xMidYMid meet">
+      <rect
+        x="40"
+        y="50"
+        width="320"
+        height="200"
+        rx="6"
+        fill={PAPER50}
+        stroke={UMBER}
+        strokeOpacity=".3"
+      />
+      {Array.from({ length: 45 }, (_, i) => (
+        <rect
+          key={i}
+          x={56 + (i % 9) * 33}
+          y={66 + Math.floor(i / 9) * 36}
+          width="26"
+          height="22"
+          rx="2"
+          fill={gone.has(i) ? INK : MIST}
+          opacity={gone.has(i) ? 0.85 : 1}
+        />
+      ))}
+    </svg>
+  );
+}

@@ -255,6 +255,11 @@ def rebuild(
     assert exam is not None
     new = None
     if result is not None:
+        pool = [it for it in its if it.id not in spec.exclude]
+        base = {
+            "baseline_random": model.random_baseline(pool, exposure, spec)["worst_exposure_pct"],
+            "baseline_normal": model.normal_baseline(pool, exposure, spec)["worst_exposure_pct"],
+        }
         new = compiler.new_paper(
             db,
             actor,
@@ -264,6 +269,7 @@ def rebuild(
             {
                 "removed": len(set(old.question_ids) - set(result.chosen)),
                 "quarantined_on_old": len(affected),
+                **base,
             },
             event="phoenix.rebuild",
         )

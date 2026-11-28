@@ -117,13 +117,17 @@ def load_insiders(db: Session) -> dict[str, int]:
     data, digest = _read("insiders.json")
     users = _users(db)
     now = clock.now()
+    # generated times are minutes from 12:00 IST on the seed day, so working hours,
+    # night owls and off-hours sessions land at the right local time
+    ist = timedelta(hours=5, minutes=30)
+    base = (clock.to_utc(now) + ist).replace(hour=12, minute=0, second=0, microsecond=0) - ist
     rooms = {r.name: r for r in db.scalars(select(models.Room))}
     by_code = {q.code: q for q in db.scalars(select(models.Question))}
     devices: dict[tuple[str, str], models.Device] = {}
     counts = {"assignments": 0, "sessions": 0, "access_events": 0, "rough_sheets": 0}
 
     def at(minutes: float) -> Any:
-        return now + timedelta(minutes=minutes)
+        return base + timedelta(minutes=minutes)
 
     for a in data["assignments"]:
         db.add(

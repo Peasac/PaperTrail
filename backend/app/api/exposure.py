@@ -100,6 +100,14 @@ def projection(
     )
 
 
+@router.get("/exposure/projections", response_model=list[xs.InsiderProjection])
+def projections(
+    user: models.User = require_role("investigator", "admin", "official"),
+    db: Session = Depends(get_db),
+) -> list[xs.InsiderProjection]:
+    return service.projections(db)
+
+
 @router.get("/blocks", response_model=list[xs.BlockInfo])
 def blocks(
     user: models.User = require_role(*DESK), db: Session = Depends(get_db)

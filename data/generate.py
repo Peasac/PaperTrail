@@ -197,7 +197,7 @@ def build_insider_activity(rng: random.Random, bank: list[dict[str, Any]]) -> di
         issued = rng.randint(2, 5) if not planted else 6
         returned = issued if not planted else 4
         for i in range(issued):
-            rough.append({"user": code, "serial": f"RS-{code}-{i + 1:02d}", "issued_min": -(start * 1440) + 600 + i, "returned": i < returned})
+            rough.append({"user": code, "serial": f"RS-{code}-{i + 1:02d}", "issued_min": -(start * 1440) - 180 + i, "returned": i < returned})
     return {"assignments": assignments, "sessions": sessions, "rough_sheets": rough, "users": list(users)}
 
 

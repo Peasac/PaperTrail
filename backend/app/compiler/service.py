@@ -235,7 +235,25 @@ def detail(db: Session, p: models.Paper) -> cs.PaperDetail:
         key=lambda q: (order.get(q.subject, 9), q.code),
     )
     base = paper_schema(db, p)
+    ev = db.scalar(
+        select(models.LedgerEvent)
+        .where(
+            models.LedgerEvent.object_id == str(p.id),
+            models.LedgerEvent.type.in_(("compiler.compile", "phoenix.rebuild")),
+        )
+        .limit(1)
+    )
+    payload = ev.payload if ev is not None else {}
+    baselines = {
+        k.removeprefix("baseline_"): float(v)
+        for k, v in payload.items()
+        if k.startswith("baseline_") and v is not None
+    }
+    cutoff = clock.to_utc(clock.now()).timestamp() - NEW_DAYS * 86400
+    fresh = sum(1 for i in p.question_ids if clock.to_utc(qmap[i].created_at).timestamp() >= cutoff)
     return cs.PaperDetail(
+        baselines=baselines,
+        new_share_pct=round(100 * fresh / max(len(p.question_ids), 1), 1),
         **base.model_dump(),
         questions=qs,
         approvals=approvals(db, p),
