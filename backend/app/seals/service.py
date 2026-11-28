@@ -363,6 +363,9 @@ def record_scan(
     db.flush()
 
     if packet is not None and cp is not None:
+        from app.seals.tracking import on_scan
+
+        on_scan(db, user, packet, cp, scanned_at)
         new_status = _status_after(db, cp)
         packet.status = new_status
         if packet.type == "container":

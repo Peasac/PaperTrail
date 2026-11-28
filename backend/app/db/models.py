@@ -368,6 +368,35 @@ class PackScan(Base):
     result: Mapped[str] = mapped_column(String(16))
 
 
+class Trip(Base):
+    """A driver carrying a packet between two checkpoints at different sites. Opens when
+    the driver scans the packet out (e.g. "Leave warehouse"), closes at its next scan.
+    status: active | ended."""
+
+    __tablename__ = "trips"
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=_uuid)
+    packet_id: Mapped[str] = mapped_column(ForeignKey("packets.id"), index=True)
+    driver_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    from_checkpoint_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("route_checkpoints.id"))
+    to_checkpoint_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("route_checkpoints.id"))
+    started_at: Mapped[datetime]
+    ended_at: Mapped[datetime | None]
+    status: Mapped[str] = mapped_column(String(16), default="active")
+
+
+class TripPing(Base):
+    """One location report from the driver's phone during a trip."""
+
+    __tablename__ = "trip_pings"
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=_uuid)
+    trip_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("trips.id"), index=True)
+    at: Mapped[datetime]  # when the phone took the fix
+    lat: Mapped[float] = mapped_column(Float)
+    lng: Mapped[float] = mapped_column(Float)
+    accuracy_m: Mapped[float] = mapped_column(Float)
+    server_time: Mapped[datetime] = mapped_column(default=now)
+
+
 class RouteCheckpoint(Base):
     __tablename__ = "route_checkpoints"
     __table_args__ = (UniqueConstraint("packet_id", "seq"),)

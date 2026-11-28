@@ -455,6 +455,47 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/trips": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Trips
+     * @description Driver trips with their trails. Drivers see only their own.
+     */
+    get: operations["list_trips_api_trips_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/trips/pings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Post Pings
+     * @description Positions from the driver's phone (trip mode). They go to every open trip the
+     *     driver is on; the alert engine runs for those packets at once.
+     */
+    post: operations["post_pings_api_trips_pings_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/assignments": {
     parameters: {
       query?: never;
@@ -1520,6 +1561,9 @@ export interface components {
         | "wrong_place"
         | "duplicate_qr"
         | "unpacked_dispatch"
+        | "vehicle_stopped"
+        | "off_route"
+        | "tracking_lost"
         | "single_official"
         | "invalid_signature"
         | "rough_sheet_mismatch"
@@ -2287,6 +2331,17 @@ export interface components {
       /** Ok */
       ok: boolean;
     };
+    /** FixIn */
+    FixIn: {
+      /** Lat */
+      lat: number;
+      /** Lng */
+      lng: number;
+      /** Accuracy M */
+      accuracy_m: number;
+      /** At */
+      at?: string | null;
+    };
     /** GenerateIn */
     GenerateIn: {
       /** Paper Id */
@@ -3027,6 +3082,20 @@ export interface components {
       /** Median Kept */
       median_kept?: number | null;
     };
+    /** PingsIn */
+    PingsIn: {
+      /** Fixes */
+      fixes: components["schemas"]["FixIn"][];
+      /** Packet Ids */
+      packet_ids?: string[] | null;
+    };
+    /** PingsOut */
+    PingsOut: {
+      /** Trips */
+      trips: string[];
+      /** Alerts Raised */
+      alerts_raised: components["schemas"]["Alert"][];
+    };
     /** ProjectionOut */
     ProjectionOut: {
       /** User Code */
@@ -3584,6 +3653,61 @@ export interface components {
       log10_lr: number;
       /** Status */
       status: string;
+    };
+    /** TripOut */
+    TripOut: {
+      /** Id */
+      id: string;
+      /** Packet Id */
+      packet_id: string;
+      /** Driver Code */
+      driver_code: string;
+      /** From Name */
+      from_name: string;
+      /** To Name */
+      to_name: string;
+      /** To Site */
+      to_site: string;
+      /** From Lat */
+      from_lat: number;
+      /** From Lng */
+      from_lng: number;
+      /** To Lat */
+      to_lat: number;
+      /** To Lng */
+      to_lng: number;
+      /** Started At */
+      started_at: string;
+      /** Ended At */
+      ended_at?: string | null;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "active" | "ended";
+      /**
+       * State
+       * @enum {string}
+       */
+      state: "moving" | "stopped" | "off_route" | "silent" | "not_tracked" | "ended";
+      /** State Label */
+      state_label: string;
+      /** Points */
+      points: number;
+      last?: components["schemas"]["TripPoint"] | null;
+      /** Silent Min */
+      silent_min?: number | null;
+      /** Trail */
+      trail: number[][];
+    };
+    /** TripPoint */
+    TripPoint: {
+      /** Lat */
+      lat: number;
+      /** Lng */
+      lng: number;
+      /** At */
+      at: string;
     };
     /** TypographyCase */
     TypographyCase: {
@@ -4555,6 +4679,70 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["StationOut"];
+        };
+      };
+    };
+  };
+  list_trips_api_trips_get: {
+    parameters: {
+      query?: {
+        active_only?: boolean;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TripOut"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  post_pings_api_trips_pings_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PingsIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PingsOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };

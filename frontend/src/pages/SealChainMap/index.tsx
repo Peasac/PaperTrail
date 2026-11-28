@@ -9,7 +9,14 @@ import { CircleMarker, MapContainer, Marker, Polyline, TileLayer, Tooltip } from
 import "leaflet/dist/leaflet.css";
 import { useAuth } from "@/auth/AuthProvider";
 import { useClock, useHealth, useSetClock } from "@/api/platform";
-import { useAckAlert, useAlerts, usePacket, usePackets, type PacketStatus } from "@/api/seals";
+import {
+  useAckAlert,
+  useAlerts,
+  usePacket,
+  usePackets,
+  useTrips,
+  type PacketStatus,
+} from "@/api/seals";
 import { BentoGrid, Tile, TileLabel, WorkArea } from "@/components/Bento";
 import { AlertFeed } from "@/components/Alerts";
 import { Button } from "@/components/Button";
@@ -25,6 +32,9 @@ import { cn } from "@/lib/cn";
 const INK = "#290907";
 const UMBER = "#57473A";
 const MOSS = "#6E8658";
+const STEEL = "#73A1B2";
+const INK_RED = "#290907";
+const TRIP_ALERT = new Set(["stopped", "off_route", "silent"]);
 
 /** Text-first map markers: a shape plus a label, never colour alone (rule 8). */
 function labelIcon(text: string, variant: "site" | "road" | "red" | "count") {
@@ -190,6 +200,12 @@ export default function SealChainMapPage() {
   const ack = useAckAlert();
   const canAck = user?.role === "official" || user?.role === "admin";
   const selectedDetail = usePacket(selected);
+  const trips = useTrips();
+  const liveTrips = (trips.data ?? []).filter((t) => t.status === "active" && t.last);
+  const tracked = new Set(liveTrips.map((t) => t.packet_id));
+  const selectedTrails = (trips.data ?? []).filter(
+    (t) => t.status === "ended" && t.packet_id === selected && t.trail.length > 1,
+  );
 
   const list = useMemo(() => packets.data?.packets ?? [], [packets.data]);
   const now = useMemo(
@@ -354,8 +370,42 @@ export default function SealChainMapPage() {
                   />
                 );
               })}
+              {selectedTrails.map((t) => (
+                <Polyline
+                  key={t.id}
+                  positions={t.trail as [number, number][]}
+                  pathOptions={{ color: MOSS, weight: 3, opacity: 0.9 }}
+                />
+              ))}
+              {liveTrips.map((t) => (
+                <Polyline
+                  key={`trail-${t.id}`}
+                  positions={t.trail as [number, number][]}
+                  pathOptions={{
+                    color: TRIP_ALERT.has(t.state) ? INK_RED : STEEL,
+                    weight: 4,
+                    dashArray: t.state === "silent" ? "4 6" : undefined,
+                  }}
+                />
+              ))}
+              {liveTrips.map((t) => (
+                <Marker
+                  key={`van-${t.id}`}
+                  position={[t.last!.lat, t.last!.lng]}
+                  icon={labelIcon(
+                    `${t.driver_code} · ${t.packet_id} · ${t.state_label.toLowerCase()}`,
+                    TRIP_ALERT.has(t.state) ? "red" : "road",
+                  )}
+                  eventHandlers={{ click: () => select(t.packet_id) }}
+                />
+              ))}
               {placed
-                .filter((p) => p.estimated && p.packet.type === "container")
+                .filter(
+                  (p) =>
+                    p.estimated &&
+                    p.packet.type === "container" &&
+                    !tracked.has(p.packet.packet_id),
+                )
                 .map((p) => (
                   <Marker
                     key={p.packet.packet_id}
@@ -382,7 +432,8 @@ export default function SealChainMapPage() {
             </MapContainer>
           )}
           <div className="pointer-events-none absolute bottom-3 left-3 z-[500] rounded-full bg-paper-50/90 px-2.5 py-0.5 text-xs text-umber">
-            &ldquo;est.&rdquo; = position estimated between two scans
+            &ldquo;est.&rdquo; = position estimated between two scans · line = driver&apos;s
+            reported trail
           </div>
         </Tile>
 

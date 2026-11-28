@@ -34,7 +34,7 @@ export const ROLE_LABELS: Record<string, string> = {
   moderator: "Moderator",
   translator: "Translator",
   printer: "Printer",
-  controller: "Controller",
+  controller: "Driver",
   official: "Official",
   investigator: "Investigator",
   admin: "HQ",

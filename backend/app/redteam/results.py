@@ -312,8 +312,81 @@ def sealchain_flags(db: Session, seed: int) -> dict[str, Any]:
             "flagged": flagged,
             "rate": round(flagged / max(expected, 1), 3),
         }
+        out.update(_trip_cases(db, rng, now))
     finally:
         sp.rollback()
+    return out
+
+
+def _trip_cases(db: Session, rng: random.Random, now: Any) -> dict[str, Any]:
+    """Driver tracking: crafted drives along real legs (warehouse -> centre). Five vans
+    park for 20 min, five swing 4 km off route, five go silent for 12 min; five drive
+    normally and must raise nothing. Runs inside the caller's savepoint."""
+    from app.seals import alerts as engine
+    from app.seals import tracking
+
+    legs = list(db.scalars(select(models.Trip).order_by(models.Trip.packet_id)))
+    driver = db.scalar(select(models.User).where(models.User.role == "controller"))
+    if not legs or driver is None:
+        return {}
+    for t in legs:
+        t.status = "ended"
+    db.flush()
+    found: dict[str, list[int]] = {}
+    for kind in ("vehicle_stopped", "off_route", "tracking_lost", "normal"):
+        hits = []
+        for i in range(5):
+            base = legs[i % len(legs)]
+            a, b = tracking.ends(db, base)
+            minutes = 40
+            t = models.Trip(
+                packet_id=base.packet_id,
+                driver_id=driver.id,
+                from_checkpoint_id=a.id,
+                to_checkpoint_id=b.id,
+                started_at=now - timedelta(minutes=minutes),
+                status="active",
+            )
+            db.add(t)
+            db.flush()
+            road = tracking.path((a.lat, a.lng), (b.lat, b.lng), minutes, rng)
+            if kind == "vehicle_stopped":  # parked from minute 15 to the end, half way
+                road = road[:15] + [road[15]] * (len(road) - 15)
+            if kind == "off_route":
+                lat, lng = road[20]
+                road[20] = (lat + 0.03, lng + 0.03)  # about 4 km away
+            if kind == "tracking_lost":
+                road = road[:28]  # nothing for the last 12 minutes
+            if kind == "normal":
+                road = road[: len(road) - 1]
+            for j, (lat, lng) in enumerate(road):
+                db.add(
+                    models.TripPing(
+                        trip_id=t.id,
+                        at=now - timedelta(minutes=minutes - j),
+                        lat=lat,
+                        lng=lng,
+                        accuracy_m=12,
+                        server_time=now,
+                    )
+                )
+            db.flush()
+            raised: list[models.Alert] = []
+            tracking.evaluate_trips(db, engine._raise_once, raised, [t.packet_id], now)
+            kinds = {x.kind for x in raised}
+            hits.append(int(bool(kinds) if kind == "normal" else kind in kinds))
+            t.status = "ended"
+            db.flush()
+        found[kind] = hits
+    out: dict[str, Any] = {}
+    for kind in ("vehicle_stopped", "off_route", "tracking_lost"):
+        h = found[kind]
+        out[kind] = {"cases": len(h), "flagged": sum(h), "rate": round(sum(h) / len(h), 3)}
+    out["trip_false_alarms"] = {
+        "cases": len(found["normal"]),
+        "flagged": sum(found["normal"]),
+        "rate": round(sum(found["normal"]) / len(found["normal"]), 3),
+    }
     return out
 
 

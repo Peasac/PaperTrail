@@ -101,3 +101,60 @@ class EnvelopeRow(BaseModel):
     planned: int
     packed: int
     sealed: bool
+
+
+# --------------------------------------------------------------------------- driver tracking
+
+TRIP_STATE_LABELS = {
+    "moving": "Moving",
+    "stopped": "Stopped too long",
+    "off_route": "Off route",
+    "silent": "Tracking lost",
+    "not_tracked": "Phone not reporting",
+    "ended": "Arrived",
+}
+
+
+class TripPoint(BaseModel):
+    lat: float
+    lng: float
+    at: UtcDatetime
+
+
+class TripOut(BaseModel):
+    id: str
+    packet_id: str
+    driver_code: str
+    from_name: str
+    to_name: str
+    to_site: str  # site code of the destination (C214)
+    from_lat: float
+    from_lng: float
+    to_lat: float
+    to_lng: float
+    started_at: UtcDatetime
+    ended_at: UtcDatetime | None = None
+    status: Literal["active", "ended"]
+    state: Literal["moving", "stopped", "off_route", "silent", "not_tracked", "ended"]
+    state_label: str
+    points: int
+    last: TripPoint | None = None
+    silent_min: float | None = None
+    trail: list[list[float]]  # [lat, lng], thinned to at most 150 points
+
+
+class FixIn(BaseModel):
+    lat: float = Field(ge=-90, le=90)
+    lng: float = Field(ge=-180, le=180)
+    accuracy_m: float = Field(ge=0, le=10000)
+    at: UtcDatetime | None = None  # when the phone took the fix
+
+
+class PingsIn(BaseModel):
+    fixes: list[FixIn] = Field(min_length=1, max_length=500)
+    packet_ids: list[str] | None = None  # the packets in the van; default: every open trip
+
+
+class PingsOut(BaseModel):
+    trips: list[str]  # packet ids the fixes were attached to
+    alerts_raised: list[Alert]

@@ -286,4 +286,7 @@ def seed_chain(db: Session, seed: int = 42) -> dict[str, int]:
     start = clock.to_utc(exam.starts_at)
     packets = create_chain(db, start)
     scans = record_history(db, start, seed)
-    return {"packets": len(packets), "scans": scans}
+    from app.seals.tracking import seed_trails
+
+    pings = seed_trails(db, seed)
+    return {"packets": len(packets), "scans": scans, "trail_points": pings}

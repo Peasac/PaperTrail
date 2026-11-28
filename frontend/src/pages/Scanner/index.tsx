@@ -14,6 +14,7 @@ import { StatusChip } from "@/components/StatusChip";
 import { deviceId, enqueue, queuedToInput, readQueue, removeQueued } from "@/lib/scanQueue";
 import { ROLE_LABELS } from "@/lib/status";
 import { cn } from "@/lib/cn";
+import { TripMode } from "./TripMode";
 
 interface Fix {
   lat: number;
@@ -339,6 +340,15 @@ export default function ScannerPage() {
       {submit.error instanceof ApiError ? <ErrorState error={submit.error} /> : null}
       {notice && <p className="border-l-4 border-steel py-1 pl-3 text-sm">{notice}</p>}
       {result && <Result out={result} />}
+
+      {user?.role === "controller" && (
+        <section className="flex flex-col gap-3 rounded-tile border border-ink/10 bg-paper-50 p-4">
+          <h2 className="text-micro font-medium uppercase tracking-[0.12em] text-umber">
+            Trip mode
+          </h2>
+          <TripMode fix={fix} />
+        </section>
+      )}
 
       <Link to="/" className="mt-auto text-center text-sm text-umber underline underline-offset-4">
         Leave scanner

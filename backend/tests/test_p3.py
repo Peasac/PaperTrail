@@ -252,7 +252,10 @@ def test_results_page_measures_everything(api: TestClient, monkeypatch: pytest.M
     assert r["feed"]["accuracy"] == 1 and r["feed"]["items"] >= 6
     assert r["phoenix"]["success_rate"] == 1
     assert r["ledger"]["rate"] == 1
-    assert all(v["rate"] == 1 for v in r["sealchain"].values()), r["sealchain"]
+    seal = dict(r["sealchain"])
+    assert seal.pop("trip_false_alarms")["flagged"] == 0, r["sealchain"]
+    assert {"vehicle_stopped", "off_route", "tracking_lost"} <= seal.keys()
+    assert all(v["rate"] == 1 for v in seal.values()), r["sealchain"]
     assert r["booklet_decode"]["rate"] >= 0.9
 
 

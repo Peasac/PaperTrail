@@ -283,4 +283,7 @@ def evaluate(db: Session, packet_ids: list[str] | None = None) -> list[models.Al
     out: list[models.Alert] = []
     for packet in db.scalars(q).all():
         _evaluate_packet(db, packet, now, out)
+    from app.seals.tracking import evaluate_trips
+
+    evaluate_trips(db, _raise_once, out, packet_ids, now)
     return out

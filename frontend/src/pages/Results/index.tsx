@@ -34,6 +34,9 @@ const SEAL_LABELS: Record<string, string> = {
   duplicate_qr: "Same seal in two places",
   opened_early: "Opened before its window",
   missed_scan: "Checkpoint passed without a scan",
+  vehicle_stopped: "Van parked 20 min on the way",
+  off_route: "Van 4 km off its route",
+  tracking_lost: "Driver's phone silent 12 min",
 };
 
 function RateRow({ label, r, unit }: { label: string; r: Rate; unit: string }) {
@@ -233,9 +236,20 @@ export default function ResultsPage() {
           <TileLabel>Custody and ledger</TileLabel>
           {r ? (
             <ul className="flex flex-col gap-1.5">
-              {Object.entries(r.sealchain).map(([k, v]) => (
-                <RateRow key={k} label={SEAL_LABELS[k] ?? k} r={v} unit="flagged" />
-              ))}
+              {Object.entries(r.sealchain)
+                .filter(([k]) => k !== "trip_false_alarms")
+                .map(([k, v]) => (
+                  <RateRow key={k} label={SEAL_LABELS[k] ?? k} r={v} unit="flagged" />
+                ))}
+              {r.sealchain.trip_false_alarms && (
+                <li className="flex items-baseline gap-2 text-sm">
+                  <StatusMark tone={r.sealchain.trip_false_alarms.flagged ? "red" : "ok"} />
+                  <span>Normal drives that raised an alert</span>
+                  <span className="ml-auto tabular-nums text-umber">
+                    {r.sealchain.trip_false_alarms.flagged} of {r.sealchain.trip_false_alarms.cases}
+                  </span>
+                </li>
+              )}
               <RateRow label="Edited ledger rows" r={r.ledger} unit="caught" />
               {r.ledger.already_broken_at != null && (
                 <li className="text-xs text-umber">

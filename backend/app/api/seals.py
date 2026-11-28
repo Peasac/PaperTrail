@@ -8,6 +8,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile, status
 from fastapi.responses import FileResponse
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core import clock
@@ -16,9 +17,10 @@ from app.core.schemas import Alert
 from app.core.security import require_role
 from app.db import models
 from app.db.session import get_db
-from app.seals import generator, packing, service
+from app.seals import generator, packing, service, tracking
 from app.seals.alerts import alert_schema
 from app.seals.schemas import (
+    TRIP_STATE_LABELS,
     AckIn,
     EnvelopeRow,
     GeneratedPacket,
@@ -29,10 +31,14 @@ from app.seals.schemas import (
     PackIn,
     PackOut,
     PackScanRow,
+    PingsIn,
+    PingsOut,
     ScanOut,
     ScanRow,
     StationOut,
     StatusOut,
+    TripOut,
+    TripPoint,
 )
 
 router = APIRouter(tags=["seals"])
@@ -302,3 +308,78 @@ def press_reserve(
         raise _packing_errors(exc) from exc
     st = packing.station(db, e.id)
     return StationOut(**{**st, "recent": []})
+
+
+# --------------------------------------------------------------------------- driver tracking
+
+
+def _site_code(db: Session, site_id: uuid.UUID | None) -> str:
+    site = db.get(models.Site, site_id) if site_id else None
+    return site.code if site else "?"
+
+
+def _trip_out(db: Session, t: models.Trip) -> TripOut:
+    s = tracking.state(db, t)
+    a, b = tracking.ends(db, t)
+    driver = db.get(models.User, t.driver_id)
+    ps = s["pings"]
+    step = max(1, len(ps) // 150)
+    trail = [[p.lat, p.lng] for p in ps[::step]]
+    if ps and trail[-1] != [ps[-1].lat, ps[-1].lng]:
+        trail.append([ps[-1].lat, ps[-1].lng])
+    return TripOut(
+        id=str(t.id),
+        packet_id=t.packet_id,
+        driver_code=driver.code if driver else "?",
+        from_name=a.name,
+        to_name=b.name,
+        to_site=_site_code(db, b.site_id),
+        from_lat=a.lat,
+        from_lng=a.lng,
+        to_lat=b.lat,
+        to_lng=b.lng,
+        started_at=t.started_at,
+        ended_at=t.ended_at,
+        status=t.status,  # type: ignore[arg-type]
+        state=s["state"],
+        state_label=TRIP_STATE_LABELS[s["state"]],
+        points=len(ps),
+        last=TripPoint(lat=ps[-1].lat, lng=ps[-1].lng, at=ps[-1].at) if ps else None,
+        silent_min=round(s["silent_min"], 1) if s["silent_min"] is not None else None,
+        trail=trail,
+    )
+
+
+@router.get("/trips", response_model=list[TripOut])
+def list_trips(
+    active_only: bool = False,
+    user: models.User = require_role(*HQ, "controller"),
+    db: Session = Depends(get_db),
+) -> list[TripOut]:
+    """Driver trips with their trails. Drivers see only their own."""
+    q = select(models.Trip).order_by(models.Trip.started_at.desc())
+    if active_only:
+        q = q.where(models.Trip.status == "active")
+    if user.role == "controller":
+        q = q.where(models.Trip.driver_id == user.id)
+    return [_trip_out(db, t) for t in db.scalars(q.limit(60))]
+
+
+@router.post("/trips/pings", response_model=PingsOut)
+def post_pings(
+    body: PingsIn, user: models.User = require_role("controller"), db: Session = Depends(get_db)
+) -> PingsOut:
+    """Positions from the driver's phone (trip mode). They go to every open trip the
+    driver is on; the alert engine runs for those packets at once."""
+    from app.seals.alerts import evaluate
+
+    trips = tracking.add_pings(
+        db,
+        user,
+        [tracking.Fix(lat=f.lat, lng=f.lng, accuracy_m=f.accuracy_m, at=f.at) for f in body.fixes],
+        body.packet_ids,
+    )
+    raised = evaluate(db, [t.packet_id for t in trips]) if trips else []
+    return PingsOut(
+        trips=[t.packet_id for t in trips], alerts_raised=[alert_schema(db, a) for a in raised]
+    )

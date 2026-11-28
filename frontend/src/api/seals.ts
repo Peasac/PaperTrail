@@ -97,3 +97,31 @@ export function useSubmitScan() {
     },
   });
 }
+
+export type Trip = Schemas["TripOut"];
+
+/** Driver trips with trails, for the HQ map (live interval). */
+export function useTrips(enabled = true) {
+  const interval = useLiveInterval();
+  return useQuery({
+    queryKey: ["seals", "trips"],
+    queryFn: () => apiFetch<Trip[]>("/trips"),
+    refetchInterval: interval,
+    enabled,
+  });
+}
+
+export type FixIn = Schemas["FixIn"];
+
+/** Driver phone: send buffered location fixes for the packets in the van. */
+export function useSendPings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { fixes: FixIn[]; packet_ids: string[] | null }) =>
+      apiFetch<Schemas["PingsOut"]>("/trips/pings", { json: body }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["seals"] });
+      qc.invalidateQueries({ queryKey: ["alerts"] });
+    },
+  });
+}
