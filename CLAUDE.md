@@ -44,7 +44,7 @@ Each one lives in its own package under `backend/app/`.
 - **SQLAlchemy 2.0 + Alembic.** SQLAlchemy maps Python classes to database tables; Alembic manages schema changes (migrations) so everyone's database matches.
 - **PostgreSQL 16.** The main database. Reliable, handles JSON columns (for event payloads and variant data) and runs easily in Docker. SQLite is allowed for quick local tests only (`DATABASE_URL=sqlite:///./dev.db`).
 - **APScheduler.** Runs background jobs inside the backend:
-  - the SealChain alert engine every 30 seconds
+  - the SealChain alert engine every 30 seconds (a safety net: alerts are also evaluated immediately after every `POST /scans` and `POST /demo/clock`)
   - ledger checkpoints every 5 minutes
   - LeakWatch scans on a configurable interval (hourly normally, 5 minutes in "exam day" mode)
 - **PyJWT.** Simple login tokens for demo roles (setter, translator, official, investigator, HQ). Role checks happen in FastAPI dependencies.
@@ -92,7 +92,12 @@ Each one lives in its own package under `backend/app/`.
 - **React 18 + TypeScript + Vite.** React builds the screens, TypeScript catches mistakes early, and Vite gives fast reloads during development.
 - **Tailwind CSS.** Utility classes for quick, consistent styling. Our palette and fonts are defined once in `tailwind.config.ts`.
 - **React Router.** Page routing, including the mobile `/scan` route.
-- **TanStack Query.** Fetches and caches API data, and refetches the HQ map and alerts every few seconds so they feel live, without WebSocket complexity.
+- **TanStack Query.** Fetches and caches API data. **Live updates use polling, not WebSockets or SSE:**
+  - the HQ map (`GET /packets/status`) and alert feed (`GET /alerts`) use `refetchInterval` of 2 seconds (1 second when `DEMO_MODE=true`)
+  - the LeakWatch feed and Command Centre counts poll every 5 seconds
+  - polling pauses when the tab is hidden (`refetchIntervalInBackground: false`)
+  - after a mutation (scan, approval, quarantine, leak upload), call `invalidateQueries` so the change shows at once
+  - on localhost a poll takes milliseconds, so this looks instant in the demo; do not add WebSocket code
 - **react-leaflet + Leaflet + OpenStreetMap tiles.** The SealChain HQ map with packet markers, route lines and alert pins. Free, with no API key.
 - **html5-qrcode.** Uses the phone camera to scan QR codes on the `/scan` page.
 - **Browser Geolocation API.** Captures GPS position and accuracy at each scan.

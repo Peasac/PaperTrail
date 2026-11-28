@@ -106,7 +106,9 @@ Think of PaperTrail as a pipeline that follows the paper from the setter's desk 
 
 **Frontend:** one React app with role-based screens, plus a mobile-friendly `/scan` page for SealChain.
 
-**Background jobs:** a scheduler runs the SealChain alert engine every 30 seconds and LeakWatch scans on an interval.
+**Background jobs:** a scheduler runs the SealChain alert engine every 30 seconds and LeakWatch scans on an interval. The alert engine also runs immediately after every scan and every demo-clock change, so alerts never wait for the next tick.
+
+**Live updates:** the frontend polls the API with TanStack Query (`refetchInterval` 1–2 seconds on the HQ map and alert feed). We deliberately do not use WebSockets or SSE: on localhost a poll takes milliseconds, so polling looks instant in the demo and has fewer things that can break.
 
 ---
 
@@ -332,8 +334,8 @@ Each run shows which layers survived and whether attribution held. **Monte Carlo
   - a photo of the seal
   - signature validity
 
-  It writes to the ledger and appears live on the HQ map.
-- **Alert engine** (runs every 30 seconds):
+  It writes to the ledger and appears on the HQ map within about 2 seconds (the map polls the API).
+- **Alert engine** (runs right after each scan and each demo-clock change, plus every 30 seconds as a safety net):
   - **Missed scan:** a checkpoint window has passed with no scan. Amber.
   - **Opening not scanned:** the exam starts within X minutes and there is no opening scan. Red, "possible tampering".
   - **Opened early:** an opening scan before its window. Red.
@@ -699,7 +701,7 @@ papertrail/
     src/
       pages/                        one folder per screen above
       components/
-      api/                          typed client + TanStack Query hooks
+      api/                          typed client + TanStack Query hooks (polling intervals set here)
       theme/                        palette, fonts
   data/
     generate.py                     synthetic dataset generator (seeded)

@@ -77,6 +77,8 @@ Headline metric, the **Leak Clock**: minutes from first sighting of a leak to a 
 
 **Frontend:** React 18, TypeScript, Vite, Tailwind CSS, React Router, TanStack Query, react-leaflet + OpenStreetMap, html5-qrcode, Recharts, Cytoscape.js.
 
+**Live updates:** polling via TanStack Query (1–2 s on the HQ map and alert feed), not WebSockets. The SealChain alert engine runs immediately after each scan and demo-clock change, with a 30-second background job as a safety net.
+
 **Infrastructure:** Docker Compose, a separate witness service, cloudflared/ngrok for HTTPS on phones.
 
 Everything runs locally. No paid APIs and no third-party AI services.
