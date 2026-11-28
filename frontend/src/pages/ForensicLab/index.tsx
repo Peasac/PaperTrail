@@ -7,6 +7,7 @@ import { PlaceholderPage } from "@/components/PlaceholderPage";
 export default function ForensicLabPage() {
   return (
     <PlaceholderPage
+      template="hub"
       contract="PLAN.md 4.7 (POST /leaks, GET /leaks/{id}, /attribution)"
       attribution
       tiles={{

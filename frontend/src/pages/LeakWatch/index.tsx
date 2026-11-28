@@ -7,6 +7,7 @@ import { PlaceholderPage } from "@/components/PlaceholderPage";
 export default function LeakWatchPage() {
   return (
     <PlaceholderPage
+      template="ledger"
       contract="PLAN.md 4.8 (GET /watch/feed, POST /watch/run)"
       tiles={{
         title: "Items found today",

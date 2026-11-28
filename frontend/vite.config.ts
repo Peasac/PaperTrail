@@ -8,6 +8,21 @@ import { fileURLToPath, URL } from "node:url";
 export default defineConfig({
   plugins: [react()],
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
+  // Pre-bundle lazily used deps so the dev server never force-reloads open tabs the
+  // first time a screen pulls them in (that reload once wiped a scan in progress).
+  optimizeDeps: {
+    include: [
+      "leaflet",
+      "react-leaflet",
+      "html5-qrcode",
+      "three",
+      "@react-three/fiber",
+      "@react-three/drei",
+      "recharts",
+      "cytoscape",
+      "react-cytoscapejs",
+    ],
+  },
   server: {
     host: true, // reachable from a phone on the LAN / through the HTTPS tunnel
     port: 5173,
@@ -22,7 +37,11 @@ export default defineConfig({
         // three.js and its React bindings load only when a 3D scene is shown
         // (function form: only the modules actually imported go in, so drei stays tree-shaken)
         manualChunks(id) {
-          if (/node_modules[\\/](three|three-stdlib|@react-three|troika-|camera-controls|maath|meshline|stats-gl|suspend-react|its-fine|zustand)/.test(id)) {
+          if (
+            /node_modules[\\/](three|three-stdlib|@react-three|troika-|camera-controls|maath|meshline|stats-gl|suspend-react|its-fine|zustand)/.test(
+              id,
+            )
+          ) {
             return "three";
           }
           return undefined;

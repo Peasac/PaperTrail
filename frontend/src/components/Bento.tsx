@@ -1,7 +1,7 @@
 /**
  * The bento format (DESIGN.md section 2). Owner: P1.
  *
- *   <BentoGrid>
+ *   <BentoGrid template="hub">
  *     <Tile area="title">…</Tile>
  *     <Tile area="hero" variant="mist">…</Tile>
  *   </BentoGrid>
@@ -16,20 +16,24 @@ import { cn } from "@/lib/cn";
 
 export type TileArea = "title" | "hero" | "card" | "text" | "media" | "body" | "cta";
 
+/** Named layouts (DESIGN.md section 2): pick the one that fits the screen's job. */
+export type BentoTemplate = "hub" | "atlas" | "ledger" | "poster";
+
 interface BentoGridProps {
   children: ReactNode;
+  template?: BentoTemplate;
   className?: string;
   areas?: { base?: string; md?: string; xl?: string };
 }
 
-export function BentoGrid({ children, className, areas }: BentoGridProps) {
+export function BentoGrid({ children, template = "hub", className, areas }: BentoGridProps) {
   const style = {
     ...(areas?.base ? { "--bento-base": areas.base } : {}),
     ...(areas?.md ? { "--bento-md": areas.md } : {}),
     ...(areas?.xl ? { "--bento-xl": areas.xl } : {}),
   } as CSSProperties;
   return (
-    <div className={cn("bento", className)} style={style}>
+    <div className={cn("bento", className)} data-template={template} style={style}>
       {children}
     </div>
   );

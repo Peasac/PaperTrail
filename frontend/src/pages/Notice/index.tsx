@@ -1,6 +1,5 @@
 /** DPDP notice shown at login (guide section 5, Evidence Desk privacy). Owner: P1. */
 import { Link } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
 
 const POINTS = [
   [
@@ -25,7 +24,7 @@ export default function NoticePage() {
   return (
     <main className="mx-auto max-w-3xl px-4 py-8 md:py-12">
       <Link to="/" className="inline-flex items-center gap-2 text-sm text-umber hover:text-ink">
-        <ArrowLeft aria-hidden className="size-4" /> Back
+        ← Back
       </Link>
       <h1 className="display mt-6 text-[1.75rem] md:text-display-lg">Privacy notice</h1>
       <p className="mt-3 text-umber">

@@ -1,6 +1,5 @@
 /** Demo clock and role badge for the top bar. Owner: P1. */
 import { useEffect, useState } from "react";
-import { Clock3 } from "lucide-react";
 import { useClock } from "@/api/platform";
 import type { User } from "@/api/client";
 import { formatIST } from "@/lib/format";
@@ -24,7 +23,6 @@ export function DemoClock({ className }: { className?: string }) {
       className={cn("flex items-center gap-2 font-mono text-sm", className)}
       aria-label={`Demo time ${formatIST(now, true)}`}
     >
-      <Clock3 aria-hidden className="size-4 text-umber" />
       <span>{formatIST(now, true)}</span>
       {offset !== 0 && (
         <span className="rounded-full bg-steel px-2 py-px text-xs text-ink">

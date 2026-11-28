@@ -1,7 +1,10 @@
-/** Buttons and button-styled links. Tap targets are at least 44 px on phones. Owner: P1. */
+/**
+ * Buttons and button-styled links. Tap targets are at least 44 px on phones. Owner: P1.
+ * `icon` is for functional icons only (chevrons, menu); actions are named in words.
+ */
 import type { ButtonHTMLAttributes, ComponentType, ReactNode } from "react";
 import { Link, type LinkProps } from "react-router-dom";
-import { Loader2, type LucideProps } from "lucide-react";
+import type { LucideProps } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
@@ -61,7 +64,7 @@ export function Button({
       {...rest}
     >
       {loading ? (
-        <Loader2 aria-hidden className="size-4 animate-spin" />
+        <span aria-hidden className="spinner size-4" />
       ) : (
         Icon && <Icon aria-hidden className="size-4" />
       )}

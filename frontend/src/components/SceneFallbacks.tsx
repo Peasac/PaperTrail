@@ -90,3 +90,35 @@ export function ChainFallback({
     </svg>
   );
 }
+
+export function CustodyFallback() {
+  return (
+    <svg viewBox="0 0 400 300" className="size-full" preserveAspectRatio="xMidYMid meet">
+      <rect x="40" y="70" width="34" height="56" fill={UMBER} />
+      <rect x="160" y="150" width="70" height="30" fill={UMBER} />
+      {[
+        [300, 70],
+        [320, 200],
+        [100, 230],
+      ].map(([x, y]) => (
+        <rect
+          key={`${x}`}
+          x={x}
+          y={y}
+          width="40"
+          height="34"
+          fill={MIST}
+          stroke={UMBER}
+          strokeOpacity=".4"
+        />
+      ))}
+      <path
+        d="M74 100 Q 120 90 160 160 M230 160 Q 270 90 300 90 M230 170 Q 280 190 320 215 M160 170 Q 130 220 140 240"
+        stroke={UMBER}
+        strokeOpacity=".6"
+        fill="none"
+        strokeDasharray="4 4"
+      />
+    </svg>
+  );
+}

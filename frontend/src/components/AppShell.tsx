@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown, LogOut, Menu, ShieldCheck, X } from "lucide-react";
+import { ChevronDown, Menu, X } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { NAV_GROUPS, screensFor, homeFor, type Screen } from "@/routes";
 import { cn } from "@/lib/cn";
@@ -165,14 +165,10 @@ function MobileSheet({ onClose, screens }: { onClose: () => void; screens: Scree
       </nav>
       <div className="mt-8 flex flex-col gap-2 border-t border-ink/10 pt-4">
         <Link to="/notice" onClick={onClose} className="py-2 text-sm">
-          Privacy notice (DPDP)
+          Privacy notice
         </Link>
-        <button
-          type="button"
-          onClick={logout}
-          className="flex items-center gap-2 py-2 text-left text-sm"
-        >
-          <LogOut aria-hidden className="size-4" /> Log out
+        <button type="button" onClick={logout} className="py-2 text-left text-sm">
+          Log out
         </button>
       </div>
     </motion.div>
@@ -223,16 +219,14 @@ export function TopNav() {
             to="/notice"
             className="hidden items-center gap-1 rounded-full px-2 py-2 text-xs text-umber hover:bg-mist/70 xl:flex"
           >
-            <ShieldCheck aria-hidden className="size-4" /> DPDP notice
+            Privacy notice
           </Link>
           <button
             type="button"
             onClick={logout}
-            className="hidden rounded-full p-2 text-umber hover:bg-mist/70 hover:text-ink lg:block"
-            aria-label="Log out"
-            title="Log out"
+            className="hidden rounded-full px-3 py-2 text-sm text-umber hover:bg-mist/70 hover:text-ink lg:block"
           >
-            <LogOut aria-hidden className="size-4" />
+            Log out
           </button>
           <button
             type="button"

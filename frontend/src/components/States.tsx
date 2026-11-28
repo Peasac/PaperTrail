@@ -1,6 +1,5 @@
 /** Loading, empty and error states. Owner: P1. */
 import type { ReactNode } from "react";
-import { CircleAlert, Inbox, RotateCw } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Button } from "./Button";
 
@@ -25,20 +24,15 @@ export function LoadingTile({
 export function EmptyState({
   title,
   children,
-  icon,
   className,
 }: {
   title: string;
   children?: ReactNode;
-  icon?: ReactNode;
   className?: string;
 }) {
   return (
-    <div className={cn("flex flex-col items-start gap-1 py-4 text-umber", className)}>
-      <div className="flex items-center gap-2 font-medium text-ink">
-        {icon ?? <Inbox aria-hidden className="size-4" />}
-        {title}
-      </div>
+    <div className={cn("border-l-2 border-mist py-1 pl-3 text-umber", className)}>
+      <div className="font-medium text-ink">{title}</div>
       {children && <div className="text-sm">{children}</div>}
     </div>
   );
@@ -58,14 +52,16 @@ export function ErrorState({
     <div
       role="alert"
       className={cn(
-        "flex flex-wrap items-center gap-3 rounded-xl border-2 border-umber bg-paper px-3 py-2 text-sm text-umber",
+        "flex flex-wrap items-center gap-3 border-l-4 border-umber bg-paper py-2 pl-3 pr-2 text-sm text-umber",
         className,
       )}
     >
-      <CircleAlert aria-hidden className="size-4 shrink-0" />
-      <span className="min-w-0 flex-1">{message}</span>
+      <span className="min-w-0 flex-1">
+        <span className="font-medium text-ink">Could not load. </span>
+        {message}
+      </span>
       {onRetry && (
-        <Button size="sm" variant="ghost" onClick={onRetry} icon={RotateCw}>
+        <Button size="sm" variant="ghost" onClick={onRetry}>
           Retry
         </Button>
       )}

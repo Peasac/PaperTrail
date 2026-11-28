@@ -7,6 +7,7 @@ import { PlaceholderPage } from "@/components/PlaceholderPage";
 export default function PhoenixPage() {
   return (
     <PlaceholderPage
+      template="ledger"
       contract="PLAN.md 4.5 (quarantine, rebuild)"
       tiles={{
         title: "Quarantined questions count",

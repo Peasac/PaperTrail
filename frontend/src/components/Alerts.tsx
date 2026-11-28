@@ -1,8 +1,8 @@
 /**
  * Alerts describe packets and events, never people (DESIGN.md section 9). Owner: P1.
  */
+import type { ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { BellOff } from "lucide-react";
 import type { Alert } from "@/api/platform";
 import { formatIST } from "@/lib/format";
 import { cn } from "@/lib/cn";
@@ -22,7 +22,15 @@ const KIND_LABELS: Record<string, string> = {
   leak_match: "Leak match",
 };
 
-export function AlertCard({ alert, compact }: { alert: Alert; compact?: boolean }) {
+export function AlertCard({
+  alert,
+  compact,
+  action,
+}: {
+  alert: Alert;
+  compact?: boolean;
+  action?: ReactNode;
+}) {
   return (
     <article
       className={cn(
@@ -44,6 +52,7 @@ export function AlertCard({ alert, compact }: { alert: Alert; compact?: boolean 
           {alert.acknowledged_by && <span>Acknowledged by {alert.acknowledged_by}</span>}
         </div>
       )}
+      {action && !alert.acknowledged_by && <div className="mt-2">{action}</div>}
     </article>
   );
 }
@@ -52,18 +61,16 @@ export function AlertFeed({
   alerts,
   compact,
   max,
+  renderAction,
 }: {
   alerts: Alert[];
   compact?: boolean;
   max?: number;
+  renderAction?: (a: Alert) => ReactNode;
 }) {
   const shown = max ? alerts.slice(0, max) : alerts;
   if (shown.length === 0) {
-    return (
-      <EmptyState title="No alerts" icon={<BellOff aria-hidden className="size-4" />}>
-        Every packet is where it should be.
-      </EmptyState>
-    );
+    return <EmptyState title="No alerts">Every packet is where it should be.</EmptyState>;
   }
   return (
     <ul className="flex flex-col gap-2" aria-live="polite">
@@ -77,7 +84,7 @@ export function AlertFeed({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.25 }}
           >
-            <AlertCard alert={a} compact={compact} />
+            <AlertCard alert={a} compact={compact} action={renderAction?.(a)} />
           </motion.li>
         ))}
       </AnimatePresence>

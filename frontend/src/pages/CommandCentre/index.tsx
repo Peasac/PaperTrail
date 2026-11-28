@@ -1,35 +1,48 @@
-/** Command Centre (HQ). Owner: P1. Data: GET /summary (polls every 5 s), GET /ledger. */
+/**
+ * Command Centre (HQ). Owner: P1. Template: hub.
+ * Data: GET /summary (5 s), GET /packets/status (live), GET /ledger.
+ */
+import { useMemo } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Map as MapIcon, ScrollText } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { useSummary } from "@/api/platform";
 import { useLedger } from "@/api/ledger";
+import { usePackets } from "@/api/seals";
 import { BentoGrid, Tile, TileLabel } from "@/components/Bento";
 import { AlertFeed } from "@/components/Alerts";
 import { ButtonLink } from "@/components/Button";
 import { CodeText } from "@/components/Codes";
 import { EmptyState, ErrorState, LoadingTile } from "@/components/States";
 import { Scene3D } from "@/components/Scene3D";
-import { EnvelopeFallback } from "@/components/SceneFallbacks";
+import { CustodyFallback } from "@/components/SceneFallbacks";
 import { StatTile } from "@/components/StatTile";
-import { StatusChip } from "@/components/StatusChip";
+import { StatusChip, StatusMark } from "@/components/StatusChip";
+import { toCustody } from "@/lib/custody";
 import { formatIST, pct } from "@/lib/format";
 
 export default function CommandCentrePage() {
   const { user } = useAuth();
   const canSeeLedger = user?.role === "investigator" || user?.role === "admin";
   const summary = useSummary();
+  const packets = usePackets();
   const events = useLedger({ order: "desc", limit: 5 }, canSeeLedger);
   const s = summary.data;
-  const red = s?.counts.alerts_red ?? 0;
   const lc = s?.leak_clock;
+  const list = packets.data?.packets ?? [];
+  const custody = useMemo(
+    () => (packets.data ? toCustody(list, new Date(packets.data.now)) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [packets.data],
+  );
+  const attention = list.filter((p) => p.status === "alert");
+  const onRoad = custody?.items.filter((i) => i.estimated).length ?? 0;
 
   return (
-    <BentoGrid>
+    <BentoGrid template="hub">
       <Tile area="title" label="Command Centre">
         <TileLabel>Command Centre</TileLabel>
         <h1 className="display text-[1.75rem] md:text-display-lg">Exam desk</h1>
-        <p className="mt-2 text-umber">Live custody, alerts and leaks for today&apos;s paper.</p>
+        <p className="mt-2 text-umber">Custody, alerts and leaks for today&apos;s paper.</p>
         <div className="mt-6">
           {summary.isLoading ? (
             <LoadingTile className="h-20" />
@@ -48,26 +61,33 @@ export default function CommandCentrePage() {
         </div>
       </Tile>
 
-      <Tile area="hero" variant="mist" bleed label="Seal status">
-        <Scene3D
-          scene="envelope"
-          props={{ alert: red > 0 }}
-          label={
-            red > 0 ? "Sealed envelope with an urgent alert" : "Sealed envelope, all seals intact"
-          }
-          fallback={<EnvelopeFallback alert={red > 0} />}
-        />
+      <Tile area="hero" variant="mist" bleed label="Custody chain">
+        {custody && custody.sites.length > 0 ? (
+          <Scene3D
+            scene="custody"
+            props={{ sites: custody.sites, items: custody.items }}
+            label={`Custody chain: ${list.length} packets, ${attention.length} with an urgent alert`}
+            fallback={<CustodyFallback />}
+          />
+        ) : (
+          <div className="absolute inset-0">
+            <CustodyFallback />
+          </div>
+        )}
+        <div className="absolute left-4 top-4 text-micro uppercase tracking-[0.12em] text-umber">
+          Press → warehouse → centres
+        </div>
         <div className="absolute bottom-4 left-4 right-4 flex flex-wrap items-center gap-2">
           {s &&
-            (red > 0 ? (
-              <StatusChip
-                tone="red"
-                size="md"
-                label={`${red} red alert${red === 1 ? "" : "s"} open`}
-              />
+            (s.counts.alerts_red > 0 ? (
+              <StatusChip tone="red" size="md" label={`${s.counts.alerts_red} red alerts open`} />
             ) : (
               <StatusChip tone="ok" size="md" label="No red alerts open" />
             ))}
+          {onRoad > 0 && <StatusChip tone="info" label={`${onRoad} containers on the road`} />}
+          <span className="rounded-full bg-paper-50/90 px-2.5 py-0.5 text-xs text-umber">
+            Positions between scans are estimated
+          </span>
         </div>
       </Tile>
 
@@ -101,7 +121,7 @@ export default function CommandCentrePage() {
             ).map(([k, v]) => (
               <div key={k}>
                 <dt className="text-xs text-umber">{k}</dt>
-                <dd className="text-2xl font-medium tabular-nums">{v}</dd>
+                <dd className="text-xl font-medium tabular-nums">{v}</dd>
               </div>
             ))}
           </dl>
@@ -110,24 +130,29 @@ export default function CommandCentrePage() {
         )}
       </Tile>
 
-      <Tile area="media" label="Map">
-        <TileLabel>Custody map</TileLabel>
-        <Link
-          to="/sealchain"
-          className="group flex items-center gap-3 rounded-xl bg-mist/60 p-3 hover:bg-mist"
-        >
-          <MapIcon aria-hidden className="size-8 shrink-0 text-umber" />
-          <span className="text-sm">
-            Every packet on its route, live.
-            <span className="mt-0.5 flex items-center gap-1 font-medium">
-              Open map{" "}
-              <ArrowRight
-                aria-hidden
-                className="size-4 transition-transform group-hover:translate-x-0.5"
-              />
-            </span>
-          </span>
-        </Link>
+      <Tile area="media" label="Needs attention">
+        <TileLabel>Needs attention</TileLabel>
+        {attention.length === 0 ? (
+          <EmptyState title="Every packet in order" />
+        ) : (
+          <ul className="flex flex-col gap-1.5 text-sm">
+            {attention.slice(0, 5).map((p) => (
+              <li key={p.packet_id} className="flex items-center gap-2">
+                <StatusMark tone="red" className="text-ink" />
+                <Link
+                  to={`/sealchain?packet=${p.packet_id}`}
+                  className="font-mono underline-offset-2 hover:underline"
+                >
+                  {p.packet_id}
+                </Link>
+                <span className="truncate text-umber">{p.centre_id}</span>
+              </li>
+            ))}
+            {attention.length > 5 && (
+              <li className="text-xs text-umber">and {attention.length - 5} more</li>
+            )}
+          </ul>
+        )}
       </Tile>
 
       <Tile area="body" label="Latest ledger events">
@@ -153,17 +178,11 @@ export default function CommandCentrePage() {
 
       <Tile area="cta" stickyMobile label="Actions">
         <div className="flex h-full flex-col justify-end gap-2 md:flex-row md:items-end xl:flex-col xl:items-stretch">
-          <ButtonLink to="/sealchain" variant="primary" icon={MapIcon} full>
-            Open SealChain map
+          <ButtonLink to="/sealchain" variant="primary" full>
+            Open the custody map
           </ButtonLink>
           {canSeeLedger && (
-            <ButtonLink
-              to="/ledger"
-              variant="secondary"
-              icon={ScrollText}
-              full
-              className="max-md:hidden"
-            >
+            <ButtonLink to="/ledger" variant="secondary" full className="max-md:hidden">
               Ledger Explorer
             </ButtonLink>
           )}

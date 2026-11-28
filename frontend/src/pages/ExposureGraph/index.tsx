@@ -7,6 +7,7 @@ import { PlaceholderPage } from "@/components/PlaceholderPage";
 export default function ExposureGraphPage() {
   return (
     <PlaceholderPage
+      template="atlas"
       contract="PLAN.md 4.4 (GET /exposure/graph)"
       tiles={{
         title: "Selected person and how much of the paper they have seen",

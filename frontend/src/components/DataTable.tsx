@@ -21,6 +21,8 @@ interface DataTableProps<T> {
   caption: string;
   empty?: ReactNode;
   rowClassName?: (row: T) => string | undefined;
+  /** makes rows selectable (click or Enter) */
+  onRowClick?: (row: T) => void;
 }
 
 export function DataTable<T>({
@@ -30,7 +32,17 @@ export function DataTable<T>({
   caption,
   empty,
   rowClassName,
+  onRowClick,
 }: DataTableProps<T>) {
+  const clickable = (row: T) =>
+    onRowClick
+      ? {
+          onClick: () => onRowClick(row),
+          onKeyDown: (e: React.KeyboardEvent) => e.key === "Enter" && onRowClick(row),
+          tabIndex: 0,
+          role: "button" as const,
+        }
+      : {};
   if (rows.length === 0) return <>{empty ?? <EmptyState title="Nothing here yet" />}</>;
   return (
     <>
@@ -39,7 +51,12 @@ export function DataTable<T>({
         {rows.map((row) => (
           <li
             key={rowKey(row)}
-            className={cn("rounded-xl border border-ink/10 bg-paper p-3", rowClassName?.(row))}
+            className={cn(
+              "rounded-xl border border-ink/10 bg-paper p-3",
+              onRowClick && "cursor-pointer",
+              rowClassName?.(row),
+            )}
+            {...clickable(row)}
           >
             <dl className="grid grid-cols-[auto,1fr] gap-x-3 gap-y-1 text-sm">
               {columns

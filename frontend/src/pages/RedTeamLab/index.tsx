@@ -7,6 +7,7 @@ import { PlaceholderPage } from "@/components/PlaceholderPage";
 export default function RedTeamLabPage() {
   return (
     <PlaceholderPage
+      template="atlas"
       contract="PLAN.md 4.9 (POST /redteam/attack, /montecarlo)"
       tiles={{
         title: "Attack chosen",

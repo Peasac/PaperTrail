@@ -7,6 +7,7 @@ import { PlaceholderPage } from "@/components/PlaceholderPage";
 export default function RiskCompilerPage() {
   return (
     <PlaceholderPage
+      template="hub"
       contract="PLAN.md 4.5 (POST /papers/compile, approve)"
       tiles={{
         title: "Worst insider exposure for the current draft",

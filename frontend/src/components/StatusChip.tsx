@@ -1,17 +1,9 @@
 /**
- * Status = colour + icon + words (CLAUDE.md rule 8, DESIGN.md section 3). Owner: P1.
+ * Status = colour + shape + words (CLAUDE.md rule 8, DESIGN.md section 3). Owner: P1.
  * Pass the API's *_label text as `label`; pick the tone with the maps in lib/status.ts.
+ * The shape mark (dot, ring, dashed ring, triangle, square, diamond) is the second
+ * signal after the words, so the chip still reads in greyscale.
  */
-import type { ComponentType } from "react";
-import {
-  CircleCheck,
-  CircleDashed,
-  Info,
-  OctagonAlert,
-  Search,
-  TriangleAlert,
-  type LucideProps,
-} from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { Tone } from "@/lib/status";
 
@@ -24,36 +16,29 @@ const STYLES: Record<Tone, string> = {
   lead: "bg-paper text-ink border-ink",
 };
 
-const ICONS: Record<Tone, ComponentType<LucideProps>> = {
-  ok: CircleCheck,
-  info: Info,
-  neutral: CircleDashed,
-  amber: TriangleAlert,
-  red: OctagonAlert,
-  lead: Search,
-};
+export function StatusMark({ tone, className }: { tone: Tone; className?: string }) {
+  return <span aria-hidden className={cn("mark", `mark-${tone}`, className)} />;
+}
 
 interface StatusChipProps {
   tone: Tone;
   label: string;
-  icon?: ComponentType<LucideProps>;
   size?: "sm" | "md";
   className?: string;
 }
 
-export function StatusChip({ tone, label, icon, size = "sm", className }: StatusChipProps) {
-  const Icon = icon ?? ICONS[tone];
+export function StatusChip({ tone, label, size = "sm", className }: StatusChipProps) {
   return (
     <span
       data-tone={tone}
       className={cn(
-        "inline-flex max-w-full items-center gap-1.5 rounded-full border font-medium",
+        "inline-flex max-w-full items-center gap-2 rounded-full border font-medium",
         size === "sm" ? "px-2.5 py-0.5 text-[13px]" : "px-3 py-1 text-sm",
         STYLES[tone],
         className,
       )}
     >
-      <Icon aria-hidden className={size === "sm" ? "size-3.5 shrink-0" : "size-4 shrink-0"} />
+      <StatusMark tone={tone} />
       <span className="truncate">{label}</span>
     </span>
   );

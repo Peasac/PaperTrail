@@ -1,7 +1,6 @@
 /** Login / role switcher (guide section 11, screen 1). Owner: P1. */
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { LogIn, ShieldCheck } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { useHealth, type Role } from "@/api/platform";
 import { homeFor } from "@/routes";
@@ -60,18 +59,7 @@ export default function LoginPage() {
         <span className="display text-[15px] md:text-base">PaperTrail</span>
       </header>
       <main className="mx-auto max-w-[1680px] px-3 md:px-4 xl:px-6">
-        <BentoGrid
-          areas={{
-            base: '"title" "cta" "hero" "card" "text"',
-            md: '"title title title cta cta cta" "hero hero hero cta cta cta" "card card card text text text"',
-            xl:
-              '"title title title title hero hero hero hero hero cta cta cta" ' +
-              '"title title title title hero hero hero hero hero cta cta cta" ' +
-              '"card card card card hero hero hero hero hero cta cta cta" ' +
-              '"text text text text hero hero hero hero hero cta cta cta" ' +
-              '"text text text text hero hero hero hero hero cta cta cta"',
-          }}
-        >
+        <BentoGrid template="poster">
           <Tile area="title" label="PaperTrail">
             <TileLabel>Tamper-evident exam papers</TileLabel>
             <h1 className="display text-[2.25rem] leading-[1.05] md:text-display-lg xl:text-display-xl">
@@ -88,8 +76,8 @@ export default function LoginPage() {
 
           <Tile area="hero" variant="mist" bleed label="Paper stack">
             <Scene3D
-              scene="paperStack"
-              label="A stack of sealed exam papers"
+              scene="trail"
+              label="Question papers leaving a trail into a sealed container"
               fallback={<PaperStackFallback />}
             />
           </Tile>
@@ -104,7 +92,7 @@ export default function LoginPage() {
               to="/notice"
               className="mt-3 inline-flex items-center gap-1 text-sm font-medium underline underline-offset-4"
             >
-              <ShieldCheck aria-hidden className="size-4" /> Read the full notice
+              Read the full notice
             </Link>
           </Tile>
 
@@ -187,7 +175,7 @@ export default function LoginPage() {
               <Button
                 type="submit"
                 size="lg"
-                icon={LogIn}
+
                 loading={loggingIn}
                 full
                 className="mt-auto"

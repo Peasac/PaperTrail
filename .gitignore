@@ -32,3 +32,6 @@ witness/data/
 Thumbs.db
 .idea/
 .vscode/
+
+# test photos carry QRs signed with each environment's own key: regenerate them
+data/test_images/*.jpg

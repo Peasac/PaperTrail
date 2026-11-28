@@ -14,7 +14,7 @@ describe("StatusChip", () => {
     render(<StatusChip tone="red" label="Red: urgent" />);
     const chip = screen.getByText("Red: urgent").parentElement!;
     expect(chip).toHaveAttribute("data-tone", "red");
-    expect(chip.querySelector("svg")).not.toBeNull(); // and an icon
+    expect(chip.querySelector(".mark-red")).not.toBeNull(); // and a shape mark, not colour alone
   });
 });
 

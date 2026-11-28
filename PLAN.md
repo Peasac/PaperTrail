@@ -354,9 +354,9 @@ Payloads hold IDs and numbers, never question text or names.
 - [x] Packets + containers, route plans, QR label PDF (`scripts/print_labels.py`)
 - [x] `POST /scans` with HMAC check, geofence, late sync; runs the alert engine immediately
 - [x] Alert engine with all 7 rules + 30 s safety-net job; `raise_alert` for other modules
-- [ ] `/scan` mobile page: html5-qrcode, geolocation, photo, localStorage offline queue, "N scans waiting" indicator
-- [ ] SealChain HQ map: Leaflet markers with text labels, route lines, alert feed, demo-clock slider (polls every 1–2 s)
-- [ ] Command Centre (HQ): `/summary`, Leak Clock, alert list, counts (screen built; map thumbnail waits for SealChain)
+- [x] `/scan` mobile page: html5-qrcode, geolocation, photo, localStorage offline queue, "N scans waiting" indicator
+- [x] SealChain HQ map: Leaflet markers with text labels, route lines, alert feed, demo-clock slider (polls every 1–2 s)
+- [x] Command Centre (HQ): `/summary`, Leak Clock, alert list, counts, live 3D custody view
 - [x] Tests: each alert type fires on a crafted scenario
 - [x] `scripts/demo_reset.sh` (also clears the demo witness), `scripts/run_local.ps1` / `.sh` (one-command local run on SQLite), `scripts/scan.py` (real API scan from a laptop)
 - [ ] cloudflared tunnel tested on a real phone
@@ -591,4 +591,6 @@ Added columns:
 - Contract additions: `GET /health` returns `password_required`; `GET /ledger` accepts `order=asc|desc`.
 
 **SealChain backend (P1).** Physical-chain data moved from P2 to P1 (`seals/generator.py`, loaded by `python -m app.cli seed`): 6 containers `C-01..C-06` (2 per centre), 30 envelopes `E-4467..E-4496` (E-4471 is in C-01 for centre C212), five-step route timed from the exam start, and pre-recorded scans for the journey so far. A container scan covers its envelopes for the first three checkpoints; opening needs two officials within 10 minutes. New routes: `GET /scans`, `GET /scans/{id}/photo`.
+
+**Design pass (P1).** Four bento templates (`hub`, `atlas`, `ledger`, `poster`; DESIGN.md section 2), status shown with CSS shape marks instead of stock icons, no event names or "synthetic data" labels in the UI (DESIGN.md section 9). Each P2/P3 placeholder already uses its template. Test photos of seal labels: `data/test_images/make_seal_photos.py` (regenerate per environment: the QR is signed with that environment's key).
 

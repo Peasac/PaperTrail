@@ -7,6 +7,7 @@ import { PlaceholderPage } from "@/components/PlaceholderPage";
 export default function QuestionWorkspacePage() {
   return (
     <PlaceholderPage
+      template="ledger"
       contract="PLAN.md 4.4 + 4.6 (GET /copies/{user_code}, rough sheets)"
       tiles={{
         title: "Assigned block, subject and time window",

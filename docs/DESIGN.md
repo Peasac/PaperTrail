@@ -56,7 +56,20 @@ Every screen uses the same format. The top of each page is a bento of up to eigh
 
 A screen may leave out tiles; the grid closes the gap. Never add a ninth tile; move detail into the work area.
 
-### Grid and breakpoints
+### Templates
+
+Four named templates, chosen per screen with `<BentoGrid template="...">`. All of them stack into one column on phones.
+
+| Template | Shape | Used by |
+|---|---|---|
+| `hub` | the format above: title left, hero centre, card and text on the right | Command Centre, Risk Compiler, Forensic Lab |
+| `atlas` | one very wide hero (map or graph) with a narrow rail of title, card, text and CTA on the left | SealChain map, Exposure Graph, Red Team Lab |
+| `ledger` | title and a wide, shorter hero side by side, three equal panels underneath, then the work area | Ledger Explorer, Question Workspace, Phoenix, LeakWatch |
+| `poster` | big hero on the left, title and the main form on the right | Login |
+
+Pick by the screen's job: overview → `hub`, spatial data → `atlas`, records and checks → `ledger`, a single entry point → `poster`. A page can still override areas with `areas={{ md, xl }}` when none fits.
+
+### Grid and breakpoints (`hub`)
 
 Tailwind default breakpoints. The grid is CSS `grid-template-areas` inside `BentoGrid`.
 
@@ -120,22 +133,22 @@ So: **text is ink or umber** on light backgrounds and **paper** on dark ones. Mo
 
 ### Status colours
 
-Every chip is colour **plus icon plus words** (`StatusChip`). The words come from the API's `status_label` / `severity_label`.
+Every chip is colour **plus a shape mark plus words** (`StatusChip`). The words come from the API's `status_label` / `severity_label`. The marks are drawn in CSS (`.mark-*` in `index.css`), not taken from an icon set.
 
-| Meaning | Style | Icon (lucide) | Example label |
+| Meaning | Style | Mark | Example label |
 |---|---|---|---|
-| OK / verified / signed / not our paper | moss fill, ink text | `CircleCheck` | "Chain verified", "Signed" |
-| Info / in transit / processing | steel fill, ink text | `Truck`, `Loader` | "In transit", "Processing" |
-| Neutral / draft / inconclusive / not our paper | mist fill, umber text | `CircleDashed` | "Draft: needs 2 approvals", "Inconclusive" |
-| **Amber** severity | paper fill, 2 px umber outline, umber text | `TriangleAlert` | "Amber: check now" |
-| **Red** severity, and a leak verdict of *real* (about the paper, never a person) | ink fill, paper text | `OctagonAlert` | "Red: urgent", "Real: matches our paper" |
-| Attribution **lead** | paper fill, 1 px ink outline, ink text, *never red* | `Search` | "Lead: needs second evidence" |
+| OK / verified / signed / not our paper | moss fill, ink text | filled dot | "Chain verified", "Signed" |
+| Info / in transit / processing | steel fill, ink text | ring | "In transit", "Processing" |
+| Neutral / draft / inconclusive / not our paper | mist fill, umber text | dashed ring | "Draft: needs 2 approvals", "Inconclusive" |
+| **Amber** severity | paper fill, 2 px umber outline, umber text | triangle | "Amber: check now" |
+| **Red** severity, and a leak verdict of *real* (about the paper, never a person) | ink fill, paper text | filled square | "Red: urgent", "Real: matches our paper" |
+| Attribution **lead** | paper fill, 1 px ink outline, ink text, *never red* | diamond | "Lead: needs second evidence" |
 
-Amber and red differ in **shape** (outline vs solid), **icon** and **words**, not just hue. The code → tone maps live in `frontend/src/lib/status.ts`; use them rather than choosing tones per page.
+Amber and red differ in **shape** (outline vs solid chip, triangle vs square mark) and **words**, not just hue. The code → tone maps live in `frontend/src/lib/status.ts`; use them rather than choosing tones per page.
 
 ### Charts and maps
 
-- Chart series order: steel, moss, umber, ink, mist. "Ours vs baseline" charts: **ours = moss**, baselines = umber and mist. Any chart from simulations is captioned "From our synthetic Red Team runs".
+- Chart series order: steel, moss, umber, ink, mist. "Ours vs baseline" charts: **ours = moss**, baselines = umber and mist. Simulation charts are captioned "From our Red Team runs" with the run count.
 - Leaflet uses OpenStreetMap tiles with a CSS filter (`grayscale(1) sepia(.25) contrast(.9)`) so the map sits inside the palette. Markers are shapes plus text labels: circle = OK, triangle = amber, octagon = red, each with the packet ID beside it.
 
 ---
@@ -163,11 +176,10 @@ Times are stored UTC and **shown in IST** with the suffix: `12:52 IST`.
 - **Top navigation bar** (the format's Navigation strip):
   - left: `PAPERTRAIL` wordmark (Michroma) + tagline on `xl`
   - centre: groups following the pipeline: **Setting** (Question Workspace, Exposure Graph) · **Assembly** (Risk Compiler, Phoenix) · **Custody** (SealChain map, Scanner) · **Forensics** (LeakWatch, Forensic Lab, Red Team Lab) · **Ledger** (Ledger Explorer)
-  - right: `DemoClock` (IST, mono, shows "+50 min" when fast-forwarded), `RoleBadge` (code + role), DPDP notice link
+  - right: `DemoClock` (IST, mono, shows "+50 min" when fast-forwarded), `RoleBadge` (code + role), "Privacy notice" and "Log out" as words
 - **Phones:** the bar shows the wordmark, the clock and a menu button that opens a full-screen sheet with the same groups.
 - **Role-based:** the nav only shows screens the logged-in role can open (matching the API roles in PLAN.md section 4). The Command Centre is home for `official`, `investigator` and `admin`; insiders land on their Question Workspace.
 - **`/scan`** has its own shell: no nav groups, full-screen camera, a big Scan button, the GPS accuracy readout and the offline queue indicator ("3 scans waiting to sync"). No 3D.
-- A thin footer line on every page: "All data is synthetic."
 
 ---
 
@@ -184,8 +196,8 @@ Times are stored UTC and **shown in IST** with the suffix: `12:52 IST`.
 
 | Screen | Scene | What it reinforces (always also shown in text) |
 |---|---|---|
-| Login | Stack of sealed exam papers slowly rotating, a fine line tracing a path around them | The brand: "Every paper leaves a trail" |
-| Command Centre | A sealed envelope with its QR seal; the seal ring turns ink when a red alert is open | Live custody state |
+| Login | Question papers leave the setter's stack one by one and travel along a drawn trail into a sealed container | The idea: every hand-off leaves a record |
+| Command Centre | **Live custody chain**: press, warehouse and centres placed as on the map; containers move along their routes (estimated between scans, labelled "est."); envelopes stack at their centre, moss when opened, ink with a pulse and their code when an urgent alert is open | Where every packet is and which ones need attention |
 | Ledger Explorer | A chain of blocks; on a failed verify the bad block cracks and every later link dims | Hash chain and `first_bad_seq` |
 | Risk Compiler | One tower per insider; towers drop below a translucent cap plane after Compile | Worst exposure vs the cap |
 | Forensic Lab | A paper sheet with a helix of variant positions; matched positions light up | Matches and variants |
@@ -225,7 +237,7 @@ Everything lives in `frontend/src/components/`. P2 and P3 use these rather than 
 | `AppShell`, `TopNav`, `MobileNav` | Layout shell, role-based navigation |
 | `BentoGrid`, `Tile` | The grid and its tiles (`title`, `hero`, `card`, `text`, `media`, `body`, `cta` areas) plus `WorkArea` |
 | `StatTile` | Big number + label + unit; prop `illustrative` adds the "illustrative" tag (rule 7) |
-| `StatusChip` | Colour + icon + text from a status code and its label |
+| `StatusChip`, `StatusMark` | Colour + shape mark + text from a status code and its label |
 | `SeverityBadge`, `AlertCard`, `AlertFeed` | Alert display; feed polls through `src/api/` hooks |
 | `NoticeBanner` | The attribution notice. Not dismissible. Required on every attribution view |
 | `IllustrativeTag` | Small "illustrative" marker for numbers not computed from our data |
@@ -244,20 +256,20 @@ Everything lives in `frontend/src/components/`. P2 and P3 use these rather than 
 
 Which tile holds what. Owners from PLAN.md section 1.
 
-| Screen (owner) | Title | Hero | Card | Text | Media | Body | CTA | Work area |
+| Screen (owner, template) | Title | Hero | Card | Text | Media | Body | CTA | Work area |
 |---|---|---|---|---|---|---|---|---|
-| Login (P1) | "PaperTrail" + tagline | Paper-stack scene | DPDP notice | What the demo is | | | Role picker | |
-| Command Centre (P1) | Exam + **Leak Clock** | Envelope scene | Live alerts | Counts | Map thumbnail | Latest ledger events | Open SealChain map | |
-| SealChain map (P1) | Packets in transit / opened | **Leaflet map** | Alert feed | Selected packet route | | Handlers | Demo-clock slider | Scan list |
+| Login (P1, poster) | "PaperTrail" + tagline | Paper-stack scene | DPDP notice | What the demo is | | | Role picker | |
+| Command Centre (P1, hub) | Exam + **Leak Clock** | Live custody scene | Live alerts | Counts | Needs attention | Latest ledger events | Open the custody map | |
+| SealChain map (P1, atlas) | Packets in transit / opened | **Leaflet map** | Alert feed | Selected packet route | | Handlers | Demo-clock slider | Scan list |
 | Scanner `/scan` (P1) | own mobile shell (section 5) | | | | | | | |
-| Ledger Explorer (P1) | Events + verify status | Chain scene | Verify result | Checkpoints and witness | | | Verify / Tamper (demo) | Event timeline |
-| Question Workspace (P2) | Assigned block + window | | Rough sheets | Overlay notice | | | Request sheet | Questions |
-| Exposure Graph (P2) | Person selected | **Cytoscape graph** | At-risk questions | Legend | | | Clear selection | |
-| Risk Compiler (P2) | Worst exposure % | Towers scene | Approvals (n of 2) | Blueprint check | Exposure chart | | Compile / Approve | Chosen questions |
-| Phoenix (P2) | Quarantined count | Rebuild scene | Advisor recommendation | Blueprint check | | Approvals | Rebuild / Approve | Old vs new diff |
-| LeakWatch (P3) | Items today | | Latest verdicts | Source status | Latest image | | Run now | Feed table |
-| Forensic Lab (P3) | Verdict | Helix scene | **Leads + NoticeBanner** | Decoded booklet chain | Leak preview | OCR text | Upload / Send to Phoenix / Export evidence | Matches table |
-| Red Team Lab (P3) | Attack chosen | Attack scene | Layers survived | Attribution held? | Before / after | | Run attack / Monte Carlo | Monte Carlo charts |
+| Ledger Explorer (P1, ledger) | Events + verify status | Chain scene | Verify result | Checkpoints and witness | | | Verify / Tamper (demo) | Event timeline |
+| Question Workspace (P2, ledger) | Assigned block + window | | Rough sheets | Overlay notice | | | Request sheet | Questions |
+| Exposure Graph (P2, atlas) | Person selected | **Cytoscape graph** | At-risk questions | Legend | | | Clear selection | |
+| Risk Compiler (P2, hub) | Worst exposure % | Towers scene | Approvals (n of 2) | Blueprint check | Exposure chart | | Compile / Approve | Chosen questions |
+| Phoenix (P2, ledger) | Quarantined count | Rebuild scene | Advisor recommendation | Blueprint check | | Approvals | Rebuild / Approve | Old vs new diff |
+| LeakWatch (P3, ledger) | Items today | | Latest verdicts | Source status | Latest image | | Run now | Feed table |
+| Forensic Lab (P3, hub) | Verdict | Helix scene | **Leads + NoticeBanner** | Decoded booklet chain | Leak preview | OCR text | Upload / Send to Phoenix / Export evidence | Matches table |
+| Red Team Lab (P3, atlas) | Attack chosen | Attack scene | Layers survived | Attribution held? | Before / after | | Run attack / Monte Carlo | Monte Carlo charts |
 
 ---
 
@@ -267,7 +279,8 @@ Which tile holds what. Owners from PLAN.md section 1.
 - **Never** in UI, reports or variable names: *guilty, culprit, criminal, suspect, accused, leaker*. Say **lead**, **source candidate**, **needs second evidence**.
 - Alerts describe what happened to a packet or event: "E-4471 opened 50 min early by one official", not "O-02 tampered".
 - Unmeasured numbers carry `IllustrativeTag`. Simulation results say "from our synthetic Red Team runs".
-- Footer on every page: "All data is synthetic."
+- No event or competition names, and no "synthetic data" / "demo data" labels in the interface. (The data is synthetic; the docs and slides say so, the product does not.)
+- **Icons:** only functional ones (menu, close, chevrons). Actions are named in words ("Record scan", "Checkpoint now"); statuses use the shape marks. No decorative icon sets.
 
 ---
 

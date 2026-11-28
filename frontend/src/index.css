@@ -31,23 +31,44 @@
 
   /* ---------------------------------------------------------------- bento grid
      DESIGN.md section 2. Areas: title hero card text media body cta.
-     Phones: one column in reading order. md-lg: 6 columns. xl: 12 columns.
-     A page can override the templates with --bento-md / --bento-xl. */
+     Four named templates (data-template), all one column on phones:
+       hub     Command Centre and other overview screens (default)
+       atlas   map or graph led: one very wide hero with a side rail
+       ledger  wide hero beside the title, three panels underneath
+       poster  big hero on the left, title and action on the right (login)
+     A page can still override with --bento-base / --bento-md / --bento-xl. */
   .bento {
     display: grid;
     gap: 10px;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: var(--bento-base, "title" "hero" "card" "cta" "text" "media" "body");
+    grid-template-areas: var(--bento-base, var(--t-base));
+    --t-base: "title" "hero" "card" "cta" "text" "media" "body";
+  }
+  .bento[data-template="atlas"] {
+    --t-base: "title" "hero" "cta" "card" "text" "media" "body";
+  }
+  .bento[data-template="poster"] {
+    --t-base: "title" "cta" "hero" "card" "text";
   }
   @media (min-width: 768px) {
     .bento {
       gap: 12px;
       grid-template-columns: repeat(6, minmax(0, 1fr));
-      grid-template-areas: var(
-        --bento-md,
-        "title title title hero hero hero" "media media media hero hero hero"
-          "card card card text text text" "body body body cta cta cta"
-      );
+      grid-template-areas: var(--bento-md, var(--t-md));
+      --t-md: "title title title hero hero hero" "media media media hero hero hero"
+        "card card card text text text" "body body body cta cta cta";
+    }
+    .bento[data-template="atlas"] {
+      --t-md: "title title title title cta cta" "hero hero hero hero hero hero"
+        "card card card text text text" "media media media body body body";
+    }
+    .bento[data-template="ledger"] {
+      --t-md: "title title title hero hero hero" "card card card hero hero hero"
+        "text text text cta cta cta";
+    }
+    .bento[data-template="poster"] {
+      --t-md: "title title title cta cta cta" "hero hero hero cta cta cta"
+        "card card card text text text";
     }
   }
   @media (min-width: 1280px) {
@@ -55,14 +76,34 @@
       gap: 16px;
       grid-template-columns: repeat(12, minmax(0, 1fr));
       grid-template-rows: repeat(5, minmax(88px, auto));
-      grid-template-areas: var(
-        --bento-xl,
+      grid-template-areas: var(--bento-xl, var(--t-xl));
+      --t-xl: "title title title title hero hero hero hero hero card card card"
         "title title title title hero hero hero hero hero card card card"
-          "title title title title hero hero hero hero hero card card card"
-          "media media media . hero hero hero hero hero text text text"
-          "body body body . hero hero hero hero hero text text text"
-          "body body body . hero hero hero hero hero cta cta cta"
-      );
+        "media media media . hero hero hero hero hero text text text"
+        "body body body . hero hero hero hero hero text text text"
+        "body body body . hero hero hero hero hero cta cta cta";
+    }
+    .bento[data-template="atlas"] {
+      grid-template-rows: auto repeat(4, minmax(88px, auto));
+      --t-xl: "title title title hero hero hero hero hero hero hero hero hero"
+        "card card card hero hero hero hero hero hero hero hero hero"
+        "card card card hero hero hero hero hero hero hero hero hero"
+        "text text text hero hero hero hero hero hero hero hero hero"
+        "cta cta cta hero hero hero hero hero hero hero hero hero";
+    }
+    .bento[data-template="ledger"] {
+      grid-template-rows: repeat(2, minmax(120px, auto)) auto;
+      --t-xl: "title title title title title hero hero hero hero hero hero hero"
+        "title title title title title hero hero hero hero hero hero hero"
+        "card card card card text text text text cta cta cta cta";
+    }
+    .bento[data-template="poster"] {
+      grid-template-rows: repeat(5, minmax(88px, auto));
+      --t-xl: "hero hero hero hero hero hero hero title title title title title"
+        "hero hero hero hero hero hero hero title title title title title"
+        "hero hero hero hero hero hero hero cta cta cta cta cta"
+        "hero hero hero hero hero hero hero cta cta cta cta cta"
+        "card card card text text text text cta cta cta cta cta";
     }
   }
 
@@ -77,6 +118,64 @@
   @media (min-width: 1280px) {
     .hero-height {
       min-height: 56vh;
+    }
+  }
+  .bento[data-template="atlas"] .hero-height {
+    min-height: 52vh;
+  }
+  @media (min-width: 1280px) {
+    .bento[data-template="atlas"] .hero-height {
+      min-height: 72vh;
+    }
+    .bento[data-template="ledger"] .hero-height {
+      min-height: 38vh;
+    }
+  }
+
+  /* ---------------------------------------------------------------- status marks
+     Shape is the second signal after the words (CLAUDE.md rule 8); no stock icons. */
+  .mark {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 0.6rem;
+    height: 0.6rem;
+  }
+  .mark-ok {
+    border-radius: 9999px;
+    background: currentColor;
+  }
+  .mark-info {
+    border-radius: 9999px;
+    border: 2px solid currentColor;
+  }
+  .mark-neutral {
+    border-radius: 9999px;
+    border: 1.5px dashed currentColor;
+  }
+  .mark-amber {
+    background: currentColor;
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    width: 0.7rem;
+  }
+  .mark-red {
+    background: currentColor;
+  }
+  .mark-lead {
+    border: 1.5px solid currentColor;
+    transform: rotate(45deg) scale(0.85);
+  }
+  .spinner {
+    display: inline-block;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 9999px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
     }
   }
 

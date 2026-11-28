@@ -3,7 +3,6 @@
  * Timeline, verify, checkpoints and witness, and the DEMO_MODE tamper button.
  */
 import { useState, type FormEvent } from "react";
-import { ChevronLeft, ChevronRight, Hammer, RefreshCw, ShieldCheck, Stamp } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { useHealth } from "@/api/platform";
 import {
@@ -76,7 +75,7 @@ function TamperForm() {
         <Button
           type="submit"
           variant="danger"
-          icon={Hammer}
+
           loading={tamper.isPending}
           className="flex-1"
         >
@@ -179,17 +178,7 @@ export default function LedgerExplorerPage() {
 
   return (
     <>
-      <BentoGrid
-        areas={{
-          md: '"title title title hero hero hero" "card card card hero hero hero" "text text text cta cta cta"',
-          xl:
-            '"title title title title hero hero hero hero hero card card card" ' +
-            '"title title title title hero hero hero hero hero card card card" ' +
-            '"text text text text hero hero hero hero hero card card card" ' +
-            '"text text text text hero hero hero hero hero cta cta cta" ' +
-            '"text text text text hero hero hero hero hero cta cta cta"',
-        }}
-      >
+      <BentoGrid template="ledger">
         <Tile area="title" label="Witness Ledger">
           <TileLabel>Witness Ledger</TileLabel>
           <h1 className="display text-[1.75rem] md:text-display-lg">Flight recorder</h1>
@@ -250,7 +239,7 @@ export default function LedgerExplorerPage() {
               )}
               <Button
                 variant="secondary"
-                icon={RefreshCw}
+
                 loading={verify.isFetching}
                 onClick={() => verify.refetch()}
               >
@@ -273,7 +262,7 @@ export default function LedgerExplorerPage() {
                 {v.checkpoints.witness_reachable === false ? (
                   <StatusChip tone="neutral" label="Witness unreachable" />
                 ) : (
-                  <StatusChip tone="info" icon={ShieldCheck} label="Witness reachable" />
+                  <StatusChip tone="info" label="Witness reachable" />
                 )}
               </div>
               {v.checkpoints.reason && <p className="text-umber">{v.checkpoints.reason}</p>}
@@ -308,12 +297,7 @@ export default function LedgerExplorerPage() {
         <Tile area="cta" label="Actions">
           <div className="flex flex-col gap-3">
             {isAdmin && (
-              <Button
-                icon={Stamp}
-                loading={createCp.isPending}
-                onClick={() => createCp.mutate()}
-                full
-              >
+              <Button loading={createCp.isPending} onClick={() => createCp.mutate()} full>
                 Checkpoint now
               </Button>
             )}
@@ -376,11 +360,11 @@ export default function LedgerExplorerPage() {
               <Button
                 variant="ghost"
                 size="sm"
-                icon={ChevronLeft}
+
                 disabled={pages.length <= 1}
                 onClick={() => setPages((p) => p.slice(0, -1))}
               >
-                Newer
+                ← Newer
               </Button>
               <span className="text-xs text-umber">Newest first · {PAGE} per page</span>
               <Button
@@ -389,7 +373,7 @@ export default function LedgerExplorerPage() {
                 disabled={!events.data.next_seq}
                 onClick={() => setPages((p) => [...p, events.data!.next_seq ?? undefined])}
               >
-                Older <ChevronRight aria-hidden className="size-4" />
+                Older →
               </Button>
             </div>
           </>

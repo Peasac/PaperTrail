@@ -1,6 +1,5 @@
 /** Mono codes and shortened hashes with copy (DESIGN.md section 4). Owner: P1. */
 import { useState } from "react";
-import { Check, Copy } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { shortHash } from "@/lib/format";
 
@@ -45,13 +44,9 @@ export function HashText({
         type="button"
         onClick={copy}
         aria-label={copied ? `Copied ${label}` : `Copy ${label}`}
-        className="rounded p-1 text-umber hover:bg-mist hover:text-ink"
+        className="rounded px-1 text-[0.8em] text-umber underline-offset-2 hover:text-ink hover:underline"
       >
-        {copied ? (
-          <Check aria-hidden className="size-3.5" />
-        ) : (
-          <Copy aria-hidden className="size-3.5" />
-        )}
+        {copied ? "copied" : "copy"}
       </button>
     </span>
   );
