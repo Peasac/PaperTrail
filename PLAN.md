@@ -1,0 +1,466 @@
+# PLAN.md: PaperTrail build plan (3 people)
+
+This file splits the build between three people and fixes every **contract** between them up front: HTTP routes with inputs and outputs, the Python functions one person's module calls in another's, and the ledger event names. If everyone builds to these contracts, each person can work alone and integration is mostly wiring.
+
+Read with: [`PAPERTRAIL_PROJECT_GUIDE.md`](PAPERTRAIL_PROJECT_GUIDE.md) (full design) and [`CLAUDE.md`](CLAUDE.md) (rules). The rules in CLAUDE.md apply to every task here.
+
+---
+
+## Contents
+
+1. Who owns what
+2. Working agreement (how we avoid stepping on each other)
+3. Shared conventions for every route
+4. HTTP route contracts
+5. Python cross-module contracts
+6. Ledger event catalogue
+7. Per-person task lists
+8. Timeline and integration checkpoints
+9. Demo script ownership
+10. Definition of done
+
+---
+
+## 1. Who owns what
+
+Each person owns a **vertical slice**: backend package, its routes, its tests **and** its frontend screens. That way nobody waits on a separate frontend person.
+
+| | **P1: Platform & Custody** | **P2: Paper & DNA** | **P3: Forensics & Watch** |
+|---|---|---|---|
+| Modules | Witness Ledger (4), SealChain (9) | ExposureGuard (1), Risk Compiler (2), PaperDNA (3), Phoenix (7) | LeakRadar (5), Attribution (6), Red Team Lab & Evidence Desk (8), LeakWatch (10) |
+| Backend packages | `core/`, `db/`, `ledger/`, `seals/`, `main.py`, `witness/` | `exposure/`, `compiler/`, `dna/`, `phoenix/` | `radar/`, `attribution/`, `redteam/`, `evidence/`, `watch/` |
+| Also owns | Docker Compose, `.env.example`, auth, demo clock, DB models + migrations, CI checks, `scripts/` | `data/generate.py`, seeds, `python -m app.cli seed`, public corpus | `data/feed/`, our test Telegram channel, Monte Carlo + τ calibration |
+| Frontend | App shell, router, theme, `src/api/` client, Login, Command Centre (HQ), SealChain HQ map, `/scan`, Ledger Explorer | Question Workspace, Exposure Graph, Risk Compiler, Phoenix | Forensic Lab, LeakWatch feed, Red Team Lab, evidence export button |
+| Demo steps | 1, 7, 9 | 2, 3, 4, 6 | 5, 8, 10 |
+
+---
+
+## 2. Working agreement
+
+1. **Contracts first (H0–2).** This file is the contract. Changing a route or function signature after H2 needs a message in the team chat and an edit to this file in the same PR.
+2. **Stubs by H6.** Every route in section 4 exists by H6 and returns realistic **fixture JSON** with the final shape, even if the logic is fake. Frontends build against stubs, so nobody waits for real logic.
+3. **Types from OpenAPI.** P1 adds `npm run gen:api`, which runs `openapi-typescript http://localhost:8000/openapi.json -o src/api/schema.ts`. Rerun it after any schema change. Never hand-write response types.
+4. **Shared files have one owner.**
+   - `db/models.py` and migrations: **P1**. Others ask for a column and P1 adds it (fast turnaround, same hour).
+   - `core/*`, `main.py` router registration, `frontend/src/api/client.ts`, theme, router: **P1**.
+   - Each person adds their own hooks in `frontend/src/api/<module>.ts`.
+5. **Branches and PRs.** `p1/<topic>`, `p2/<topic>`, `p3/<topic>`. Small PRs into `main`. Each PR is reviewed by one other person (P1→P2, P2→P3, P3→P1). `pytest -q`, `ruff check .`, `npm run lint` and `npm run typecheck` pass before merge.
+6. **No cross-package imports except section 5.** If you need something from another person's module, it goes through a function listed in section 5 (or you add one there first).
+
+---
+
+## 3. Shared conventions for every route
+
+- Prefix: `/api`. JSON in and out unless marked *multipart* or *PDF*.
+- Auth: `Authorization: Bearer <jwt>` on every route except `POST /auth/login`, `POST /tipline` and `GET /health`. The **Roles** column below is enforced with a FastAPI dependency `require_role(...)` from `core/security.py`.
+- Roles: `setter`, `moderator`, `translator`, `printer`, `controller`, `official`, `investigator`, `admin` (shown as **HQ** in the UI).
+- Times: ISO 8601 UTC strings (`"2026-12-05T06:30:00Z"`). The UI converts to IST.
+- IDs: UUID strings internally. People are shown by `user_code` (`T-07`), packets by `packet_id` (`E-4471`), booklets by `booklet_id` (32-bit int).
+- Errors: FastAPI default `{"detail": "..."}`, or `{"detail": {"rule": "...", "message": "..."}}` for rule violations. Codes: `400` bad input, `401` no token, `403` wrong role or `DEMO_MODE` off, `404` not found, `409` rule blocked.
+- Every status the UI shows comes with a text label (`status` + `status_label`), so colour is never the only signal.
+- Every write route appends a ledger event (section 6) in the same transaction.
+- Long-running work (leak processing) returns `202` and the client **polls** the GET route (we use polling everywhere, no WebSockets).
+
+---
+
+## 4. HTTP route contracts
+
+Shapes are written as compact JSON-like sketches. `?` marks optional fields. `[...]` means a list of the shape shown.
+
+### 4.1 Platform (P1)
+
+| Method & path | Roles | Input | Output |
+|---|---|---|---|
+| `GET /health` | none | | `{ok: true, db: true, witness: true, demo_mode: bool}` |
+| `POST /auth/login` | none | `{role, user_code?}` (no `user_code`: first user with that role) | `{access_token, token_type: "bearer", user: User}` |
+| `GET /users` | any | `?role` | `[User]` |
+| `GET /users/{code}` | any | | `User` |
+| `GET /demo/clock` | any | | `{now, offset_minutes, demo_mode}` |
+| `POST /demo/clock` | admin | `{action: "advance"\|"set"\|"reset", minutes?, at?}` | `{now, offset_minutes, alerts_raised: [Alert]}` (runs the alert engine immediately) |
+| `GET /summary` | official, investigator, admin | | `{now, leak_clock: {first_seen_at?, first_lead_at?, rebuilt_at?, minutes?}, counts: {alerts_red, alerts_amber, packets_in_transit, packets_opened, leaks_today}, worst_exposure_pct?, latest_alerts: [Alert]}` |
+
+`User = {id, code, display_name, role, subject?, active}`
+
+### 4.2 Witness Ledger (P1)
+
+| Method & path | Roles | Input | Output |
+|---|---|---|---|
+| `GET /ledger` | investigator, admin | `?from_seq&to_seq&type&object_id&limit=100` | `{events: [LedgerEvent], next_seq?}` |
+| `GET /ledger/verify` | investigator, admin | | `{ok, checked, first_bad_seq?, reason?, checkpoints: {ok, total, last?: Checkpoint}}` |
+| `POST /ledger/checkpoint` | admin | | `Checkpoint` (also sent to witness) |
+| `GET /ledger/checkpoints` | investigator, admin | | `[Checkpoint]` |
+| `POST /demo/tamper` | admin, `DEMO_MODE` only | `{seq, field: "payload"\|"actor_id"\|"at", value}` | `{ok, seq, note: "row edited directly; run verify"}` |
+
+`LedgerEvent = {seq, at, actor_code, type, object_type, object_id, payload, prev_hash, hash, signature}`
+`Checkpoint = {id, from_seq, to_seq, merkle_root, signature, sent_to_witness_at?, witness_ack?}`
+
+**Witness service** (separate app, port 8100, P1):
+- `POST /checkpoints`: input `{from_seq, to_seq, merkle_root, signature, public_key}`, output `{id, received_at}`
+- `GET /checkpoints`: output `[{id, from_seq, to_seq, merkle_root, signature, received_at}]`
+
+### 4.3 SealChain (P1)
+
+| Method & path | Roles | Input | Output |
+|---|---|---|---|
+| `POST /packets/generate` | admin, printer | `{paper_id, envelopes_per_container?: 5}` | `{packets: [{packet_id, type, parent_id?, centre_id}], labels_pdf_url}` |
+| `GET /packets/labels.pdf` | admin, printer | `?paper_id` | PDF of QR labels |
+| `GET /packets/status` | official, investigator, admin | | `{now, packets: [PacketStatus]}` (HQ map polls this every 1–2 s) |
+| `GET /packets/{packet_id}` | official, investigator, admin | | `PacketStatus + {scans: [Scan], handlers: [Handler]}` |
+| `POST /scans` | official, controller, printer | *multipart*: `qr_payload, lat, lng, accuracy_m, device_time, device_id, photo?, queued_offline?: bool` | `{scan_id, packet_id?, sig_valid, checkpoint_name?, late_sync, alerts_raised: [Alert]}` |
+| `GET /alerts` | official, investigator, admin | `?since&severity&packet_id&open_only` | `[Alert]` (polled every 1–2 s) |
+| `POST /alerts/{id}/ack` | official, admin | `{note?}` | `Alert` |
+
+```
+PacketStatus = {packet_id, type: "envelope"|"container", parent_id?, centre_id, centre_name,
+                status: "at_press"|"in_transit"|"at_centre"|"opened"|"alert", status_label,
+                last_scan?: {lat, lng, at, checkpoint_name, user_code},
+                next_checkpoint?: {name, window_start, window_end},
+                route: [{seq, name, lat, lng, radius_m, window_start, window_end, kind: "handoff"|"open", required_scanners, done}]}
+Scan    = {id, checkpoint_name?, user_code, device_id, lat, lng, accuracy_m, device_time, server_time, sig_valid, late_sync, photo_url?}
+Handler = {user_code, role, first_scan_at, last_scan_at, checkpoint_names: [str]}
+Alert   = {id, kind: "missed_scan"|"opening_not_scanned"|"opened_early"|"wrong_place"|"duplicate_qr"|"single_official"|"invalid_signature"|"rough_sheet_mismatch"|"leak_match",
+           severity: "amber"|"red", severity_label, packet_id?, user_code?, leak_id?, message, created_at, acknowledged_by?}
+```
+
+`Alert` is shared: P2 raises `rough_sheet_mismatch` and P3 raises `leak_match` through `seals.alerts.raise_alert(...)` (section 5).
+
+### 4.4 ExposureGuard (P2)
+
+| Method & path | Roles | Input | Output |
+|---|---|---|---|
+| `POST /assignments` | admin | `{user_code, stage: "set"\|"moderate"\|"translate"\|"print", subject, block_id, window_start, window_end}` | `201 {assignment: Assignment, projected_exposure_pct}` or `409 {detail: {rule: "exposure_cap"\|"role_separation"\|"window_overlap", message, projected_exposure_pct?}}` |
+| `GET /assignments` | admin, investigator | `?user_code` | `[Assignment]` |
+| `POST /sessions/start` | insider roles | `{device_label, room_id}` | `{session_id, token}` |
+| `POST /access` | insider roles | `{session_id, question_id, action: "view"\|"edit"\|"approve"\|"translate"\|"export_attempt", dwell_ms?}` | `{allowed, event_id, reason?}` |
+| `GET /exposure/matrix` | investigator, admin | `?paper_id` | `{seen: {user_code: [question_id]}, paper_share?: {user_code: pct}}` |
+| `GET /exposure/graph` | investigator, admin | `?user_code` | `{nodes: [{id, type: "person"\|"question"\|"session"\|"device"\|"room", label}], edges: [{source, target, type}]}` (Cytoscape-ready) |
+| `POST /rough-sheets/issue` | admin, official | `{user_code, count}` | `{serials: [str]}` |
+| `POST /rough-sheets/return` | admin, official | `{user_code, serials: [str]}` | `{returned: int, missing: [str], alert?: Alert}` |
+| `GET /behaviour/scores` | investigator, admin | | `[{user_code, score_0_1, features: {dwell_ratio, off_hours_share, new_devices, out_of_scope, export_attempts}}]` |
+
+`Assignment = {id, user_code, stage, subject, block_id, window_start, window_end, status}`
+
+### 4.5 Risk Compiler and Phoenix (P2)
+
+| Method & path | Roles | Input | Output |
+|---|---|---|---|
+| `POST /papers/compile` | admin | `{exam_id, n_questions: 45, blueprint: {subject: {min, max}}, difficulty: {min, max}, cap_pct?: 20, exclusions?: [question_id], time_limit_s?: 10}` | `{paper: Paper, per_user: [{user_code, exposure_pct}], baselines: {random: {worst_exposure_pct}, normal: {worst_exposure_pct}}, solve_ms}` |
+| `GET /papers` | official, admin | `?exam_id` | `[Paper]` |
+| `GET /papers/{id}` | official, admin | | `Paper + {questions: [{question_id, subject, topic, difficulty, marks}]}` |
+| `POST /papers/{id}/approve` | official | `{decision: "approve"\|"reject", note?}` | `{paper: Paper, approvals: [{approver_code, decision, at}], approvals_needed: 2}` (status flips to `signed` at 2) |
+| `POST /phoenix/quarantine` | investigator, admin | `{question_ids: [id], include_family: true, reason, leak_id?}` | `{quarantined: [question_id], families: [family_id]}` |
+| `GET /phoenix/quarantine` | investigator, admin | | `[{question_id, family_id, reason, leak_id?, at}]` |
+| `POST /phoenix/rebuild/{paper_id}` | admin | `{advisor_inputs?: {spread: "one_centre"\|"several_centres"\|"national", beneficiaries_identifiable: bool, days_to_admission: int}}` | `{new_paper: Paper, diff: {removed: [question_id], added: [question_id]}, blueprint_check: {ok, details: [{rule, ok, value}]}, advisor: Advisor}` |
+
+```
+Paper   = {id, exam_id, version, status: "draft"|"signed"|"revoked", status_label, question_ids: [id],
+           worst_exposure_pct, worst_user_code, signed_hash?, created_at}
+Advisor = {recommendation: "score_out"|"retest_centre"|"full_cancellation"|"postpone", recommendation_label,
+           scores: {exposed_share, spread, source_position, beneficiaries, calendar_cost}, explanation}
+```
+
+### 4.6 PaperDNA (P2)
+
+| Method & path | Roles | Input | Output |
+|---|---|---|---|
+| `POST /codebook/generate` | admin | `{seed: 42, min_hamming: 8, decoys_per_user: 2}` | `{users, positions, min_distance_achieved, decoys_assigned}` |
+| `GET /copies/{user_code}` | that user, admin | | `{user_code, session_token, overlay_text, questions: [{question_id, number, text, options: [str]}]}` (never reveals which items are decoys or which variant this is) |
+| `GET /copies/{user_code}.pdf` | admin | | PDF of the insider copy |
+| `POST /booklets/generate/{paper_id}` | admin, printer | `{seed: 42}` | `{count, sets: ["A","B","C","D"], pdf_url, sample_booklet_ids: [int]}` |
+| `GET /booklets/{booklet_id}` | investigator, admin | | `Booklet` |
+| `POST /booklets/verify-qr` | investigator, admin | `{qr_payload}` | `{valid, booklet_id?}` |
+
+`Booklet = {booklet_id, paper_id, set_code, centre_id, centre_name, room, envelope_id, printed_at}`
+
+### 4.7 LeakRadar and Attribution (P3)
+
+| Method & path | Roles | Input | Output |
+|---|---|---|---|
+| `POST /leaks` | investigator, admin | *multipart*: `file?` (image/pdf) or `text?`, `source: "upload"`, `source_ref?` | `202 {leak_id, sha256, duplicate_of?, status: "processing"}` |
+| `GET /leaks` | investigator, admin | `?limit=50` | `[LeakSummary]` |
+| `GET /leaks/{id}` | investigator, admin | | `Leak` (client polls until `status` is `done` or `failed`) |
+| `GET /leaks/{id}/attribution` | investigator, admin | | `Attribution` |
+
+```
+LeakSummary = {leak_id, source, source_ref?, first_seen_at, status, verdict?: {label, label_text}, matched_count}
+Leak = LeakSummary + {sha256, phash, file_url?, ocr_text,
+       decoded: {qr_valid?, booklet_id?, trustmark_payload?},
+       booklet?: Booklet,
+       matches: [{leak_q_index, leak_text, question_id, family_id, variant_index?, option_perm?, similarity, guessability, is_decoy_hit}],
+       verdict: {label: "real"|"not_our_paper"|"inconclusive", label_text, reason}}
+Attribution = {leak_id, status: "lead"|"inconclusive", status_label, tau_log10,
+       notice: "Lead only. Acting on a person needs a second, independent piece of evidence.",
+       ranked: [{rank, user_code, log10_lr, coverage, prior_mult, coalition_flag,
+                 contributions: {variants_log10, option_order_log10, decoy_log10, prior_log10}}],
+       booklet_chain?: {booklet: Booklet, envelope: PacketStatus, handlers: [Handler]}}
+```
+
+Status `lead` only when the top entry has `log10_lr ≥ tau_log10` and `coverage ≥ 0.8`; otherwise `inconclusive` with the top 3.
+
+### 4.8 LeakWatch (P3)
+
+| Method & path | Roles | Input | Output |
+|---|---|---|---|
+| `POST /watch/run` | admin | `{sources?: ["telegram","feed","tipline"]}` | `{fetched, new_items, leak_ids: [id], errors: [{source, message}]}` |
+| `GET /watch/feed` | investigator, admin | `?since` | `[LeakSummary]` (polled every 5 s) |
+| `GET /watch/status` | admin | | `{interval_minutes, exam_day_mode, last_run_at?, sources: [{name, ok, cursor?, last_error?}]}` |
+| `POST /tipline` | none (public) | *multipart*: `file`, `note?` | `{receipt_id, message: "Thank you. Your tip was received."}` |
+
+### 4.9 Red Team Lab and Evidence Desk (P3)
+
+| Method & path | Roles | Input | Output |
+|---|---|---|---|
+| `GET /redteam/attacks` | investigator, admin | | `[{name, label, description, targets: ["insider_copy","booklet"]}]` |
+| `POST /redteam/attack` | investigator, admin | `{attack, target: {kind: "insider_copy", user_code} \| {kind: "booklet", booklet_id}, seed: 1}` | `{artifact_url, preview_text?, leak_id, layers_survived: {variants, option_order, decoy, qr, trustmark, order_set}, attribution_held, top?: {user_code, log10_lr, status}}` |
+| `POST /redteam/montecarlo` | investigator, admin | `{attack, n: 200, seed: 1}` | `{attack, n, top1_accuracy, false_lead_rate, inconclusive_rate, tau_log10, distributions: {planted_source: [log10_lr], others: [log10_lr]}}` |
+| `POST /redteam/calibrate` | admin | `{n: 1000, target_false_lead_rate: 0.001, seed: 1}` | `{tau_log10, achieved_false_lead_rate}` |
+| `GET /evidence/{leak_id}.pdf` | investigator | | PDF evidence pack (hash, matches, ranked leads + notice, ledger entries, verify result, s.63 template) |
+
+The "edit the log" attack calls P1's `POST /demo/tamper`, then `GET /ledger/verify`.
+
+---
+
+## 5. Python cross-module contracts
+
+These are the **only** functions one person's package calls in another's. Signatures are fixed at H2. All take a SQLAlchemy `Session` as `db`. Owners provide a working stub with this signature by H6.
+
+### Provided by P1
+
+```python
+# app/core/clock.py
+def now() -> datetime: ...                                   # demo-aware UTC time
+
+# app/core/security.py
+def require_role(*roles: str) -> Depends: ...                # FastAPI dependency
+def current_user(...) -> User: ...
+def encrypt_question(plaintext: bytes) -> tuple[bytes, bytes, bytes]: ...   # (ciphertext, nonce, wrapped_key)
+def decrypt_question(ciphertext: bytes, nonce: bytes, wrapped_key: bytes) -> bytes: ...
+def sign_qr(object_id: str) -> str: ...                      # base64url(id) + "." + base64url(hmac[:10])
+def verify_qr(payload: str) -> str | None: ...               # returns id if valid, constant-time compare
+
+# app/ledger/__init__.py
+def append(db: Session, actor_id: UUID | None, type: str, object_type: str,
+           object_id: str, payload: dict) -> LedgerEvent: ...  # call inside the caller's transaction
+def events_for(db: Session, object_ids: list[str]) -> list[LedgerEvent]: ...
+def verify(db: Session) -> VerifyResult: ...
+
+# app/seals/alerts.py
+def raise_alert(db: Session, kind: str, severity: str, message: str,
+                packet_id: str | None = None, user_id: UUID | None = None,
+                leak_id: UUID | None = None) -> Alert: ...   # also writes ledger event seals.alert
+# app/seals/service.py
+def handlers_for_packet(db: Session, packet_id: str) -> list[Handler]: ...
+def packet_status(db: Session, packet_id: str) -> PacketStatus: ...
+```
+
+### Provided by P2
+
+```python
+# app/exposure/service.py
+def exposure_sets(db: Session) -> dict[str, set[UUID]]: ...           # user_code -> question_ids seen
+def behaviour_scores(db: Session) -> dict[str, float]: ...            # user_code -> 0..1
+def worst_exposure_pct(db: Session, paper_id: UUID) -> float: ...     # for /summary
+
+# app/dna/codebook.py
+def codebook(db: Session) -> dict[str, dict[UUID, tuple[int, list[int]]]]: ...
+    # user_code -> {question_id: (variant_index, option_perm)}
+def variants_for(db: Session, question_id: UUID) -> list[Variant]: ...  # k = len(...)
+def decoy_owner(db: Session, question_id: UUID) -> str | None: ...      # user_code or None
+
+# app/dna/copies.py
+def render_copy(db: Session, user_code: str, fmt: Literal["text", "png", "pdf"]) -> bytes | str: ...
+# app/dna/booklets.py
+def lookup_booklet(db: Session, booklet_id: int) -> Booklet | None: ...
+def render_booklet_page(db: Session, booklet_id: int, page: int = 1) -> bytes: ...  # PNG
+
+# app/dna/bank.py
+def match_corpus(db: Session) -> list[MatchTarget]: ...
+    # every real question, every variant and every decoy as plain text:
+    # {question_id, family_id, variant_index, text, options, numbers, is_decoy}
+
+# app/phoenix/service.py
+def quarantine(db: Session, question_ids: list[UUID], reason: str, leak_id: UUID | None) -> list[UUID]: ...
+```
+
+### Provided by P3
+
+```python
+# app/radar/service.py
+def process_leak(db: Session, leak_id: UUID) -> Leak: ...      # used by LeakWatch and Red Team
+def ingest(db: Session, source: str, data: bytes | str, source_ref: str | None) -> UUID: ...
+
+# app/attribution/service.py
+def attribute(db: Session, leak_id: UUID) -> Attribution: ...
+
+# app/radar/service.py (for /summary)
+def leak_clock(db: Session) -> dict: ...                       # first_seen_at, first_lead_at
+```
+
+### Shared Pydantic models
+
+Put shared response models (`User`, `Alert`, `Booklet`, `PacketStatus`, `Handler`, `Paper`) in `app/core/schemas.py` (P1 creates it at H2 with the shapes above). Module-only models stay in each module's `schemas.py`.
+
+---
+
+## 6. Ledger event catalogue
+
+Every write emits exactly one of these (more may be added; tell the team). `object_type` in brackets.
+
+| Owner | Event types |
+|---|---|
+| P1 | `auth.login` [user], `demo.clock` [clock], `demo.tamper` [ledger_event], `ledger.checkpoint` [checkpoint], `seals.packet_create` [packet], `seals.scan` [packet], `seals.alert` [alert], `seals.alert_ack` [alert] |
+| P2 | `exposure.assign` [assignment], `exposure.assign_blocked` [assignment], `exposure.session_start` [session], `exposure.access` [question], `exposure.rough_issue` [rough_sheet], `exposure.rough_return` [rough_sheet], `compiler.compile` [paper], `compiler.approve` [paper], `compiler.sign` [paper], `compiler.revoke` [paper], `dna.codebook` [codebook], `dna.booklets` [paper], `phoenix.quarantine` [question], `phoenix.rebuild` [paper] |
+| P3 | `radar.ingest` [leak_item], `radar.match` [leak_item], `radar.verdict` [leak_item], `attribution.rank` [leak_item], `watch.run` [watch], `watch.tip` [leak_item], `redteam.attack` [leak_item], `redteam.montecarlo` [redteam], `redteam.calibrate` [redteam], `evidence.export` [leak_item] |
+
+Payloads hold IDs and numbers, never question text or names.
+
+---
+
+## 7. Per-person task lists
+
+### P1: Platform & Custody
+
+**Foundation (H0–6, others depend on this, do it first)**
+- [ ] Repo skeleton from CLAUDE.md layout; `backend/pyproject.toml` with `[dev]` and `[watermark]` extras; `frontend/` Vite + TS + Tailwind with palette and fonts
+- [ ] `docker-compose.yml` (db, backend, witness, frontend), `.env.example`, `python -m app.cli keys`
+- [ ] `core/config.py`, `core/clock.py`, `core/security.py` (JWT, roles, AES-GCM, HMAC QR, Ed25519)
+- [ ] `db/models.py` with **all** tables from guide section 7 + first Alembic migration
+- [ ] `core/schemas.py` with the shared models in section 5
+- [ ] `ledger.append` working (hash chain + signature) so everyone can call it from day one
+- [ ] `main.py`: register every router (stub routers created for P2/P3 so their files exist), start APScheduler
+- [ ] Frontend shell: router, layout, role switcher login, `src/api/client.ts` (JWT header, base URL), `npm run gen:api`
+- [ ] `/health`, `/auth/login`, `/users`, `/demo/clock`
+
+**Witness Ledger**
+- [ ] `ledger/verify`, Merkle root, checkpoint job every `CHECKPOINT_MINUTES`, send to witness
+- [ ] `witness/` service with its own SQLite file
+- [ ] `POST /demo/tamper` guarded by `DEMO_MODE`
+- [ ] Ledger Explorer screen: timeline, filters, verify button (green "Chain verified" / rust "Broken at seq N"), tamper button, checkpoint list
+- [ ] Tests: edited row fails verify; checkpoint mismatch detected
+
+**SealChain**
+- [ ] Packets + containers, route plans, QR label PDF (`scripts/print_labels.py`)
+- [ ] `POST /scans` with HMAC check, geofence, late sync; runs the alert engine immediately
+- [ ] Alert engine with all 7 rules + 30 s safety-net job; `raise_alert` for other modules
+- [ ] `/scan` mobile page: html5-qrcode, geolocation, photo, localStorage offline queue, "N scans waiting" indicator
+- [ ] SealChain HQ map: Leaflet markers with text labels, route lines, alert feed, demo-clock slider (polls every 1–2 s)
+- [ ] Command Centre (HQ): `/summary`, Leak Clock, alert list, counts
+- [ ] Tests: each alert type fires on a crafted scenario
+- [ ] cloudflared tunnel tested on a real phone; `scripts/demo_reset.sh`
+
+### P2: Paper & DNA
+
+**Data (H0–8, P3 needs the bank early)**
+- [ ] `data/generate.py --seed 42`: 300 questions in families, ~120 numeric variants marked "expert sign-off required", 24 decoys, 12 insiders + officials + investigator, 14 days of access logs (T-07 planted pattern), physical chain (1 press, 1 warehouse, 3 centres, 6 containers, 30 envelopes, 900 booklets), pre-recorded scans leaving E-4471 for the live demo
+- [ ] `data/public_corpus/`: ~80 generic NCERT-style questions written by us
+- [ ] `python -m app.cli seed` loads everything (questions encrypted via `encrypt_question`)
+- [ ] Hand P3 `match_corpus()` working by **H8**
+
+**ExposureGuard**
+- [ ] Assignment rules: role separation, exposure cap (worst case before the paper exists), window checks; `409` with the rule name
+- [ ] Sessions, access logging, exposure matrix, NetworkX graph export
+- [ ] Rough-sheet issue/return with mismatch → `raise_alert`
+- [ ] IsolationForest behaviour score (fallback: simple z-score if time is short)
+- [ ] Screens: Question Workspace (assigned block, overlay, rough-sheet panel), Exposure Graph (Cytoscape, click person to highlight)
+- [ ] Tests: cap blocks the 4th Chemistry block for T-07; role separation holds
+
+**Risk Compiler**
+- [ ] CP-SAT model in `compiler/model.py` + random and normal baselines
+- [ ] Compile, approve (two officials), sign, revoke
+- [ ] Screen: blueprint form, Compile button, Recharts bar chart (ours vs random vs normal), approve buttons with approval count
+- [ ] Tests: constraints hold, cap met, solves 300-question bank in under 10 s
+
+**PaperDNA**
+- [ ] Codebook with min Hamming distance; decoy assignment
+- [ ] Insider copy screen view + PDF; `render_copy` for the Red Team
+- [ ] Booklets: QR (via `sign_qr`), set order A–D, PDF; `lookup_booklet`, `render_booklet_page`
+- [ ] (Nice to have) TrustMark on booklet pages
+- [ ] Tests: codewords meet min distance; booklet QR round-trips
+
+**Phoenix**
+- [ ] Quarantine with families; rebuild via compiler; diff; blueprint check; two approvals; revoke old version
+- [ ] Rule-based cancellation advisor
+- [ ] Screen: quarantined list, old/new diff, blueprint check, approvals, advisor card
+- [ ] Tests: quarantined items never reappear; postpone when no fair rebuild exists
+
+### P3: Forensics & Watch
+
+**LeakRadar (start on fixtures until P2's `match_corpus` lands at H8)**
+- [ ] Intake: store file + SHA-256 + perceptual hash, duplicate detection, `202` + background processing
+- [ ] OpenCV preprocessing, QR decode via P1's `verify_qr`, PaddleOCR with Tesseract fallback
+- [ ] Question splitter, embeddings (cache corpus vectors on startup), rapidfuzz confirmation
+- [ ] Variant detection (numbers + option order), guessability vs public corpus, verdict
+- [ ] Forensic Lab screen: upload, OCR text, matches table (variant, guessability, decoy flag), decoded booklet, verdict chip with text
+- [ ] Tests: a known leak matches the right questions; a guess paper gets "not our paper"
+
+**Attribution**
+- [ ] `attribution/lr.py` per guide section 8.3, coverage, coalition flag, capped prior from `behaviour_scores`
+- [ ] Booklet path: `lookup_booklet` → `packet_status` + `handlers_for_packet`
+- [ ] Ranked leads panel in the Forensic Lab with per-layer contributions and the **notice text always visible**; "Send to Phoenix" button → `POST /phoenix/quarantine`
+- [ ] Tests: T-07 ranks first on a clean leak; generic leak is inconclusive
+
+**Red Team Lab**
+- [ ] Attacks (registry): phone photo, screenshot, retype, handwrite from memory, paraphrase (rule set), mix two copies, answer key only, dilute, edit the log (via `/demo/tamper`). Minimum 5 for must-have.
+- [ ] Monte Carlo runner + τ calibration (target false-lead rate under 0.1%); write τ to `.env` as `ATTRIBUTION_TAU_LOG10`
+- [ ] Screen: attack buttons, before/after preview, layers-survived checklist, Recharts results (label: "from our synthetic Red Team runs")
+
+**LeakWatch**
+- [ ] Sources: `feed.py` (data/feed JSON + images), `telegram.py` (Telethon, our channel only), `tipline.py`
+- [ ] Scheduler interval (60 min, 5 min in exam-day mode), dedupe, `process_leak`, `raise_alert(kind="leak_match")`
+- [ ] `data/feed/`: ~20 posts (2 real leaks, 1 fake guess paper, noise), images made from P2's renderers
+- [ ] LeakWatch feed screen (polls every 5 s), public tipline page
+
+**Evidence Desk**
+- [ ] Evidence pack PDF (ReportLab) with hash, matches, ranked leads + notice, `events_for(...)` ledger rows, verify result, s.63 Part A/B template, "template, not legal advice" line
+
+---
+
+## 8. Timeline and integration checkpoints
+
+Hours from start. **Bold** rows are whole-team integration checkpoints (15 minutes, everyone on `main`).
+
+| Hours | P1 | P2 | P3 |
+|---|---|---|---|
+| H0–2 | **All three: read this file, agree contracts, freeze signatures** | | |
+| H2–6 | Skeleton, Docker, models + migration, security, `ledger.append`, login, app shell | Data generator v1 (bank + users), stub routers | Stub routers with fixture JSON, OCR + embedding spike on sample images |
+| **H6** | **Checkpoint 1: `docker compose up` works for all; every route returns stub JSON; `gen:api` types shared** | | |
+| H6–12 | Ledger verify + witness, packets, QR labels, `/scans` | Seed loader, ExposureGuard rules, compiler v1, `match_corpus()` by H8 | Intake, preprocessing, matching v1 on real bank, verdict |
+| **H12** | **Checkpoint 2: seeded DB on every laptop; compile a real paper; match a clean leak to real questions** | | |
+| H12–18 | Alert engine, HQ map, `/scan` page, Ledger Explorer | Codebook, insider copies, booklets, compiler screen, approvals | Variant detection, attribution v1, Forensic Lab screen |
+| H18–24 | Command Centre, phone test via tunnel, offline queue | Phoenix + advisor, Exposure Graph, Question Workspace | LeakWatch (feed + Telegram + tipline), Red Team attacks |
+| **H24** | **Checkpoint 3: Story A (T-07 handwritten leak → lead → Phoenix rebuild) and Story B (E-4471 opened early → booklet photo → booklet 7731 → envelope) run end to end** | | |
+| H24–30 | `demo_reset.sh`, polish, error states | Polish, TrustMark if time | Monte Carlo + τ calibration, Evidence PDF |
+| H30 | **Feature freeze. Only bug fixes after this.** | | |
+| H30+ | **Three full rehearsals, record backup video** | | |
+
+If someone falls behind, the **nice-to-haves** (TrustMark, typography shifts, IsolationForest, Hindi OCR, advisor polish, tipline) are dropped first, never the contracts.
+
+---
+
+## 9. Demo script ownership
+
+From guide section 14. The owner prepares the data, practises the step and drives it on stage.
+
+| Step | What | Owner |
+|---|---|---|
+| 1 | HQ Command Centre | P1 |
+| 2 | ExposureGuard blocks T-07's fourth Chemistry block | P2 |
+| 3 | Risk Compiler vs random selection | P2 |
+| 4 | Two insider copies side by side | P2 |
+| 5 | Red Team "handwrite" → Forensic Lab → "lead, needs second evidence" | P3 |
+| 6 | Phoenix rebuild, two approvals, advisor | P2 |
+| 7 | SealChain live scan + fast-forward → E-4471 red alert | P1 |
+| 8 | Telegram booklet photo → booklet 7731 → envelope E-4471 | P3 |
+| 9 | Edit a ledger row → verify fails | P1 |
+| 10 | Guess paper → "not our paper", close on the Leak Clock | P3 |
+
+---
+
+## 10. Definition of done (per module)
+
+A module is done when:
+- every route in section 4 for it returns real data with the agreed shape
+- every write emits its ledger event from section 6
+- its tests from CLAUDE.md pass, plus `ruff` and the TypeScript checks
+- its screens show text labels on every status, mark illustrative numbers, and (for attribution) show the notice
+- it runs from a fresh `bash scripts/demo_reset.sh`
