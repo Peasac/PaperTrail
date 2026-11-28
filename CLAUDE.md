@@ -45,7 +45,7 @@ Each one lives in its own package under `backend/app/`.
 - **psycopg 3.** The PostgreSQL driver (`postgresql+psycopg://`).
 - **pydantic-settings.** Loads `.env` into `app.core.config.settings`.
 - **httpx.** Backend → witness calls.
-- **PostgreSQL 16.** The main database. Reliable, handles JSON columns (for event payloads and variant data) and runs easily in Docker. SQLite is allowed for quick local tests only (`DATABASE_URL=sqlite:///./dev.db`).
+- **PostgreSQL 16.** The main database. Reliable, handles JSON columns (for event payloads and variant data) SQLite is the default for the local demo (`scripts/run_local.*` sets `DATABASE_URL=sqlite:///.../dev.db`); every feature and test also runs on PostgreSQL.
 - **APScheduler.** Runs background jobs inside the backend:
   - the SealChain alert engine every 30 seconds (a safety net: alerts are also evaluated immediately after every `POST /scans` and `POST /demo/clock`)
   - ledger checkpoints every 5 minutes
@@ -129,9 +129,9 @@ Design (full system in `docs/DESIGN.md`):
 
 ### Infrastructure
 
-- **Docker Compose.** One command starts PostgreSQL, the backend, the witness service and the frontend, so every teammate has the same setup.
+- **Local only.** No Docker and no server: `scripts/run_local.ps1` (Windows) or `scripts/run_local.sh` starts the witness, the API and the UI on one laptop.
 - **Witness service** (`witness/`). A tiny separate FastAPI app with its own storage that receives signed ledger checkpoints. It stands in for an outside auditor, so even our own admin cannot quietly rewrite history.
-- **HTTPS tunnel for phones** (cloudflared or ngrok). Phone browsers only allow camera and GPS on secure (HTTPS) pages, so the `/scan` page must be opened through a tunnel URL during testing and the demo.
+- **HTTPS tunnel for phones** (cloudflared, `scripts/tunnel.ps1`). Phone browsers only allow camera and GPS on secure (HTTPS) pages, so the `/scan` page must be opened through a tunnel URL during testing and the demo. Vite accepts the tunnel hosts (`server.allowedHosts`).
 
 ### Quality tools
 
@@ -170,20 +170,18 @@ docs/              PAPERTRAIL_PROJECT_GUIDE.md, DESIGN.md
 ## Commands
 
 ```bash
-# first time
-cp .env.example .env
-docker compose up -d db witness
-cd backend && pip install -e ".[dev]"     # add ,forensics,watch for P3 work
-python -m app.cli keys --write       # fills the blank keys in .env
+# everything, first time or any time (Windows; use scripts/run_local.sh elsewhere)
+powershell -ExecutionPolicy Bypass -File scripts\run_local.ps1 -Reset   # fresh data
+powershell -ExecutionPolicy Bypass -File scripts\run_local.ps1          # keep data
+
+# by hand
+cd backend && pip install -e ".[dev]"     # add ,forensics,watch for LeakRadar / LeakWatch extras
+python -m app.cli keys --write            # fills the blank keys in .env
 alembic upgrade head
-python ../data/generate.py --seed 42 # writes data/seeds/
-python -m app.cli seed               # loads seeds into the database
-uvicorn app.main:app --reload        # API on :8000, docs at /docs
-
-cd frontend && npm install && npm run dev   # UI on :5173
-
-# everything at once
-docker compose up --build
+python -m app.cli seed                    # cast, physical chain, question bank, papers, booklets...
+uvicorn app.main:app --reload             # API on :8000, docs at /docs
+cd ../witness && uvicorn app:app --port 8100
+cd ../frontend && npm install && npm run dev   # UI on :5173
 
 # tests and checks
 cd backend && pytest -q && ruff check . && ruff format --check .
@@ -191,9 +189,10 @@ TEST_DATABASE_URL=postgresql+psycopg://papertrail:papertrail@localhost:5432/pape
 cd frontend && npm run lint && npm run typecheck && npm run test
 
 # demo helpers
+python scripts/scan.py E-4471 --as O-02 --at C212   # real seal scan from a laptop
 python scripts/print_labels.py --out labels.pdf     # QR labels for envelopes
-bash scripts/demo_reset.sh                          # reset DB + reseed + reset demo clock
-cloudflared tunnel --url http://localhost:5173      # HTTPS URL for the phone scanner
+bash scripts/demo_reset.sh                          # reset DB + witness + reseed
+powershell -File scripts\tunnel.ps1                 # HTTPS URL for the phone scanner
 ```
 
 ## Environment variables (`.env.example`)

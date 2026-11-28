@@ -684,7 +684,7 @@ papertrail/
   docs/PAPERTRAIL_PROJECT_GUIDE.md      (this file)
   docs/DESIGN.md                    (design system)
   PLAN.md                           (3-person split and contracts)
-  docker-compose.yml                (postgres + backend + frontend + witness)
+  scripts/run_local.ps1 / .sh       (one command runs everything locally)
   .env.example
   backend/
     pyproject.toml
@@ -734,7 +734,7 @@ papertrail/
 This assumes 4 people for 24 to 48 hours; adjust to your team.
 
 - **Person 1: platform and ledger**
-  - repo, Docker, database, auth, demo clock
+  - repo, local run scripts, database, auth, demo clock
   - Witness Ledger and witness service
   - synthetic data generator, seeding, Ledger Explorer backend
 - **Person 2: optimisation and DNA**
@@ -751,7 +751,7 @@ This assumes 4 people for 24 to 48 hours; adjust to your team.
   - evidence PDF styling, pitch deck, demo script rehearsal
 
 Timeline (hours from start):
-- **H0–2:** repo, Docker, schema, palette, agree API contracts (this doc)
+- **H0–2:** repo, run scripts, schema, palette, agree API contracts (this doc)
 - **H2–10:** data generator, ledger, compiler v1, OCR + matching v1, app shell and map
 - **H10–18:**
   - codebook and copies, booklets and QR

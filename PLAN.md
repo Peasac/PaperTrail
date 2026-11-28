@@ -31,7 +31,7 @@ Each person owns a **vertical slice**: backend package, its routes, its tests **
 |---|---|---|---|
 | Modules | Witness Ledger (4), SealChain (9) | ExposureGuard (1), Risk Compiler (2), PaperDNA (3), Phoenix (7) | LeakRadar (5), Attribution (6), Red Team Lab & Evidence Desk (8), LeakWatch (10) |
 | Backend packages | `core/`, `db/`, `ledger/`, `seals/`, `main.py`, `witness/` | `exposure/`, `compiler/`, `dna/`, `phoenix/` | `radar/`, `attribution/`, `redteam/`, `evidence/`, `watch/` |
-| Also owns | Docker Compose, `.env.example`, auth, demo clock, DB models + migrations, CI checks, `scripts/`, `data/cast.json`, the **physical-chain data** (packets, routes, pre-recorded scans: `seals/generator.py`), `docs/DESIGN.md` and the shared frontend components | `data/generate.py`, seeds, `python -m app.cli seed`, public corpus | `data/feed/`, our test Telegram channel, Monte Carlo + τ calibration |
+| Also owns | Local run scripts, `.env.example`, auth, demo clock, DB models + migrations, CI checks, `scripts/`, `data/cast.json`, the **physical-chain data** (packets, routes, pre-recorded scans: `seals/generator.py`), `docs/DESIGN.md` and the shared frontend components | `data/generate.py`, seeds, `python -m app.cli seed`, public corpus | `data/feed/`, our test Telegram channel, Monte Carlo + τ calibration |
 | Frontend | App shell, router, theme, shared components (DESIGN.md section 7), `src/api/` client, Login, Command Centre (HQ), SealChain HQ map, `/scan`, Ledger Explorer | Question Workspace, Exposure Graph, Risk Compiler, Phoenix | Forensic Lab, LeakWatch feed, Red Team Lab, evidence export button |
 | Demo steps | 1, 7, 9 | 2, 3, 4, 6 | 5, 8, 10 |
 
@@ -336,7 +336,7 @@ Payloads hold IDs and numbers, never question text or names.
 - [x] `data/cast.json`: the shared synthetic users and sites, loaded by `python -m app.cli seed`; P2's generator reads it
 - [x] Contract stubs for every P2/P3 function in section 5, with their return models
 - [x] `frontend/` Vite + TS + Tailwind with palette, fonts, shared components and 3D wrapper (DESIGN.md)
-- [x] `docker-compose.yml` (db, backend, witness; frontend joins with the shell PR), `.env.example`, `python -m app.cli keys --write`
+- [x] Local run scripts (`scripts/run_local.ps1` / `.sh`), `.env.example`, `python -m app.cli keys --write`
 - [x] `core/config.py`, `core/clock.py`, `core/security.py` (JWT, roles, AES-GCM, HMAC QR, Ed25519)
 - [x] `db/models.py` with **all** tables from guide section 7 + first Alembic migration
 - [x] `core/schemas.py` with the shared models in section 5
@@ -363,12 +363,10 @@ Payloads hold IDs and numbers, never question text or names.
 - [x] `scripts/demo_reset.sh` (also clears the demo witness), `scripts/run_local.ps1` / `.sh` (one-command local run on SQLite), `scripts/scan.py` (real API scan from a laptop)
 - [ ] cloudflared tunnel tested on a real phone (setup done: Vite allows tunnel hosts, `scripts/tunnel.ps1`; needs a real phone on the team laptop)
 
-**Deployment (H24–30, see section 11)**
-- [x] `DEPLOY_ENV` switch: per-role demo passwords, login rate limit, demo endpoints locked down (`core/ratelimit.py` is reusable for the tipline)
-- [x] `docker-compose.prod.yml` with Caddy (HTTPS), one backend worker, named volumes for Postgres and `storage/` (+ models, nightly backup); `deploy/Caddyfile`, `frontend/Dockerfile.prod`, `docs/DEPLOY.md`
-- [x] Witness as a separate service with its own storage: `witness/docker-compose.yml` (own Caddy, pinned backend key via `python -m app.cli pubkey`)
-- [x] `VITE_API_URL` in the frontend, CORS allow-list in the backend
-- [ ] Hosted smoke test: login, scan from a phone over the real URL, alert appears, verify passes after redeploy (passed locally through the production Caddyfile in hosted mode, 14/14; the real-URL run needs a VM and domain)
+**Running it (section 11)**
+- [x] Local only: `scripts/run_local.ps1` / `.sh`, `scripts/demo_reset.sh`, `scripts/tunnel.ps1`; Docker and server deployment dropped
+- [x] `DEPLOY_ENV` switch kept: per-role passwords, login rate limit (`core/ratelimit.py`)
+- [x] CI on GitHub (`.github/workflows/ci.yml`)
 
 ### P2: Paper & DNA
 
@@ -445,14 +443,14 @@ Hours from start. **Bold** rows are whole-team integration checkpoints (15 minut
 | Hours | P1 | P2 | P3 |
 |---|---|---|---|
 | H0–2 | **All three: read this file, agree contracts, freeze signatures** | | |
-| H2–6 | Skeleton, Docker, models + migration, security, `ledger.append`, login, app shell | Data generator v1 (bank + users), stub routers | Stub routers with fixture JSON, OCR + embedding spike on sample images |
-| **H6** | **Checkpoint 1: `docker compose up` works for all; every route returns stub JSON; `gen:api` types shared** | | |
+| H2–6 | Skeleton, run scripts, models + migration, security, `ledger.append`, login, app shell | Data generator v1 (bank + users), stub routers | Stub routers with fixture JSON, OCR + embedding spike on sample images |
+| **H6** | **Checkpoint 1: `scripts/run_local` works for all; every route returns stub JSON; `gen:api` types shared** | | |
 | H6–12 | Ledger verify + witness, packets, QR labels, `/scans` | Seed loader, ExposureGuard rules, compiler v1, `match_corpus()` by H8 | Intake, preprocessing, matching v1 on real bank, verdict |
 | **H12** | **Checkpoint 2: seeded DB on every laptop; compile a real paper; match a clean leak to real questions** | | |
 | H12–18 | Alert engine, HQ map, `/scan` page, Ledger Explorer | Codebook, insider copies, booklets, compiler screen, approvals | Variant detection, attribution v1, Forensic Lab screen |
 | H18–24 | Command Centre, phone test via tunnel, offline queue | Phoenix + advisor, Exposure Graph, Question Workspace | LeakWatch (feed + Telegram + tipline), Red Team attacks |
 | **H24** | **Checkpoint 3: Story A (T-07 handwritten leak → lead → Phoenix rebuild) and Story B (E-4471 opened early → booklet photo → booklet 7731 → envelope) run end to end** | | |
-| H24–30 | `demo_reset.sh`, polish, error states, **hosted deployment** (section 11) | Polish, TrustMark if time, seed the hosted DB | Monte Carlo + τ calibration, Evidence PDF, tipline limits |
+| H24–30 | `demo_reset.sh`, polish, error states | Polish, TrustMark if time | Monte Carlo + τ calibration, Evidence PDF, tipline limits |
 | H30 | **Feature freeze. Only bug fixes after this.** | | |
 | H30+ | **Three full rehearsals, record backup video** | | |
 
@@ -487,74 +485,18 @@ A module is done when:
 - its tests from CLAUDE.md pass, plus `ruff` and the TypeScript checks
 - its screens show text labels on every status, mark illustrative numbers, and (for attribution) show the notice
 - it runs from a fresh `bash scripts/demo_reset.sh`
-- it works on the hosted deployment as well as on localhost
+- it runs from `scripts/run_local.ps1 -Reset`
 
 ---
 
-## 11. Deployment
+## 11. Running it (local only)
 
-Everything above works unchanged on a hosted server. This section lists what is **different** when PaperTrail runs on the public internet instead of a laptop. Owner: **P1**, with help from P2 (seeding) and P3 (model downloads, tipline).
+Decision (team lead): **no Docker and no server.** PaperTrail runs on one laptop:
 
-### 11.1 Where to run it
-
-| Piece | Where | Why |
-|---|---|---|
-| Backend + Postgres + frontend | One VM with **at least 4 GB RAM** (2 vCPU), running `docker compose -f docker-compose.prod.yml up -d` | sentence-transformers and PaddleOCR need about 2–4 GB. Free tiers with 512 MB will not run them. If RAM is short, set `OCR_ENGINE=tesseract`. |
-| Witness | A **separate** host or service with its own storage (a second small VM, or a free-tier app with a persistent disk) | If the witness shares the backend's server and database, it is not an outside auditor. |
-| HTTPS | **Caddy** in front of the frontend and backend (automatic Let's Encrypt certificates) | The phone `/scan` page needs HTTPS for camera and GPS. No cloudflared tunnel needed once hosted. |
-
-The frontend is built (`npm run build`) and served as static files by Caddy. Caddy routes `/api/*` to the backend, so frontend and API share one origin and CORS stays simple.
-
-### 11.2 Security changes (must do before sharing the URL)
-
-1. **Passwords on login.** With `DEPLOY_ENV=hosted`, `POST /auth/login` requires `password`, checked against `DEMO_PASSWORDS` (one per role, set in the host's environment, shared only with the team and judges). Rate-limit to 5 failures per minute per IP. On `DEPLOY_ENV=local` the password is not required, so development stays quick.
-2. **Demo endpoints.** `POST /demo/tamper` and `POST /demo/clock` stay admin-only and work only when `DEMO_MODE=true`. For a public link left running after the event, set `DEMO_MODE=false`.
-3. **Tipline limits.** File type checked by content, size cap, note length cap and a per-IP rate limit (section 4.8).
-4. **Uploads are never executed or served raw from the API origin as HTML.** Serve stored files with `Content-Disposition: attachment` or a fixed image/PDF content type.
-5. **Secrets** live only in the host's environment settings, never in the repo or the image.
-6. **Telethon session**: copy the `.secrets/` session file to the server once, mounted as a read-only volume. It is not baked into the Docker image.
-
-### 11.3 Infrastructure changes
-
-- **One backend worker.** APScheduler runs inside the API process; several uvicorn workers would run every job several times. Run `uvicorn app.main:app --workers 1` (enough for demo traffic). If we ever need more workers, move the jobs to a separate `scheduler` container and set `RUN_SCHEDULER=false` on the API.
-- **Persistent volumes.**
-  - `pgdata` for Postgres
-  - `storage/` for leak files, seal photos, generated PDFs and booklet images (all file paths in the code go through `settings.STORAGE_DIR`)
-  - `models/` for the downloaded sentence-transformers and PaddleOCR weights, so restarts do not re-download them
-- **Keep the ledger key stable.** `LEDGER_ED25519_PRIVATE_B64` must stay the same across redeploys, or the existing chain and checkpoints can no longer be verified.
-- **Frontend API URL.** `src/api/client.ts` reads `import.meta.env.VITE_API_URL` (default `/api`). Backend CORS allows only `CORS_ORIGINS`.
-- **Polling is unchanged.** Requests take tens of milliseconds instead of a few, which is not noticeable at 1–2 s intervals.
-- **Map tiles.** OpenStreetMap's public tiles are fine for demo traffic. Keep the attribution line on the map.
-- **Backups.** Nightly `pg_dump` to the `storage/backups/` volume. For the hackathon, `scripts/demo_reset.sh` against the hosted DB is the recovery plan.
-
-### 11.4 Extra environment variables
-
-```
-DEPLOY_ENV=local                # local | hosted
-DEMO_PASSWORDS=                 # hosted only: role:password pairs, e.g. admin:...,official:...,investigator:...
-CORS_ORIGINS=http://localhost:5173
-STORAGE_DIR=./storage
-MODELS_DIR=./models
-OCR_ENGINE=paddle               # paddle | tesseract
-RUN_SCHEDULER=true
-TIPLINE_MAX_MB=10
-TIPLINE_RATE_PER_HOUR=10
-VITE_API_URL=/api               # frontend build-time
-```
-
-P1 adds these to `.env.example` and `core/config.py` at H2, so the code reads them from the start even though they only matter once hosted. **Done** in the foundation PR (`settings.hosted`, `settings.demo_passwords`).
-
-### 11.5 Deploy checklist
-
-- [ ] VM up with Docker; DNS name pointing at it; Caddy issuing a certificate
-- [ ] Witness deployed separately; `WITNESS_URL` points at it
-- [ ] Host environment has every secret, `DEPLOY_ENV=hosted` and `DEMO_PASSWORDS`
-- [ ] `docker compose -f docker-compose.prod.yml up -d`, then `alembic upgrade head` and `python -m app.cli seed` in the backend container
-- [ ] Log in as each role with its password; a wrong password is rejected
-- [ ] Phone opens `https://<domain>/scan`, scans a printed label, alert shows on the HQ map within 2 s
-- [ ] Post to our test Telegram channel; LeakWatch picks it up
-- [ ] Redeploy once, then `GET /ledger/verify` still passes and earlier uploads are still there
-- [ ] Tipline rejects a 50 MB file and a `.exe`
+- `scripts/run_local.ps1 -Reset` (Windows) or `scripts/run_local.sh --reset`: installs, makes fresh demo data, starts the witness (:8100), API (:8000) and UI (:5173).
+- SQLite by default; PostgreSQL works too (set `DATABASE_URL`; CI tests both).
+- Phones reach the scanner through `scripts/tunnel.ps1` (cloudflared quick tunnel, HTTPS for camera and GPS).
+- `DEPLOY_ENV=hosted` still exists (role passwords and a login rate limit) for a laptop shared on a network, but nothing is deployed to a server.
 
 ---
 
@@ -596,5 +538,6 @@ Added columns:
 
 **Design pass (P1).** Four bento templates (`hub`, `atlas`, `ledger`, `poster`; DESIGN.md section 2), status shown with CSS shape marks instead of stock icons, no event names or "synthetic data" labels in the UI (DESIGN.md section 9). Each P2/P3 placeholder already uses its template. Test photos of seal labels: `data/test_images/make_seal_photos.py` (regenerate per environment: the QR is signed with that environment's key).
 
-**Finishing P1.** Legal hold (guide module 4): every red alert marks its packet, the scans of it and its container, the alert, a linked leak item and the CCTV window at that place (one hour either side) as "do not delete" (`legal_holds` table, migration 0002, `GET /ledger/holds`, `ledger.is_on_hold(...)` for other modules, shown in Ledger Explorer). CI: `.github/workflows/ci.yml` runs the backend checks on SQLite and PostgreSQL plus migration drift, and the frontend lint, types, tests and build. Deployment files and `docs/DEPLOY.md` added; Vite accepts tunnel hosts (it refused them before, which would have broken the phone demo).
+**Finishing P1.** Legal hold (guide module 4): every red alert marks its packet, the scans of it and its container, the alert, a linked leak item and the CCTV window at that place (one hour either side) as "do not delete" (`legal_holds` table, migration 0002, `GET /ledger/holds`, `ledger.is_on_hold(...)` for other modules, shown in Ledger Explorer). CI: `.github/workflows/ci.yml` runs the backend checks on SQLite and PostgreSQL plus migration drift, and the frontend lint, types, tests and build. Vite accepts tunnel hosts (it refused them before, which would have broken the phone demo).
 
+**Local only (team lead decision).** Docker, the production compose file, Caddy and the server deployment guide were removed. One person (P1) now builds P2 and P3 as well, in that order.

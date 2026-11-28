@@ -79,42 +79,39 @@ Headline metric, the **Leak Clock**: minutes from first sighting of a leak to a 
 
 **Live updates:** polling via TanStack Query (1–2 s on the HQ map and alert feed), not WebSockets. The SealChain alert engine runs immediately after each scan and demo-clock change, with a 30-second background job as a safety net.
 
-**Infrastructure:** Docker Compose, a separate witness service, cloudflared/ngrok for HTTPS on phones.
+**Runs locally:** one script starts the witness, the API and the UI on a laptop (SQLite by default, PostgreSQL optional). No Docker, no server. A cloudflared tunnel gives phones HTTPS for the scanner.
 
 Everything runs locally. No paid APIs and no third-party AI services.
 
 ## Getting started
 
-```bash
-# first time
-cp .env.example .env
-docker compose up -d db witness
-cd backend && pip install -e ".[dev]"     # add ,forensics,watch for LeakRadar / LeakWatch
-python -m app.cli keys --write       # fills the blank keys in .env
-alembic upgrade head
-python ../data/generate.py --seed 42 # writes data/seeds/
-python -m app.cli seed               # loads seeds into the database
-uvicorn app.main:app --reload        # API on :8000, docs at /docs
+Needs Python 3.11 or 3.12 and Node 20+. Everything runs on your laptop.
 
-cd frontend && npm install && npm run dev   # UI on :5173
-
-# or everything at once
-docker compose up --build
+```powershell
+# Windows
+powershell -ExecutionPolicy Bypass -File scripts\run_local.ps1 -Reset
 ```
+
+```bash
+# macOS / Linux
+bash scripts/run_local.sh --reset
+```
+
+This installs everything on first run, creates fresh demo data, starts the witness (:8100), the API (:8000, docs at /docs) and the UI (:5173), and opens the browser. Leave out `-Reset` / `--reset` to keep the current data.
 
 ### Tests and checks
 
 ```bash
 cd backend && pytest -q && ruff check . && ruff format --check .
-cd frontend && npm run lint && npm run typecheck
+cd frontend && npm run lint && npm run typecheck && npm run test
 ```
 
 ### Demo helpers
 
 ```bash
-python scripts/print_labels.py --out labels.pdf     # QR labels for envelopes
-bash scripts/demo_reset.sh                          # reset DB + reseed + reset demo clock
-cloudflared tunnel --url http://localhost:5173      # HTTPS URL for the phone scanner
+python scripts/scan.py E-4471 --as O-02 --at C212   # a real seal scan from the laptop
+python scripts/print_labels.py --out labels.pdf      # QR labels for envelopes
+powershell -File scripts\tunnel.ps1                  # HTTPS address for the phone scanner
 ```
 
 ### Environment variables
