@@ -56,11 +56,18 @@ def checkpoint_job() -> None:
         create_checkpoint(db)
 
 
+def alert_job() -> None:
+    from app.seals.alerts import evaluate
+
+    with session_scope() as db:
+        evaluate(db)
+
+
 def register_jobs(scheduler: AsyncIOScheduler) -> None:
     """Every background job is registered here.
 
     - ledger checkpoint: every CHECKPOINT_MINUTES (P1)
-    - SealChain alert engine: every 30 s safety net (P1, SealChain PR)
+    - SealChain alert engine: every 30 s safety net (P1)
     - LeakWatch scan: every settings.watch_interval_minutes (P3)
     """
     scheduler.add_job(
@@ -68,6 +75,14 @@ def register_jobs(scheduler: AsyncIOScheduler) -> None:
         "interval",
         minutes=settings.CHECKPOINT_MINUTES,
         id="ledger.checkpoint",
+        max_instances=1,
+        coalesce=True,
+    )
+    scheduler.add_job(
+        alert_job,
+        "interval",
+        seconds=30,
+        id="seals.alerts",
         max_instances=1,
         coalesce=True,
     )

@@ -26,6 +26,8 @@ from app.platform.schemas import (
     LoginOut,
     SummaryOut,
 )
+from app.seals.alerts import alert_schema
+from app.seals.alerts import evaluate as evaluate_alerts
 
 router = APIRouter(tags=["platform"])
 log = logging.getLogger(__name__)
@@ -110,8 +112,11 @@ def set_clock(
         service.change_clock(db, user.id, body.action, body.minutes, body.at)
     except ValueError as exc:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from exc
-    # The SealChain alert engine runs here once it lands (SealChain PR).
-    return ClockChangeOut(**service.clock_state(), alerts_raised=[])
+    # time moved: run the SealChain alert engine now, not at the next 30 s tick
+    raised = evaluate_alerts(db)
+    return ClockChangeOut(
+        **service.clock_state(), alerts_raised=[alert_schema(db, a) for a in raised]
+    )
 
 
 @router.get("/summary", response_model=SummaryOut)

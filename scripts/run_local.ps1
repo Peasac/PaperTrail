@@ -1,0 +1,56 @@
+# PaperTrail: run the whole demo on a Windows laptop with one command.
+#
+#   powershell -ExecutionPolicy Bypass -File scripts\run_local.ps1          # start (first run sets up)
+#   powershell -ExecutionPolicy Bypass -File scripts\run_local.ps1 -Reset   # fresh data, then start
+#
+# Needs: Python 3.11 or 3.12 (the "py" launcher), Node 20+. No Docker: uses SQLite.
+# Opens three windows (witness :8100, API :8000, UI :5173) and the browser.
+param([switch]$Reset)
+$ErrorActionPreference = "Stop"
+$root = Split-Path $PSScriptRoot -Parent
+$venv = Join-Path $root ".venv"
+$py = Join-Path $venv "Scripts\python.exe"
+
+Write-Host "PaperTrail: setting up in $root"
+if (-not (Test-Path $py)) {
+  $installed = (py -0p | Out-String)
+  if ($installed -match "3\.11") { $ver = "-3.11" }
+  elseif ($installed -match "3\.12") { $ver = "-3.12" }
+  else { throw "Install Python 3.11 or 3.12 from python.org (tick 'py launcher'), then run this again." }
+  py $ver -m venv $venv
+}
+& $py -m pip install -q --upgrade pip
+& $py -m pip install -q -e "$root\backend[dev]"
+
+if (-not (Test-Path "$root\.env")) { Copy-Item "$root\.env.example" "$root\.env" }
+$db = (Join-Path $root "backend\dev.db") -replace '\\', '/'
+$env:DATABASE_URL = "sqlite:///$db"
+$env:WITNESS_DB = Join-Path $root "witness\data\witness.db"
+$env:WITNESS_URL = "http://localhost:8100"
+
+Push-Location "$root\backend"
+& $py -m app.cli keys --write
+if ($Reset -or -not (Test-Path $db)) {
+  Write-Host "Fresh data: database, witness and demo clock"
+  if (Test-Path $db) { Remove-Item $db }
+  if (Test-Path $env:WITNESS_DB) { Remove-Item $env:WITNESS_DB }
+  & (Join-Path $venv "Scripts\alembic.exe") upgrade head
+  & $py -m app.cli seed
+}
+Pop-Location
+
+Push-Location "$root\frontend"
+if (-not (Test-Path "node_modules")) { npm install --no-audit --no-fund }
+Pop-Location
+
+$uv = Join-Path $venv "Scripts\uvicorn.exe"
+Start-Process -FilePath $uv -ArgumentList "app:app --port 8100" -WorkingDirectory "$root\witness" -WindowStyle Minimized
+Start-Sleep -Seconds 2
+Start-Process -FilePath $uv -ArgumentList "app.main:app --port 8000" -WorkingDirectory "$root\backend"
+Start-Process -FilePath "cmd.exe" -ArgumentList "/c npm run dev" -WorkingDirectory "$root\frontend"
+Start-Sleep -Seconds 6
+Start-Process "http://localhost:5173"
+Write-Host ""
+Write-Host "UI   http://localhost:5173"
+Write-Host "API  http://localhost:8000/docs"
+Write-Host "Live scan from the command line:  .venv\Scripts\python scripts\scan.py E-4471 --as O-02 --at C212"

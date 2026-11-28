@@ -52,11 +52,15 @@ def cmd_keys(write: bool) -> None:
 def cmd_seed() -> None:
     from app.db.session import session_scope
     from app.platform.service import seed_cast
+    from app.seals.generator import seed_chain
 
     with session_scope() as db:
         added = seed_cast(db)
     print("cast:", json.dumps(added))
-    # P2: call the question-bank / access-log / physical-chain loader from here.
+    with session_scope() as db:
+        chain = seed_chain(db)
+    print("physical chain:", json.dumps(chain))
+    # P2: call the question-bank / insiders / access-log / booklet loader from here.
 
 
 def cmd_checkpoint() -> None:

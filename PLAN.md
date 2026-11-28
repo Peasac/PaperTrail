@@ -31,7 +31,7 @@ Each person owns a **vertical slice**: backend package, its routes, its tests **
 |---|---|---|---|
 | Modules | Witness Ledger (4), SealChain (9) | ExposureGuard (1), Risk Compiler (2), PaperDNA (3), Phoenix (7) | LeakRadar (5), Attribution (6), Red Team Lab & Evidence Desk (8), LeakWatch (10) |
 | Backend packages | `core/`, `db/`, `ledger/`, `seals/`, `main.py`, `witness/` | `exposure/`, `compiler/`, `dna/`, `phoenix/` | `radar/`, `attribution/`, `redteam/`, `evidence/`, `watch/` |
-| Also owns | Docker Compose, `.env.example`, auth, demo clock, DB models + migrations, CI checks, `scripts/`, `data/cast.json`, `docs/DESIGN.md` and the shared frontend components | `data/generate.py`, seeds, `python -m app.cli seed`, public corpus | `data/feed/`, our test Telegram channel, Monte Carlo + τ calibration |
+| Also owns | Docker Compose, `.env.example`, auth, demo clock, DB models + migrations, CI checks, `scripts/`, `data/cast.json`, the **physical-chain data** (packets, routes, pre-recorded scans: `seals/generator.py`), `docs/DESIGN.md` and the shared frontend components | `data/generate.py`, seeds, `python -m app.cli seed`, public corpus | `data/feed/`, our test Telegram channel, Monte Carlo + τ calibration |
 | Frontend | App shell, router, theme, shared components (DESIGN.md section 7), `src/api/` client, Login, Command Centre (HQ), SealChain HQ map, `/scan`, Ledger Explorer | Question Workspace, Exposure Graph, Risk Compiler, Phoenix | Forensic Lab, LeakWatch feed, Red Team Lab, evidence export button |
 | Demo steps | 1, 7, 9 | 2, 3, 4, 6 | 5, 8, 10 |
 
@@ -110,6 +110,8 @@ Shapes are written as compact JSON-like sketches. `?` marks optional fields. `[.
 | `GET /packets/status` | official, investigator, admin | | `{now, packets: [PacketStatus]}` (HQ map polls this every 1–2 s) |
 | `GET /packets/{packet_id}` | official, investigator, admin | | `PacketStatus + {scans: [Scan], handlers: [Handler]}` |
 | `POST /scans` | official, controller, printer | *multipart*: `qr_payload, lat, lng, accuracy_m, device_time, device_id, photo?, queued_offline?: bool` | `{scan_id, packet_id?, sig_valid, checkpoint_name?, late_sync, alerts_raised: [Alert]}` |
+| `GET /scans` | official, investigator, admin | `?limit=50` | `[Scan + {packet_id}]` newest first (HQ map scan list) |
+| `GET /scans/{id}/photo` | official, investigator, admin | | seal photo (image only, never served as HTML) |
 | `GET /alerts` | official, investigator, admin | `?since&severity&packet_id&open_only` | `[Alert]` (polled every 1–2 s) |
 | `POST /alerts/{id}/ack` | official, admin | `{note?}` | `Alert` |
 
@@ -349,14 +351,15 @@ Payloads hold IDs and numbers, never question text or names.
 - [x] Tests: edited row fails verify; checkpoint mismatch detected
 
 **SealChain**
-- [ ] Packets + containers, route plans, QR label PDF (`scripts/print_labels.py`)
-- [ ] `POST /scans` with HMAC check, geofence, late sync; runs the alert engine immediately
-- [ ] Alert engine with all 7 rules + 30 s safety-net job; `raise_alert` for other modules
+- [x] Packets + containers, route plans, QR label PDF (`scripts/print_labels.py`)
+- [x] `POST /scans` with HMAC check, geofence, late sync; runs the alert engine immediately
+- [x] Alert engine with all 7 rules + 30 s safety-net job; `raise_alert` for other modules
 - [ ] `/scan` mobile page: html5-qrcode, geolocation, photo, localStorage offline queue, "N scans waiting" indicator
 - [ ] SealChain HQ map: Leaflet markers with text labels, route lines, alert feed, demo-clock slider (polls every 1–2 s)
 - [ ] Command Centre (HQ): `/summary`, Leak Clock, alert list, counts (screen built; map thumbnail waits for SealChain)
-- [ ] Tests: each alert type fires on a crafted scenario
-- [ ] cloudflared tunnel tested on a real phone; `scripts/demo_reset.sh`
+- [x] Tests: each alert type fires on a crafted scenario
+- [x] `scripts/demo_reset.sh` (also clears the demo witness), `scripts/run_local.ps1` / `.sh` (one-command local run on SQLite), `scripts/scan.py` (real API scan from a laptop)
+- [ ] cloudflared tunnel tested on a real phone
 
 **Deployment (H24–30, see section 11)**
 - [x] `DEPLOY_ENV` switch: per-role demo passwords, login rate limit, demo endpoints locked down (`core/ratelimit.py` is reusable for the tipline)
@@ -368,7 +371,7 @@ Payloads hold IDs and numbers, never question text or names.
 ### P2: Paper & DNA
 
 **Data (H0–8, P3 needs the bank early)**
-- [ ] `data/generate.py --seed 42`: 300 questions in families, ~120 numeric variants marked "expert sign-off required", 24 decoys, 12 insiders + officials + investigator, 14 days of access logs (T-07 planted pattern), physical chain (1 press, 1 warehouse, 3 centres, 6 containers, 30 envelopes, 900 booklets), pre-recorded scans leaving E-4471 for the live demo
+- [ ] `data/generate.py --seed 42`: 300 questions in families, ~120 numeric variants marked "expert sign-off required", 24 decoys, 14 days of access logs for the insiders in `data/cast.json` (T-07 planted pattern), 900 booklets mapped onto P1's envelopes (booklet 7731 in E-4471, set C, room 4). The physical chain itself (packets, routes, pre-recorded scans) is P1's, in `seals/generator.py`
 - [ ] `data/public_corpus/`: ~80 generic NCERT-style questions written by us
 - [ ] `python -m app.cli seed` loads everything (questions encrypted via `encrypt_question`)
 - [ ] Hand P3 `match_corpus()` working by **H8**
@@ -586,4 +589,6 @@ Added columns:
 - Hooks go in `src/api/<module>.ts` and use `apiFetch` and the generated `Schemas` types (`npm run gen:api` after backend changes). ESLint blocks `fetch` outside `src/api/`.
 - 3D: add a scene to `src/scenes/registry.ts` (DESIGN.md section 6, "Building a scene").
 - Contract additions: `GET /health` returns `password_required`; `GET /ledger` accepts `order=asc|desc`.
+
+**SealChain backend (P1).** Physical-chain data moved from P2 to P1 (`seals/generator.py`, loaded by `python -m app.cli seed`): 6 containers `C-01..C-06` (2 per centre), 30 envelopes `E-4467..E-4496` (E-4471 is in C-01 for centre C212), five-step route timed from the exam start, and pre-recorded scans for the journey so far. A container scan covers its envelopes for the first three checkpoints; opening needs two officials within 10 minutes. New routes: `GET /scans`, `GET /scans/{id}/photo`.
 

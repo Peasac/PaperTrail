@@ -1,20 +1,20 @@
 """SealChain alerts. `raise_alert` is a cross-module contract (PLAN section 5):
 P2 raises `rough_sheet_mismatch`, P3 raises `leak_match` through it.
 
-The rule engine (missed scan, opened early, wrong place, ...) lands in the
-SealChain PR; it will live in this file next to `raise_alert`.
+The rule engine (`evaluate`) with all seven SealChain rules is at the bottom.
 """
 
 from __future__ import annotations
 
 import uuid
+from datetime import datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import ledger
-from app.core import schemas
-from app.core.clock import now
+from app.core import clock, schemas
+from app.core.clock import now, to_utc
 from app.db import models
 
 SEVERITIES = ("amber", "red")
@@ -97,3 +97,166 @@ def alert_schema(db: Session, alert: models.Alert) -> schemas.Alert:
 def latest_alerts(db: Session, limit: int = 10) -> list[models.Alert]:
     q = select(models.Alert).order_by(models.Alert.created_at.desc()).limit(limit)
     return list(db.scalars(q))
+
+
+# --------------------------------------------------------------------------- rule engine
+#
+# Runs right after every scan (service.record_scan), after every demo-clock change
+# (POST /demo/clock) and every 30 s as a safety net (main.register_jobs).
+# Each rule has a dedupe key, so running the engine again never repeats an alert.
+
+OPENING_WARNING = timedelta(minutes=15)  # "exam starts within X minutes, no opening scan"
+OPEN_GRACE = timedelta(minutes=2)  # time for the second official to scan after the first
+
+
+def ist(dt: datetime) -> str:
+    """Times inside alert messages are shown in IST, like the UI."""
+    return (to_utc(dt) + timedelta(hours=5, minutes=30)).strftime("%H:%M IST")
+
+
+def _raise_once(
+    db: Session,
+    out: list[models.Alert],
+    key: str,
+    kind: str,
+    severity: str,
+    message: str,
+    packet_id: str | None,
+) -> None:
+    if db.scalar(select(models.Alert.id).where(models.Alert.dedupe_key == key)) is not None:
+        return
+    out.append(raise_alert(db, kind, severity, message, packet_id=packet_id, dedupe_key=key))
+
+
+def _evaluate_packet(
+    db: Session, packet: models.Packet, now: datetime, out: list[models.Alert]
+) -> None:
+    from app.seals import geo
+    from app.seals.service import checkpoints_of, open_scans, scanned_seqs, valid_scans
+
+    pid = packet.id
+    cps = checkpoints_of(db, pid)
+    by_id = {c.id: c for c in cps}
+    done = scanned_seqs(db, packet)
+    scans = valid_scans(db, pid)
+
+    # wrong place: further from the checkpoint than its radius plus GPS accuracy
+    for s in scans:
+        cp = by_id.get(s.checkpoint_id) if s.checkpoint_id else None
+        if cp is None:
+            continue
+        inside, d = geo.within_geofence(s.lat, s.lng, s.accuracy_m, cp.lat, cp.lng, cp.radius_m)
+        if not inside:
+            _raise_once(
+                db,
+                out,
+                f"wrong_place:{s.id}",
+                "wrong_place",
+                "red",
+                f"{pid} was scanned {d:,.0f} m from '{cp.name}' "
+                f"(allowed {cp.radius_m + s.accuracy_m:,.0f} m).",
+                pid,
+            )
+
+    # duplicate QR: impossible speed between two scans, or a scan after the route ended
+    for prev, cur in zip(scans, scans[1:], strict=False):
+        d = geo.haversine_m(prev.lat, prev.lng, cur.lat, cur.lng)
+        secs = (to_utc(cur.server_time) - to_utc(prev.server_time)).total_seconds()
+        if d > 500 and geo.implied_speed_kmh(d, secs) > geo.MAX_SPEED_KMH:
+            _raise_once(
+                db,
+                out,
+                f"dup_speed:{cur.id}",
+                "duplicate_qr",
+                "red",
+                f"{pid} was scanned {d / 1000:.1f} km apart within {max(secs, 0) / 60:.0f} min. "
+                "Possible copied QR.",
+                pid,
+            )
+    for s in scans:
+        if s.checkpoint_id is None:
+            after_open = bool(open_scans(db, packet))
+            what = "after it was opened" if after_open else "after its route was complete"
+            _raise_once(
+                db,
+                out,
+                f"dup_after:{s.id}",
+                "duplicate_qr",
+                "red",
+                f"{pid} was scanned again {what} ({ist(s.server_time)}). Possible copied QR.",
+                pid,
+            )
+
+    for cp in cps:
+        start, end = to_utc(cp.window_start), to_utc(cp.window_end)
+        if cp.kind == "open":
+            group = open_scans(db, packet)
+            if group:
+                first = to_utc(group[0].server_time)
+                if first < start:
+                    mins = round((start - first).total_seconds() / 60)
+                    _raise_once(
+                        db,
+                        out,
+                        f"opened_early:{pid}",
+                        "opened_early",
+                        "red",
+                        f"{pid} was opened {mins} min before its window ({ist(start)}).",
+                        pid,
+                    )
+                scanners = {s.user_id for s in group}
+                if len(scanners) < cp.required_scanners and now - first >= OPEN_GRACE:
+                    _raise_once(
+                        db,
+                        out,
+                        f"single_official:{pid}",
+                        "single_official",
+                        "red",
+                        f"{pid} was opened by {len(scanners)} of {cp.required_scanners} "
+                        "required officials.",
+                        pid,
+                    )
+            elif now >= end - OPENING_WARNING:
+                _raise_once(
+                    db,
+                    out,
+                    f"not_opened:{pid}",
+                    "opening_not_scanned",
+                    "red",
+                    f"The exam starts at {ist(end)} and {pid} has no opening scan. "
+                    "Possible tampering: check the packet now.",
+                    pid,
+                )
+            continue
+
+        if cp.seq in done or now <= end:
+            continue
+        # an envelope still inside a container that missed the same checkpoint:
+        # the container's alert already covers it
+        if packet.parent_id:
+            parent = db.get(models.Packet, packet.parent_id)
+            if parent is not None:
+                parent_cps = {c.seq for c in checkpoints_of(db, parent.id)}
+                if cp.seq in parent_cps and cp.seq not in scanned_seqs(db, parent):
+                    continue
+        _raise_once(
+            db,
+            out,
+            f"missed:{pid}:{cp.seq}",
+            "missed_scan",
+            "amber",
+            f"{pid} has no '{cp.name}' scan (window closed {ist(end)}). Unverified: check now.",
+            pid,
+        )
+
+
+def evaluate(db: Session, packet_ids: list[str] | None = None) -> list[models.Alert]:
+    """Run every rule; return the alerts raised by this run (not earlier ones)."""
+    now = clock.now()
+    q = select(models.Packet).order_by(models.Packet.id)
+    if packet_ids is not None:
+        q = q.where(models.Packet.id.in_(packet_ids))
+    out: list[models.Alert] = []
+    for packet in db.scalars(q).all():
+        _evaluate_packet(db, packet, now, out)
+    return out

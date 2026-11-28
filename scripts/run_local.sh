@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# PaperTrail: run the whole demo on macOS / Linux with SQLite (no Docker).
+#   bash scripts/run_local.sh          # start
+#   bash scripts/run_local.sh --reset  # fresh data, then start
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+[ -d "$ROOT/.venv" ] || python3 -m venv "$ROOT/.venv"
+. "$ROOT/.venv/bin/activate"
+pip install -q -e "$ROOT/backend[dev]"
+[ -f "$ROOT/.env" ] || cp "$ROOT/.env.example" "$ROOT/.env"
+export DATABASE_URL="sqlite:///$ROOT/backend/dev.db" WITNESS_DB="$ROOT/witness/data/witness.db" WITNESS_URL="http://localhost:8100"
+cd "$ROOT/backend" && python -m app.cli keys --write
+if [ "${1:-}" = "--reset" ] || [ ! -f "$ROOT/backend/dev.db" ]; then
+  rm -f "$ROOT/backend/dev.db" "$WITNESS_DB"; alembic upgrade head; python -m app.cli seed
+fi
+(cd "$ROOT/frontend" && [ -d node_modules ] || npm install --no-audit --no-fund)
+(cd "$ROOT/witness" && uvicorn app:app --port 8100 >/tmp/pt-witness.log 2>&1 &)
+(cd "$ROOT/backend" && uvicorn app.main:app --port 8000 >/tmp/pt-api.log 2>&1 &)
+(cd "$ROOT/frontend" && npm run dev >/tmp/pt-ui.log 2>&1 &)
+sleep 6; echo "UI http://localhost:5173   API http://localhost:8000/docs"
