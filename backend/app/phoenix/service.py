@@ -18,6 +18,7 @@ from app import ledger
 from app.compiler import model
 from app.compiler import service as compiler
 from app.core import clock
+from app.core.config import settings
 from app.db import models
 from app.exposure.service import exposure_sets
 from app.phoenix import schemas as ps
@@ -116,7 +117,7 @@ def _spec_like(db: Session, old: models.Paper) -> model.Spec:
         n=len(qs),
         blueprint={s: (c, c) for s, c in counts.items()},
         difficulty=DEFAULT_BAND,
-        cap_pct=20.0,
+        cap_pct=settings.EXPOSURE_CAP_PCT,
         min_new=round(len(qs) * 0.3),
         exclude=quar,
         time_limit_s=10,

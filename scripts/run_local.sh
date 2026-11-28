@@ -10,6 +10,8 @@ pip install -q -e "$ROOT/backend[dev]"
 command -v tesseract >/dev/null || echo "Note: Tesseract OCR not found; photo leaks need it (brew install tesseract tesseract-lang / apt install tesseract-ocr tesseract-ocr-hin)"
 [ -f "$ROOT/.env" ] || cp "$ROOT/.env.example" "$ROOT/.env"
 export DATABASE_URL="sqlite:///$ROOT/backend/dev.db" WITNESS_DB="$ROOT/witness/data/witness.db" WITNESS_URL="http://localhost:8100"
+# the demo's exposure cap moved from 20% to 35% (four translators share every block)
+sed -i.bak 's#^EXPOSURE_CAP_PCT=20[[:space:]]*$#EXPOSURE_CAP_PCT=35#' "$ROOT/.env" && rm -f "$ROOT/.env.bak"
 # same database for commands run from another terminal (scripts/scan.py, python -m app.cli ...)
 if grep -q '^DATABASE_URL=' "$ROOT/.env"; then
   sed -i.bak "s#^DATABASE_URL=.*#DATABASE_URL=$DATABASE_URL#" "$ROOT/.env" && rm -f "$ROOT/.env.bak"

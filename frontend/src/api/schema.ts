@@ -1894,11 +1894,8 @@ export interface components {
         [key: string]: components["schemas"]["Range"];
       };
       difficulty?: components["schemas"]["Range"];
-      /**
-       * Cap Pct
-       * @default 20
-       */
-      cap_pct: number | null;
+      /** Cap Pct */
+      cap_pct?: number | null;
       /**
        * New Min Pct
        * @default 30
@@ -2178,6 +2175,11 @@ export interface components {
       demo_mode: boolean;
       /** Password Required */
       password_required: boolean;
+      /**
+       * Exposure Cap Pct
+       * @default 35
+       */
+      exposure_cap_pct: number;
     };
     /** IdentityOut */
     IdentityOut: {

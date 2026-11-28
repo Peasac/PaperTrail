@@ -20,6 +20,7 @@ import {
 import { useAuth } from "@/auth/AuthProvider";
 import { apiFetch, ApiError, type Schemas } from "@/api/client";
 import { useGenerateBooklets } from "@/api/dna";
+import { useHealth } from "@/api/platform";
 import { openPdf } from "@/api/files";
 import { useApprove, useCompile, usePaper, usePapers, type CompileOut } from "@/api/compiler";
 import { BentoGrid, Tile, TileLabel, WorkArea } from "@/components/Bento";
@@ -36,9 +37,9 @@ import { formatIST, pct } from "@/lib/format";
 import { paperTone, ROLE_LABELS } from "@/lib/status";
 
 type PaperQuestion = Schemas["PaperQuestion"];
-const CAP = 20;
+const TOPIC_MAX = 3;
 const BAND: [number, number] = [2.0, 2.6];
-const ROLE_ORDER = ["setter", "moderator", "translator", "printer"];
+const ROLE_ORDER = ["setter", "translator", "printer"];
 
 function useProjections() {
   return useQuery({
@@ -98,7 +99,9 @@ export default function RiskCompilerPage() {
   const papers = usePapers();
   const [selected, setSelected] = useState<string | null>(null);
   const [lastCompile, setLastCompile] = useState<CompileOut | null>(null);
-  const [cap, setCap] = useState(CAP);
+  const liveCap = useHealth().data?.exposure_cap_pct ?? 35; // ExposureGuard's setting
+  const [cap, setCap] = useState(liveCap);
+  useEffect(() => setCap(liveCap), [liveCap]);
   const [newShare, setNewShare] = useState(30);
   const [view, setView] = useState<"worst" | "paper">("worst");
   const compile = useCompile();
@@ -145,7 +148,9 @@ export default function RiskCompilerPage() {
   const check = useMemo(() => {
     if (!d) return [];
     const qs = d.questions;
-    const by = (s: string) => qs.filter((q) => q.subject === s).length;
+    const perTopic = new Map<string, number>();
+    qs.forEach((q) => perTopic.set(q.topic, (perTopic.get(q.topic) ?? 0) + 1));
+    const maxTopic = Math.max(0, ...perTopic.values());
     const avg = qs.reduce((a, q) => a + q.difficulty, 0) / Math.max(qs.length, 1);
     const fams = new Set(qs.map((q) => q.family_id)).size;
     const worst = d.worst_exposure_pct ?? 0;
@@ -155,11 +160,11 @@ export default function RiskCompilerPage() {
         ok: qs.length === 45,
         value: `${qs.length} questions · ${qs.reduce((a, q) => a + q.marks, 0)} marks`,
       },
-      ...["Physics", "Chemistry", "Biology"].map((s) => ({
-        rule: s,
-        ok: by(s) === 15,
-        value: `${by(s)} of 15`,
-      })),
+      {
+        rule: "Topic balance",
+        ok: maxTopic <= TOPIC_MAX,
+        value: `${perTopic.size} topics, at most ${maxTopic} from one (limit ${TOPIC_MAX})`,
+      },
       {
         rule: "Difficulty band",
         ok: avg >= BAND[0] && avg <= BAND[1],
@@ -167,14 +172,9 @@ export default function RiskCompilerPage() {
       },
       { rule: "One per family", ok: fams === qs.length, value: `${fams} families` },
       {
-        rule: "Written this cycle",
-        ok: (d.new_share_pct ?? 0) >= 30,
-        value: `${pct(d.new_share_pct ?? 0)} (at least 30%)`,
-      },
-      {
         rule: "Exposure cap",
-        ok: worst <= CAP,
-        value: `worst insider ${pct(worst, 1)} (cap ${CAP}%)`,
+        ok: worst <= liveCap,
+        value: `worst insider ${pct(worst, 1)} (cap ${liveCap}%)`,
       },
       {
         rule: "No quarantined items",
@@ -182,7 +182,7 @@ export default function RiskCompilerPage() {
         value: `${qs.filter((q) => q.quarantined).length} on paper`,
       },
     ];
-  }, [d]);
+  }, [d, liveCap]);
 
   const chart = useMemo(() => {
     const b =
@@ -235,8 +235,8 @@ export default function RiskCompilerPage() {
                 value={pct(d.worst_exposure_pct ?? 0, 1)}
                 sub={
                   d.worst_user_code
-                    ? `Highest share: ${d.worst_user_code}. Cap ${CAP}% of marks.`
-                    : `No insider has seen any of it. Cap ${CAP}%.`
+                    ? `Highest share: ${d.worst_user_code}. Cap ${liveCap}% of marks.`
+                    : `No insider has seen any of it. Cap ${liveCap}%.`
                 }
               />
             ) : (
@@ -273,7 +273,7 @@ export default function RiskCompilerPage() {
         <Tile area="hero" variant="mist" bleed label="Insider towers">
           <Scene3D
             scene="towers"
-            props={{ towers, cap: CAP, phase: `${d?.id}:${view}` }}
+            props={{ towers, cap: liveCap, phase: `${d?.id}:${view}` }}
             label={`One tower per insider: ${view === "worst" ? "worst case before the paper" : "share of this paper"}`}
             fallback={<TowersFallback heights={towers.map((t) => t.pct)} />}
           />
@@ -314,7 +314,7 @@ export default function RiskCompilerPage() {
               </li>
             ))}
             <li className="rounded-full bg-steel px-2 py-0.5 text-[11px] text-ink">
-              Plane = {CAP}% cap
+              Plane = {liveCap}% cap
             </li>
           </ol>
         </Tile>
@@ -421,7 +421,7 @@ export default function RiskCompilerPage() {
                     <XAxis type="number" domain={[0, 25]} unit="%" {...chartTheme.axis} />
                     <YAxis type="category" dataKey="name" width={84} {...chartTheme.axis} />
                     <ReferenceLine
-                      x={CAP}
+                      x={liveCap}
                       stroke="#73A1B2"
                       strokeDasharray="4 3"
                       label={{ value: "cap", fill: "#57473A", fontSize: 11, position: "top" }}

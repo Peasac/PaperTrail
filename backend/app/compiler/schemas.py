@@ -7,6 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.core.config import settings
 from app.core.schemas import Paper, UtcDatetime
 
 
@@ -19,12 +20,10 @@ class CompileIn(BaseModel):
     exam_id: uuid.UUID | None = None  # default: the demo exam
     n_questions: int = Field(default=45, ge=3, le=180)
     blueprint: dict[str, Range] = Field(
-        default_factory=lambda: {
-            s: Range(min=15, max=15) for s in ("Physics", "Chemistry", "Biology")
-        }
+        default_factory=lambda: {"Physics": Range(min=45, max=45)}  # a Physics-only paper
     )
     difficulty: Range = Field(default_factory=lambda: Range(min=2.0, max=2.6))
-    cap_pct: float | None = Field(default=20, ge=1, le=100)
+    cap_pct: float | None = Field(default_factory=lambda: settings.EXPOSURE_CAP_PCT, ge=1, le=100)
     new_min_pct: float = Field(default=30, ge=0, le=100)  # share written this cycle
     exclusions: list[uuid.UUID] = Field(default_factory=list)
     time_limit_s: float = Field(default=10, gt=0, le=60)

@@ -66,6 +66,7 @@ def health(db: Session = Depends(get_db)) -> Health:
         witness=w,
         demo_mode=settings.DEMO_MODE,
         password_required=settings.hosted,
+        exposure_cap_pct=settings.EXPOSURE_CAP_PCT,
     )
 
 

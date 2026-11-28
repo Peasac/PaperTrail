@@ -317,7 +317,7 @@ function InsiderWorkspace() {
           />
         )}
       </WorkArea>
-      {user?.role === "moderator" && <SignoffQueue />}
+      {user?.role === "setter" && <SignoffQueue />}
     </>
   );
 }
@@ -342,8 +342,8 @@ function SignoffSummary() {
     >
       {c ? (
         <p className="text-sm">
-          {c.signed_off} of {c.variant_questions} questions have their versions signed off by a
-          moderator; {c.pending} are waiting and count as a single version until then.
+          {c.signed_off} of {c.variant_questions} questions have their versions signed off by the
+          setter who wrote them; {c.pending} are waiting and count as a single version until then.
           {regen.data &&
             ` Codebook rebuilt: ${regen.data.positions} positions, closest two insiders ${regen.data.min_distance_achieved} apart.`}
         </p>
@@ -354,11 +354,12 @@ function SignoffSummary() {
   );
 }
 
+// a setter and the translator of one of the setter's blocks: same questions, different DNA
 const PAIRS: [string, string][] = [
-  ["S-02", "M-02"],
-  ["S-01", "M-01"],
-  ["S-03", "M-03"],
-  ["S-04", "T-01"],
+  ["S-07", "T-07"],
+  ["S-01", "T-01"],
+  ["S-04", "T-02"],
+  ["S-06", "T-05"],
 ];
 
 function CopyCompare() {

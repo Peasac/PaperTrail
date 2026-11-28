@@ -41,7 +41,13 @@ import { BASELINES, OURS, chartTheme } from "@/components/chartTheme";
 import { cn } from "@/lib/cn";
 import { formatIST, pct } from "@/lib/format";
 
-const INSIDERS = ["T-07", "S-02", "M-02", "S-01", "T-01", "S-03", "T-02", "M-01", "M-03", "S-04"];
+const INSIDERS = [
+  "T-07",
+  "T-01",
+  "T-02",
+  "T-05",
+  ...Array.from({ length: 10 }, (_, i) => `S-${String(i + 1).padStart(2, "0")}`),
+];
 const LAYERS: [keyof AttackOut["layers_survived"], string][] = [
   ["variants", "Question versions"],
   ["option_order", "Option order"],

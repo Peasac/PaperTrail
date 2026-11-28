@@ -15,6 +15,7 @@ class Health(BaseModel):
     witness: bool
     demo_mode: bool
     password_required: bool  # true when DEPLOY_ENV=hosted (login screen shows a password field)
+    exposure_cap_pct: float = 35  # ExposureGuard's cap, so screens show the live setting
 
 
 class LoginIn(BaseModel):

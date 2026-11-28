@@ -1,44 +1,216 @@
 {
-  "_note": "Shared demo cast. SYNTHETIC ONLY: fictional names, codes and places. Owner: P1. P2's data/generate.py reads users and sites from here so codes match everywhere. Coordinates are a single city so the map is readable; site names are invented.",
+  "_note": "Shared demo cast. SYNTHETIC ONLY: fictional names, codes and places. Owner: P1. P2's data/generate.py reads users and sites from here so codes match everywhere. Coordinates are a single city so the map is readable; site names are invented. The demo exam is a single Physics paper: 10 setters, 4 translators (Hindi), 2 approvers (O-01, O-02); O-03 and O-04 open envelopes at the centres; CT-01 and CT-02 drive.",
   "exam": {
     "code": "DEMO-2026",
-    "name": "National Entrance Test 2026",
+    "name": "National Entrance Test 2026: Physics",
     "starts_in_minutes": 120
   },
   "users": [
-    {"code": "S-01", "display_name": "Setter S-01", "role": "setter", "subject": "Physics"},
-    {"code": "S-02", "display_name": "Setter S-02", "role": "setter", "subject": "Chemistry"},
-    {"code": "S-03", "display_name": "Setter S-03", "role": "setter", "subject": "Biology"},
-    {"code": "S-04", "display_name": "Setter S-04", "role": "setter", "subject": "Physics"},
-    {"code": "M-01", "display_name": "Moderator M-01", "role": "moderator", "subject": "Physics"},
-    {"code": "M-02", "display_name": "Moderator M-02", "role": "moderator", "subject": "Chemistry"},
-    {"code": "M-03", "display_name": "Moderator M-03", "role": "moderator", "subject": "Biology"},
-    {"code": "T-01", "display_name": "Translator T-01", "role": "translator", "subject": "Physics"},
-    {"code": "T-02", "display_name": "Translator T-02", "role": "translator", "subject": "Biology"},
-    {"code": "T-07", "display_name": "Translator T-07", "role": "translator", "subject": "Chemistry"},
-    {"code": "P-01", "display_name": "Printer P-01", "role": "printer", "subject": null},
-    {"code": "P-02", "display_name": "Printer P-02", "role": "printer", "subject": null},
-    {"code": "O-01", "display_name": "Official O-01", "role": "official", "subject": null},
-    {"code": "O-02", "display_name": "Official O-02", "role": "official", "subject": null},
-    {"code": "O-03", "display_name": "Official O-03", "role": "official", "subject": null},
-    {"code": "O-04", "display_name": "Official O-04", "role": "official", "subject": null},
-    {"code": "CT-01", "display_name": "Controller CT-01", "role": "controller", "subject": null},
-    {"code": "CT-02", "display_name": "Controller CT-02", "role": "controller", "subject": null},
-    {"code": "I-01", "display_name": "Investigator I-01", "role": "investigator", "subject": null},
-    {"code": "HQ-01", "display_name": "HQ Admin HQ-01", "role": "admin", "subject": null}
+    {
+      "code": "S-01",
+      "display_name": "Setter S-01",
+      "role": "setter",
+      "subject": "Physics"
+    },
+    {
+      "code": "S-02",
+      "display_name": "Setter S-02",
+      "role": "setter",
+      "subject": "Physics"
+    },
+    {
+      "code": "S-03",
+      "display_name": "Setter S-03",
+      "role": "setter",
+      "subject": "Physics"
+    },
+    {
+      "code": "S-04",
+      "display_name": "Setter S-04",
+      "role": "setter",
+      "subject": "Physics"
+    },
+    {
+      "code": "S-05",
+      "display_name": "Setter S-05",
+      "role": "setter",
+      "subject": "Physics"
+    },
+    {
+      "code": "S-06",
+      "display_name": "Setter S-06",
+      "role": "setter",
+      "subject": "Physics"
+    },
+    {
+      "code": "S-07",
+      "display_name": "Setter S-07",
+      "role": "setter",
+      "subject": "Physics"
+    },
+    {
+      "code": "S-08",
+      "display_name": "Setter S-08",
+      "role": "setter",
+      "subject": "Physics"
+    },
+    {
+      "code": "S-09",
+      "display_name": "Setter S-09",
+      "role": "setter",
+      "subject": "Physics"
+    },
+    {
+      "code": "S-10",
+      "display_name": "Setter S-10",
+      "role": "setter",
+      "subject": "Physics"
+    },
+    {
+      "code": "T-01",
+      "display_name": "Translator T-01",
+      "role": "translator",
+      "subject": "Physics"
+    },
+    {
+      "code": "T-02",
+      "display_name": "Translator T-02",
+      "role": "translator",
+      "subject": "Physics"
+    },
+    {
+      "code": "T-05",
+      "display_name": "Translator T-05",
+      "role": "translator",
+      "subject": "Physics"
+    },
+    {
+      "code": "T-07",
+      "display_name": "Translator T-07",
+      "role": "translator",
+      "subject": "Physics"
+    },
+    {
+      "code": "P-01",
+      "display_name": "Printer P-01",
+      "role": "printer",
+      "subject": null
+    },
+    {
+      "code": "P-02",
+      "display_name": "Printer P-02",
+      "role": "printer",
+      "subject": null
+    },
+    {
+      "code": "O-01",
+      "display_name": "Approver O-01",
+      "role": "official",
+      "subject": null
+    },
+    {
+      "code": "O-02",
+      "display_name": "Approver O-02",
+      "role": "official",
+      "subject": null
+    },
+    {
+      "code": "O-03",
+      "display_name": "Centre official O-03",
+      "role": "official",
+      "subject": null
+    },
+    {
+      "code": "O-04",
+      "display_name": "Centre official O-04",
+      "role": "official",
+      "subject": null
+    },
+    {
+      "code": "CT-01",
+      "display_name": "Driver CT-01",
+      "role": "controller",
+      "subject": null
+    },
+    {
+      "code": "CT-02",
+      "display_name": "Driver CT-02",
+      "role": "controller",
+      "subject": null
+    },
+    {
+      "code": "I-01",
+      "display_name": "Investigator I-01",
+      "role": "investigator",
+      "subject": null
+    },
+    {
+      "code": "HQ-01",
+      "display_name": "HQ Admin HQ-01",
+      "role": "admin",
+      "subject": null
+    }
   ],
   "sites": [
-    {"code": "HQ-1", "name": "Exam Authority HQ (fictional)", "kind": "hq", "lat": 12.9716, "lng": 77.5946},
-    {"code": "PRESS-1", "name": "Northgate Secure Press", "kind": "press", "lat": 13.0358, "lng": 77.5970},
-    {"code": "WH-1", "name": "Ringroad Strong Room", "kind": "warehouse", "lat": 12.9352, "lng": 77.6245},
-    {"code": "C212", "name": "Centre 212, Lakeview campus", "kind": "centre", "lat": 12.9081, "lng": 77.6476},
-    {"code": "C214", "name": "Centre 214, Hillside campus", "kind": "centre", "lat": 12.9784, "lng": 77.6408},
-    {"code": "C219", "name": "Centre 219, Riverbend campus", "kind": "centre", "lat": 12.9279, "lng": 77.5619}
+    {
+      "code": "HQ-1",
+      "name": "Exam Authority HQ (fictional)",
+      "kind": "hq",
+      "lat": 12.9716,
+      "lng": 77.5946
+    },
+    {
+      "code": "PRESS-1",
+      "name": "Northgate Secure Press",
+      "kind": "press",
+      "lat": 13.0358,
+      "lng": 77.597
+    },
+    {
+      "code": "WH-1",
+      "name": "Ringroad Strong Room",
+      "kind": "warehouse",
+      "lat": 12.9352,
+      "lng": 77.6245
+    },
+    {
+      "code": "C212",
+      "name": "Centre 212, Lakeview campus",
+      "kind": "centre",
+      "lat": 12.9081,
+      "lng": 77.6476
+    },
+    {
+      "code": "C214",
+      "name": "Centre 214, Hillside campus",
+      "kind": "centre",
+      "lat": 12.9784,
+      "lng": 77.6408
+    },
+    {
+      "code": "C219",
+      "name": "Centre 219, Riverbend campus",
+      "kind": "centre",
+      "lat": 12.9279,
+      "lng": 77.5619
+    }
   ],
   "rooms": [
-    {"name": "Setting Room A", "site": "HQ-1"},
-    {"name": "Setting Room B", "site": "HQ-1"},
-    {"name": "Translation Room", "site": "HQ-1"},
-    {"name": "Print Hall", "site": "PRESS-1"}
+    {
+      "name": "Setting Room A",
+      "site": "HQ-1"
+    },
+    {
+      "name": "Setting Room B",
+      "site": "HQ-1"
+    },
+    {
+      "name": "Translation Room",
+      "site": "HQ-1"
+    },
+    {
+      "name": "Print Hall",
+      "site": "PRESS-1"
+    }
   ]
 }

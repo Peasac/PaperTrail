@@ -1,10 +1,10 @@
 """Expert sign-off on question versions (guide section 9). Owner: P2.
 
-Every numeric question's 2-3 versions must be judged equal in difficulty by the
-subject's moderator before the codebook may use them. Until then the question
-counts as a single version (everyone sees version 1), so an unchecked version
-never carries attribution weight. Moderators only review questions they have
-already seen, so sign-off adds no exposure.
+Every numeric question's 2-3 versions must be judged equal in difficulty before the
+codebook may use them. The setter who wrote the question signs off its versions
+(there is no separate moderator in this flow, and the setter has seen it anyway, so
+sign-off adds no exposure). Until then the question counts as a single version
+(everyone sees version 1), so an unchecked version never carries attribution weight.
 """
 
 from __future__ import annotations
@@ -22,20 +22,15 @@ from app.core import clock
 from app.db import models
 from app.dna.content import open_row
 
-PENDING_PER_MODERATOR = 4
+PENDING_PER_SETTER = 1  # left waiting at seed time, so the queue has something to show
 
 
 def seed_signoffs(db: Session, seed: int = 42) -> dict[str, int]:
-    """At seed time most versions are already signed off by their subject's moderator;
-    a few questions in each moderator's own blocks stay pending for the demo."""
-    from app.exposure.service import exposure_sets
-
+    """At seed time most versions are already signed off by the setter who wrote them;
+    one question per setter stays pending for the demo."""
     if db.scalar(select(models.Variant.id).where(models.Variant.approved_by.is_not(None)).limit(1)):
         return {"approved": 0, "pending": 0}
     rng = random.Random(seed)
-    users = {u.code: u for u in db.scalars(select(models.User))}
-    mods = {u.subject: u for u in users.values() if u.role == "moderator"}
-    seen = exposure_sets(db)
     variants: dict[uuid.UUID, list[models.Variant]] = defaultdict(list)
     for v in db.scalars(select(models.Variant)):
         variants[v.question_id].append(v)
@@ -43,21 +38,21 @@ def seed_signoffs(db: Session, seed: int = 42) -> dict[str, int]:
         q.id: q
         for q in db.scalars(select(models.Question).where(models.Question.id.in_(list(variants))))
     }
+    by_setter: dict[uuid.UUID, list[uuid.UUID]] = defaultdict(list)
+    for qid, q in qs.items():
+        if q.created_by and not q.is_decoy:
+            by_setter[q.created_by].append(qid)
     pending: set[uuid.UUID] = set()
-    for m in mods.values():
-        own = sorted(
-            (q for q in seen.get(m.code, set()) if q in variants and not qs[q].is_decoy), key=str
-        )
-        pending |= set(rng.sample(own, min(PENDING_PER_MODERATOR, len(own))))
+    for own in by_setter.values():
+        pending |= set(rng.sample(sorted(own, key=str), min(PENDING_PER_SETTER, len(own))))
     now = clock.now()
     approved = 0
     for qid, vs in variants.items():
         q = qs[qid]
-        mod = mods.get(q.subject)
-        if qid in pending or mod is None:
+        if qid in pending or q.created_by is None:
             continue
         for v in vs:
-            v.approved_by, v.approved_at = mod.id, now
+            v.approved_by, v.approved_at = q.created_by, now
         approved += 1
     db.flush()
     ledger.append(
@@ -68,9 +63,7 @@ def seed_signoffs(db: Session, seed: int = 42) -> dict[str, int]:
 
 def queue(db: Session, user: models.User) -> list[dict[str, Any]]:
     """Version sets waiting for sign-off that this user may review."""
-    from app.exposure.service import exposure_sets
-
-    allowed = exposure_sets(db).get(user.code, set()) if user.role == "moderator" else None
+    own_only = user.role == "setter"  # setters review the versions of what they wrote
     out = []
     rows: dict[uuid.UUID, list[models.Variant]] = defaultdict(list)
     for v in db.scalars(
@@ -81,7 +74,7 @@ def queue(db: Session, user: models.User) -> list[dict[str, Any]]:
         rows[v.question_id].append(v)
     for qid, vs in rows.items():
         q = db.get(models.Question, qid)
-        if q is None or q.is_decoy or (allowed is not None and qid not in allowed):
+        if q is None or q.is_decoy or (own_only and q.created_by != user.id):
             continue
         notes = [
             a.note
@@ -131,19 +124,14 @@ class SignoffError(Exception):
 def decide(
     db: Session, user: models.User, question_id: uuid.UUID, decision: str, note: str | None
 ) -> dict[str, int]:
-    from app.exposure.service import exposure_sets
-
     q = db.get(models.Question, question_id)
     if q is None:
         raise LookupError("no such question")
     vs = list(db.scalars(select(models.Variant).where(models.Variant.question_id == question_id)))
     if not vs:
         raise LookupError("this question has no versions")
-    if user.role == "moderator":
-        if user.subject != q.subject:
-            raise SignoffError(f"{user.code} moderates {user.subject}, not {q.subject}.")
-        if question_id not in exposure_sets(db).get(user.code, set()):
-            raise SignoffError("Moderators sign off only questions they have already seen.")
+    if user.role == "setter" and q.created_by != user.id:
+        raise SignoffError("Setters sign off only the versions of questions they wrote.")
     if all(v.approved_by for v in vs):
         raise SignoffError("Already signed off.")
     if decision == "revise" and not (note and note.strip()):

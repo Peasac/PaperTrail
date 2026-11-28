@@ -15,6 +15,7 @@ def test_health(client: TestClient) -> None:
         "witness": False,
         "demo_mode": True,
         "password_required": False,
+        "exposure_cap_pct": 35.0,
     }
 
 
@@ -51,8 +52,8 @@ def test_auth_required_and_roles_enforced(client: TestClient) -> None:
 def test_users_filter_and_lookup(client: TestClient) -> None:
     h = login(client, "admin")
     translators = client.get("/api/users", params={"role": "translator"}, headers=h).json()
-    assert [u["code"] for u in translators] == ["T-01", "T-02", "T-07"]
-    assert client.get("/api/users/T-07", headers=h).json()["subject"] == "Chemistry"
+    assert [u["code"] for u in translators] == ["T-01", "T-02", "T-05", "T-07"]
+    assert client.get("/api/users/T-07", headers=h).json()["subject"] == "Physics"
     assert client.get("/api/users/NOPE", headers=h).status_code == 404
 
 

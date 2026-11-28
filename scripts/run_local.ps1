@@ -34,6 +34,8 @@ $env:DATABASE_URL = "sqlite:///$db"
 $envText = Get-Content "$root\.env" -Raw
 if ($envText -match "(?m)^DATABASE_URL=.*$") { $envText = $envText -replace "(?m)^DATABASE_URL=.*$", "DATABASE_URL=sqlite:///$db" }
 else { $envText = "DATABASE_URL=sqlite:///$db`r`n" + $envText }
+# the demo's exposure cap moved from 20% to 35% (four translators share every block)
+$envText = $envText -replace "(?m)^EXPOSURE_CAP_PCT=20[ \t]*(?=\r?$)", "EXPOSURE_CAP_PCT=35"
 Set-Content "$root\.env" $envText -NoNewline
 $env:WITNESS_DB = Join-Path $root "witness\data\witness.db"
 $env:WITNESS_URL = "http://localhost:8100"

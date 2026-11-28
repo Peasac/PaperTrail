@@ -251,7 +251,7 @@ class SignoffIn(BaseModel):
 
 @router.get("/signoff", response_model=list[SignoffItem])
 def signoff_queue(
-    user: models.User = require_role("moderator", "admin"), db: Session = Depends(get_db)
+    user: models.User = require_role("setter", "admin"), db: Session = Depends(get_db)
 ) -> Any:
     from app.dna.signoff import queue
 
@@ -260,7 +260,7 @@ def signoff_queue(
 
 @router.get("/signoff/counts", response_model=SignoffCounts)
 def signoff_counts(
-    user: models.User = require_role("moderator", "admin", "investigator"),
+    user: models.User = require_role("setter", "admin", "investigator"),
     db: Session = Depends(get_db),
 ) -> Any:
     from app.dna.signoff import counts
@@ -272,7 +272,7 @@ def signoff_counts(
 def signoff(
     question_id: uuid.UUID,
     body: SignoffIn,
-    user: models.User = require_role("moderator", "admin"),
+    user: models.User = require_role("setter", "admin"),
     db: Session = Depends(get_db),
 ) -> Any:
     from app.dna.signoff import SignoffError, decide

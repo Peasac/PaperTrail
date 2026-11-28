@@ -1,5 +1,5 @@
 /**
- * Expert sign-off: a moderator checks that a question's versions are equally hard
+ * Expert sign-off: the setter who wrote a question checks that its versions are equally hard
  * before the codebook may use them. Owner: P2.
  */
 import { useState } from "react";

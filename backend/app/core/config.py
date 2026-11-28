@@ -36,7 +36,7 @@ class Settings(BaseSettings):
     WITNESS_URL: str = "http://localhost:8100"
     CHECKPOINT_MINUTES: int = 5
 
-    EXPOSURE_CAP_PCT: float = 20
+    EXPOSURE_CAP_PCT: float = 35  # 4 translators share every block: ~25% each is unavoidable
     ATTRIBUTION_EPSILON: float = 0.05
     ATTRIBUTION_TAU_LOG10: float | None = None
     TELEGRAM_API_ID: str = ""

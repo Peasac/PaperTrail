@@ -22,6 +22,7 @@ import {
   type Assignment,
   type BehaviourScore,
 } from "@/api/exposure";
+import { useHealth } from "@/api/platform";
 import { BentoGrid, Tile, TileLabel, WorkArea } from "@/components/Bento";
 import { Button } from "@/components/Button";
 import { DataTable, type Column } from "@/components/DataTable";
@@ -151,6 +152,7 @@ export default function ExposureGraphPage() {
   const behaviour = useBehaviour();
   const assignments = useAssignments();
   const blocks = useBlocks();
+  const cap = useHealth().data?.exposure_cap_pct ?? 35;
 
   const onPaper = useMemo(() => new Set(signed?.question_ids ?? []), [signed]);
   const insiders = projections.data ?? [];
@@ -169,7 +171,7 @@ export default function ExposureGraphPage() {
   const score = behaviour.data?.find((b) => b.user_code === selected);
 
   // assignment form
-  const [form, setForm] = useState({ user_code: "T-07", block_id: "CHE-B08" });
+  const [form, setForm] = useState({ user_code: "T-07", block_id: "PHY-B01" });
   const start = useMemo(() => new Date(), []);
   const [win, setWin] = useState({
     start: toLocalInput(start),
@@ -221,7 +223,7 @@ export default function ExposureGraphPage() {
                 size="md"
                 label="Worst case"
                 value={pct(sel.projected_pct, 1)}
-                sub={`cap 20% · ${sel.blocks.join(", ") || "no blocks"}`}
+                sub={`cap ${cap}% · ${sel.blocks.join(", ") || "no blocks"}`}
               />
             </div>
           ) : (

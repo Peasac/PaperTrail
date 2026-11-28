@@ -64,14 +64,14 @@ def test_bank_is_encrypted_and_matchable(full: Session) -> None:
     d = full.scalar(
         select(func.count(models.Question.id)).where(models.Question.is_decoy.is_(True))
     )
-    assert (n, d) == (300, 24)
+    assert (n, d) == (114, 32)  # a Physics-only demo bank: 57 families x 2, plus decoys
     q = _q(full, "PHY-001")
     text = codebook.variants_for(full, q.id)[0].text
     assert text.encode()[:20] not in q.ciphertext  # stored encrypted, not as plain text
     corpus = bank.match_corpus(full)
     with_variants = {t.question_id for t in corpus if t.variant_index is not None}
-    assert len(with_variants) == 148
-    assert sum(t.is_decoy and t.lang == "en" for t in corpus) == 24
+    assert len(with_variants) == 114
+    assert sum(t.is_decoy and t.lang == "en" for t in corpus) == 32
     # translators' Hindi versions are extra targets for the same questions and versions
     hi = [t for t in corpus if t.lang == "hi"]
     assert hi and {t.question_id for t in hi} <= {t.question_id for t in corpus if t.lang == "en"}
@@ -82,7 +82,7 @@ def test_bank_is_encrypted_and_matchable(full: Session) -> None:
 # --------------------------------------------------------------------------- ExposureGuard
 
 
-def test_cap_blocks_a_fourth_chemistry_block_for_t07(api: TestClient, full: Session) -> None:
+def test_cap_blocks_one_more_block_for_t07(api: TestClient, full: Session) -> None:
     h = login(api, "admin")
     r = api.post(
         "/api/assignments",
@@ -90,15 +90,15 @@ def test_cap_blocks_a_fourth_chemistry_block_for_t07(api: TestClient, full: Sess
         json={
             "user_code": "T-07",
             "stage": "translate",
-            "subject": "Chemistry",
-            "block_id": "CHE-B08",
+            "subject": "Physics",
+            "block_id": "PHY-B01",
             **_window(),
         },
     )
     assert r.status_code == 409, r.text
     detail = r.json()["detail"]
     assert detail["rule"] == "exposure_cap"
-    assert detail["projected_exposure_pct"] == pytest.approx(26.7)
+    assert detail["projected_exposure_pct"] == pytest.approx(37.8)
     row = full.get(models.Assignment, uuid.UUID(detail["assignment_id"]))
     full.refresh(row)
     assert row is not None and row.status == "blocked"  # the refusal is kept on record
@@ -109,9 +109,9 @@ def test_cap_blocks_a_fourth_chemistry_block_for_t07(api: TestClient, full: Sess
     proj = api.get(
         "/api/assignments/projection",
         headers=h,
-        params={"user_code": "T-07", "block_id": "CHE-B08"},
+        params={"user_code": "T-07", "block_id": "PHY-B01"},
     ).json()
-    assert (proj["current_pct"], proj["projected_pct"]) == (20.0, 26.7)
+    assert (proj["current_pct"], proj["projected_pct"]) == (31.1, 37.8)
 
 
 def test_role_separation_and_window_rules(api: TestClient) -> None:
@@ -120,10 +120,10 @@ def test_role_separation_and_window_rules(api: TestClient) -> None:
         "/api/assignments",
         headers=h,
         json={
-            "user_code": "S-02",
-            "stage": "moderate",
-            "subject": "Chemistry",
-            "block_id": "CHE-B01",
+            "user_code": "S-07",
+            "stage": "translate",
+            "subject": "Physics",
+            "block_id": "PHY-B13",
             **_window(),
         },
     )
@@ -134,8 +134,8 @@ def test_role_separation_and_window_rules(api: TestClient) -> None:
         json={
             "user_code": "T-01",
             "stage": "translate",
-            "subject": "Chemistry",
-            "block_id": "CHE-B12",
+            "subject": "Physics",
+            "block_id": "PHY-B01",
             **_window(),
         },
     )
@@ -165,7 +165,8 @@ def test_workspace_access_log_and_overlay(api: TestClient, full: Session) -> Non
     s = api.post("/api/sessions/start", headers=h, json={"device_label": "t-07-desk"}).json()
     ws = api.get("/api/workspace", headers=h, params={"session_id": s["session_id"]}).json()
     assert ws["window_open"] is True
-    assert len(ws["questions"]) == 20  # 3 blocks x 6 questions + 2 decoys, nothing marks the decoys
+    # 4 blocks x 6 questions + 1 block x 4 + 2 decoys; nothing marks the decoys
+    assert len(ws["questions"]) == 30
     assert "T-07" in ws["overlay_text"] and s["token"][:8] in ws["overlay_text"]
     mine = ws["questions"][0]["question_id"]
     r = api.post(
@@ -179,7 +180,9 @@ def test_workspace_access_log_and_overlay(api: TestClient, full: Session) -> Non
         },
     )
     assert r.json()["allowed"] is True
-    other = str(_q(full, "CHE-001").id)  # CHE-B01, not T-07's
+    other = str(
+        full.scalar(select(models.Question.id).where(models.Question.block_id == "PHY-B01"))
+    )  # T-01's block, not T-07's
     r = api.post(
         "/api/access",
         headers=h,
@@ -232,12 +235,12 @@ def test_matrix_and_graph(api: TestClient, full: Session) -> None:
     m = api.get(
         "/api/exposure/matrix", headers=h, params={"paper_id": str(_signed(full).id)}
     ).json()
-    assert len(m["seen"]["T-07"]) == 20 and max(m["paper_share"].values()) <= 20
+    assert len(m["seen"]["T-07"]) == 30 and max(m["paper_share"].values()) <= 35
     g = api.get("/api/exposure/graph", headers=h, params={"user_code": "T-07"}).json()
     types = Counter(n["type"] for n in g["nodes"])
     assert (
         types["person"] == 1
-        and types["question"] == 20
+        and types["question"] == 30
         and types["session"] > 3
         and types["device"] >= 1
     )
@@ -257,12 +260,13 @@ def test_compile_meets_every_rule(api: TestClient, full: Session) -> None:
     ids = [uuid.UUID(i) for i in out["paper"]["question_ids"]]
     qs = list(full.scalars(select(models.Question).where(models.Question.id.in_(ids))))
     assert len(qs) == 45
-    assert Counter(q.subject for q in qs) == {"Physics": 15, "Chemistry": 15, "Biology": 15}
+    assert Counter(q.subject for q in qs) == {"Physics": 45}
+    assert max(Counter(q.topic for q in qs).values()) <= 3  # topic balance
     assert len({q.family_id for q in qs}) == 45
     assert not any(q.is_decoy for q in qs)
     assert 2.0 <= sum(q.difficulty for q in qs) / 45 <= 2.6
     worst = out["paper"]["worst_exposure_pct"]
-    assert worst <= 20 and worst == max(u["exposure_pct"] for u in out["per_user"])
+    assert worst <= 35 and worst == max(u["exposure_pct"] for u in out["per_user"])
     assert worst <= out["baselines"]["random"]["worst_exposure_pct"]
     assert worst < out["baselines"]["normal"]["worst_exposure_pct"]
     assert out["paper"]["status"] == "draft"
@@ -300,10 +304,10 @@ def test_codewords_differ_and_copies_hide_decoys(full: Session) -> None:
     pos = codebook.positions(full)
     words = {u: {q: v for q, (v, _) in e.items() if q in pos} for u, e in book.items()}
     users = sorted(words)
-    assert len(users) == 12
+    assert len(users) == 16  # 10 setters, 4 translators, 2 printers
     assert min(codebook.hamming(words[a], words[b]) for a in users for b in users if a < b) >= 8
     text = copies.render_copy(full, "T-07", "text")
-    assert isinstance(text, str) and text.count("(A)") == 20
+    assert isinstance(text, str) and text.count("(A)") == 30
     decoys = list(full.scalars(select(models.Question).where(models.Question.is_decoy.is_(True))))
     t07 = [d for d in decoys if codebook.decoy_owner(full, d.id) == "T-07"]
     assert len(t07) == 2
@@ -318,10 +322,10 @@ def test_codewords_differ_and_copies_hide_decoys(full: Session) -> None:
 
 def test_two_copies_look_alike_but_carry_different_dna(api: TestClient) -> None:
     r = api.get(
-        "/api/copies/compare", headers=login(api, "admin"), params={"a": "S-02", "b": "M-02"}
+        "/api/copies/compare", headers=login(api, "admin"), params={"a": "S-07", "b": "T-07"}
     ).json()
-    assert r["shared"] == 12  # CHE-B01 and CHE-B02
-    assert r["differing_positions"] >= 8
+    assert r["shared"] == 6  # PHY-B14: S-07 wrote it, T-07 translates it
+    assert r["differing_positions"] >= 2
     me = login(api, "translator", "T-07")
     assert api.get("/api/copies/T-07", headers=me).status_code == 200
     assert api.get("/api/copies/S-02", headers=me).status_code == 403
@@ -386,17 +390,10 @@ def test_quarantine_rebuild_never_reuses_quarantined(api: TestClient, full: Sess
 
 def test_postpone_when_no_fair_rebuild(api: TestClient, full: Session) -> None:
     paper = _signed(full)
-    chem = list(
-        full.scalars(
-            select(models.Question.id).where(
-                models.Question.subject == "Chemistry", models.Question.is_decoy.is_(False)
-            )
-        )
-    )
-    keep = chem[
-        :10
-    ]  # leave only 10 chemistry questions: a 15-question chemistry section is impossible
-    gone = [str(i) for i in chem if i not in keep]
+    qs = list(full.scalars(select(models.Question).where(models.Question.is_decoy.is_(False))))
+    families = sorted({q.family_id for q in qs})
+    keep = set(families[:40])  # leave 40 families: a 45-question paper is impossible
+    gone = [str(q.id) for q in qs if q.family_id not in keep]
     api.post(
         "/api/phoenix/quarantine",
         headers=login(api, "admin"),
@@ -410,12 +407,12 @@ def test_postpone_when_no_fair_rebuild(api: TestClient, full: Session) -> None:
 
 def test_summary_reports_worst_exposure(api: TestClient) -> None:
     s = api.get("/api/summary", headers=login(api, "admin")).json()
-    assert s["worst_exposure_pct"] is not None and s["worst_exposure_pct"] <= 20
+    assert s["worst_exposure_pct"] is not None and s["worst_exposure_pct"] <= 35
 
 
 def test_exposure_sets_contract(full: Session) -> None:
     sets = exposure.exposure_sets(full)
-    assert set(sets) >= {"T-07", "S-02", "P-01"}
+    assert set(sets) >= {"T-07", "S-02", "S-10", "T-05", "P-01"}
     assert all(isinstance(q, uuid.UUID) for q in sets["T-07"])
 
 
@@ -489,7 +486,7 @@ def test_name_reveal_needs_two_officials(api: TestClient, full: Session) -> None
     r2 = api.post(
         "/api/reveals",
         headers=inv,
-        json={"user_code": "M-02", "reason": "Night sessions look unusual"},
+        json={"user_code": "S-05", "reason": "Night sessions look unusual"},
     ).json()
     assert (
         api.post(f"/api/reveals/{r2['id']}/decide", headers=o1, json={"decision": "reject"}).json()[
@@ -502,7 +499,7 @@ def test_name_reveal_needs_two_officials(api: TestClient, full: Session) -> None
 # --------------------------------------------------------------------------- expert sign-off
 
 
-def test_unsigned_versions_carry_no_weight_until_a_moderator_signs(
+def test_unsigned_versions_carry_no_weight_until_the_setter_signs(
     api: TestClient, full: Session
 ) -> None:
     from app.dna.codebook import positions
@@ -511,9 +508,9 @@ def test_unsigned_versions_carry_no_weight_until_a_moderator_signs(
     counts = api.get("/api/signoff/counts", headers=login(api, "admin")).json()
     pending = counts["pending"]
     assert pending >= 8 and counts["signed_off"] == before == counts["variant_questions"] - pending
-    m02 = login(api, "moderator", "M-02")
+    m02 = login(api, "setter", "S-02")  # setters sign off the versions of what they wrote
     queue = api.get("/api/signoff", headers=m02).json()
-    assert queue and all(q["subject"] == "Chemistry" for q in queue)
+    assert queue and all(q["subject"] == "Physics" for q in queue)
     assert all(len(q["versions"]) >= 2 for q in queue)
     item = queue[0]
     r = api.post(f"/api/signoff/{item['question_id']}", headers=m02, json={"decision": "revise"})
@@ -526,10 +523,11 @@ def test_unsigned_versions_carry_no_weight_until_a_moderator_signs(
     assert api.get("/api/signoff", headers=m02).json()[0]["notes"] == ["Version 2 is harder"]
     r = api.post(f"/api/signoff/{item['question_id']}", headers=m02, json={"decision": "approve"})
     assert r.json()["pending"] == pending - 1
-    m01 = login(api, "moderator", "M-01")
+    # a setter cannot sign off someone else's question
+    other = api.get("/api/signoff", headers=login(api, "setter", "S-03")).json()[0]
     assert (
         api.post(
-            f"/api/signoff/{queue[1]['question_id']}", headers=m01, json={"decision": "approve"}
+            f"/api/signoff/{other['question_id']}", headers=m02, json={"decision": "approve"}
         ).status_code
         == 409
     )

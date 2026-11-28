@@ -3,7 +3,8 @@
     python data/generate.py --seed 42
 
 Writes
-  data/seeds/bank.json       300 questions in 150 families (+ variants) and 24 decoys
+  data/seeds/bank.json       114 Physics questions in 57 families (+ versions and their
+                             Hindi translations) and 28 decoys
   data/seeds/insiders.json   block assignments, 14 days of sessions and access events,
                              rough sheets (relative times: minutes before the seed run)
   data/public_corpus/corpus.json   80 generic textbook-style questions (guessability)
@@ -26,30 +27,32 @@ import hindi  # noqa: E402
 import qbank  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent
-SUBJECTS = {"Physics": "PHY", "Chemistry": "CHE", "Biology": "BIO"}
-FAMILIES_PER_SUBJECT = 50
-BLOCK_FAMILIES = 3  # a block holds 3 families = 6 questions (17 blocks; the last has 2 families)
+# A single-subject Physics paper (demo scale): 10 setters each wrote two blocks; every
+# Physics question type we have is one family (57), two worded questions per family.
+SUBJECTS = {"Physics": "PHY"}
+FAMILIES_PER_SUBJECT = 57
+N_BLOCKS = 20  # blocks 1-17 hold 3 families, blocks 18-20 hold 2
+
+
+def block_of(fi: int) -> int:
+    """Block number (1..20) of family number fi (1..57)."""
+    return (fi - 1) // 3 + 1 if fi <= 51 else 18 + (fi - 52) // 2
 CAST = json.loads((ROOT / "cast.json").read_text(encoding="utf-8"))
 
-# Who has seen which blocks (block numbers per subject, 1..17). The bank was built
-# over several cycles, so most blocks were set by people who are no longer insiders;
-# today's insiders each hold at most 3 blocks (9 families = 20% of a 180-mark paper,
-# the exposure cap). T-07 is at the cap, so a 4th Chemistry block is refused live.
+# Who has seen which blocks. Each setter wrote two blocks; four translators share all
+# 20 blocks for the Hindi version. Exposure is families seen x 4 marks / 180: T-01 holds
+# 15 families (33.3%), the others 14 (31.1%), under the 35% cap; one more block for
+# T-07 (3 families) would reach 37.8%, so it is refused live.
 ASSIGN: list[tuple[str, str, str, list[int]]] = [
-    ("S-01", "set", "Physics", [1, 2, 3]),
-    ("S-04", "set", "Physics", [4, 5, 6]),
-    ("S-02", "set", "Chemistry", [1, 2, 3]),
-    ("S-03", "set", "Biology", [1, 2, 3]),
-    ("M-01", "moderate", "Physics", [2, 5, 7]),
-    ("M-02", "moderate", "Chemistry", [1, 2, 4]),
-    ("M-03", "moderate", "Biology", [2, 3, 4]),
-    ("T-01", "translate", "Physics", [3, 6, 8]),
-    ("T-02", "translate", "Biology", [5, 6, 7]),
-    ("T-07", "translate", "Chemistry", [5, 6, 7]),
+    *[(f"S-{i:02d}", "set", "Physics", [2 * i - 1, 2 * i]) for i in range(1, 11)],
+    ("T-01", "translate", "Physics", [1, 2, 3, 4, 5]),
+    ("T-02", "translate", "Physics", [6, 7, 8, 9, 18]),
+    ("T-05", "translate", "Physics", [10, 11, 12, 13, 19]),
+    ("T-07", "translate", "Physics", [14, 15, 16, 17, 20]),
 ]
 # stage windows: days before the seed run (start, end)
-WINDOWS = {"set": (14, 8), "moderate": (9, 4), "translate": (6, -1)}  # translation runs to exam eve
-ROLE_DWELL_S = {"set": 110, "moderate": 70, "translate": 85}
+WINDOWS = {"set": (14, 8), "translate": (7, -1)}  # translation runs to exam eve
+ROLE_DWELL_S = {"set": 110, "translate": 85}
 
 
 def build_bank(rng: random.Random) -> list[dict[str, Any]]:
@@ -58,26 +61,15 @@ def build_bank(rng: random.Random) -> list[dict[str, Any]]:
         families: list[
             tuple[str, Any, Any, int]
         ] = []  # (kind, template/table, form/row, difficulty)
-        if subject == "Physics":
-            for t in qbank.PHYSICS:
-                families += [("num", t, f, t.difficulty) for f in t.forms]
-        elif subject == "Chemistry":
-            for t in qbank.CHEM_NUMERIC:
-                families += [("num", t, f, t.difficulty) for f in t.forms]
-            for ft in qbank.CHEM_FACTS:
-                families += [("fact", ft, i, ft.difficulty) for i in range(len(ft.rows))]
-        else:
-            for ft in qbank.BIO_FACTS:
-                families += [("fact", ft, i, ft.difficulty) for i in range(len(ft.rows))]
-            for t in qbank.BIO_NUMERIC:
-                families += [("num", t, f, t.difficulty) for f in t.forms]
+        for t in qbank.PHYSICS:
+            families += [("num", t, f, t.difficulty) for f in t.forms]
         families = families[:FAMILIES_PER_SUBJECT]
         assert len(families) == FAMILIES_PER_SUBJECT, (subject, len(families))
         rng.shuffle(families)  # mix topics across blocks
 
         for fi, (kind, src, item, diff) in enumerate(families, start=1):
             fam_id = f"{prefix}-F{fi:02d}"
-            block = (fi - 1) // BLOCK_FAMILIES + 1
+            block = block_of(fi)
             if kind == "num":
                 ctxs = rng.sample(src.contexts, 2)
                 for qi, ctx in enumerate(ctxs):
@@ -89,9 +81,15 @@ def build_bank(rng: random.Random) -> list[dict[str, Any]]:
                             versions.append(v)
                         if len(versions) == k:
                             break
-                    questions.append(
-                        _question(prefix, subject, src.topic, fam_id, block, diff, rng, versions)
-                    )
+                    q = _question(prefix, subject, src.topic, fam_id, block, diff, rng, versions)
+                    # the translator's Hindi version of every version, from the same numbers
+                    q["hi"] = [
+                        hindi.render(src.topic, item.ask, v["params"], ctx, v["options"])
+                        for v in versions
+                    ]
+                    for v in versions:
+                        v.pop("params", None)
+                    questions.append(q)
             else:
                 for forward in (True, False):
                     v = qbank.make_fact(src, item, forward, rng)
@@ -106,8 +104,6 @@ def build_bank(rng: random.Random) -> list[dict[str, Any]]:
 
 def _question(prefix, subject, topic, fam, block, diff, rng, versions) -> dict[str, Any]:  # type: ignore[no-untyped-def]
     d = max(1, min(5, diff + rng.choice([-1, 0, 0, 0, 1])))
-    for v in versions:
-        v.pop("params", None)
     return {
         "subject": subject,
         "topic": topic,
@@ -122,11 +118,12 @@ def _question(prefix, subject, topic, fam, block, diff, rng, versions) -> dict[s
     }
 
 
-def build_decoys(rng: random.Random) -> list[dict[str, Any]]:
+def build_decoys(rng: random.Random, bank: list[dict[str, Any]]) -> list[dict[str, Any]]:
     insiders = [
-        u for u in CAST["users"] if u["role"] in ("setter", "moderator", "translator", "printer")
+        u for u in CAST["users"] if u["role"] in ("setter", "translator", "printer")
     ]
     out: list[dict[str, Any]] = []
+    taken = {v["text"] for q in bank for v in q["variants"]}
     n = 0
     for u in insiders:
         subject = u["subject"] or "Physics"
@@ -139,10 +136,16 @@ def build_decoys(rng: random.Random) -> list[dict[str, Any]]:
             n += 1
             # a decoy reads like any other question of its subject (so nobody can spot
             # it); it is unique to its owner and never eligible for a paper
-            t = rng.choice(templates)
-            form = rng.choice(t.forms)
-            ctx = rng.choice(t.contexts)
-            v = qbank.make_numeric(form, ctx, rng)
+            # never word-for-word the same as a bank question or another decoy
+            while True:
+                t = rng.choice(templates)
+                form = rng.choice(t.forms)
+                ctx = rng.choice(t.contexts)
+                v = qbank.make_numeric(form, ctx, rng)
+                if v["text"] not in taken:
+                    taken.add(v["text"])
+                    break
+            hi = [hindi.render(t.topic, form.ask, v["params"], ctx, v["options"])]
             v.pop("params", None)
             out.append(
                 {
@@ -157,6 +160,8 @@ def build_decoys(rng: random.Random) -> list[dict[str, Any]]:
                     "decoy_owner": u["code"],
                     "created_by": None,
                     "variants": [v],
+                    # translators' decoys exist in Hindi too (their copy is bilingual)
+                    **({"hi": hi} if u["role"] == "translator" else {}),
                 }
             )
     return out
@@ -190,17 +195,13 @@ def build_insider_activity(rng: random.Random, bank: list[dict[str, Any]]) -> di
                     next(q for q in bank if q["code"] == qc)["created_by"] = code
         devices[code] = [f"{code.lower()}-desk"]
         seen = [qc for b in blocks for qc in by_block[f"{prefix}-B{b:02d}"]]
-        room = {
-            "set": "Setting Room A",
-            "moderate": "Setting Room B",
-            "translate": "Translation Room",
-        }[stage]
+        room = {"set": "Setting Room A", "translate": "Translation Room"}[stage]
         planted = code == "T-07"
         for day in range(start, max(end, 1) - 1, -1):
             n_sessions = rng.choice([1, 1, 2])
             for s in range(n_sessions):
                 hour = rng.uniform(9.5, 16.5) + s * 1.5
-                night = (code == "M-02" and rng.random() < 0.3) or (planted and day in (3, 2))
+                night = (code == "S-05" and rng.random() < 0.3) or (planted and day in (3, 2))
                 if night:
                     hour = rng.uniform(21, 23.5)  # honest night owl, or the planted pattern
                 # minutes before the seed run (IST working hours; seed is "now")
@@ -215,8 +216,8 @@ def build_insider_activity(rng: random.Random, bank: list[dict[str, Any]]) -> di
                     qc = rng.choice(seen)
                     base = ROLE_DWELL_S[stage]
                     dwell = rng.lognormvariate(0, 0.35) * base
-                    if planted and day in (4, 3, 2):
-                        dwell *= 4  # long dwell on the paper
+                    if planted and day in (5, 4, 3, 2):
+                        dwell *= 5  # long dwell on the paper
                     views.append(
                         {
                             "q": qc,
@@ -229,7 +230,7 @@ def build_insider_activity(rng: random.Random, bank: list[dict[str, Any]]) -> di
                     t += max(1, int(dwell / 60) + 1)
                 if planted and day in (3, 2):
                     others = [
-                        b for b in by_block if b.startswith("CHE") and int(b[-2:]) in (1, 2, 3, 4)
+                        b for b in by_block if int(b[-2:]) in (1, 2, 3, 4)
                     ]
                     for blk in rng.sample(others, 3):
                         views.append(
@@ -372,15 +373,13 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed", type=int, default=42)
     a = ap.parse_args()
+    missing = hindi.check_complete(qbank.PHYSICS)
+    if missing:
+        sys.exit(f"Hindi missing for: {missing}")
     rng = random.Random(a.seed)
     bank = build_bank(rng)
-    decoys = build_decoys(rng)
+    decoys = build_decoys(rng, bank)
     activity = build_insider_activity(rng, bank)
-    # Hindi versions of what translators handle (after all random draws: no effect on the bank)
-    t_users = {x["user"] for x in activity["assignments"] if x["stage"] == "translate"}
-    t_blocks = {x["block_id"] for x in activity["assignments"] if x["stage"] == "translate"}
-    n_hi, missed = hindi.translate(bank, t_blocks, qbank)
-    n_hi_d, missed_d = hindi.translate_decoys(decoys, t_users, qbank)
     seeds = ROOT / "seeds"
     seeds.mkdir(exist_ok=True)
     (seeds / "bank.json").write_text(
@@ -411,7 +410,8 @@ def main() -> None:
         f"insiders: {len(activity['assignments'])} block assignments, {len(activity['sessions'])} sessions, "
         f"{views} access events, {len(activity['rough_sheets'])} rough sheets"
     )
-    print(f"hindi: {n_hi} questions and {n_hi_d} decoys translated; not translated: {missed + missed_d}")
+    n_hi = sum(1 for q in bank + decoys if q.get("hi"))
+    print(f"hindi: {n_hi} questions and decoys have a Hindi version")
     print("public corpus: 80 questions")
 
 

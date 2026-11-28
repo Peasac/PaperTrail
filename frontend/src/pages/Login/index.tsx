@@ -14,13 +14,12 @@ import { cn } from "@/lib/cn";
 
 const ROLES: { role: Role; label: string; hint: string }[] = [
   { role: "admin", label: "HQ", hint: "Runs the exam desk" },
-  { role: "official", label: "Official", hint: "Approves, opens packets" },
+  { role: "official", label: "Official", hint: "Approves the paper (O-01, O-02), opens packets" },
   { role: "investigator", label: "Investigator", hint: "Forensics and ledger" },
   { role: "setter", label: "Setter", hint: "Writes questions" },
-  { role: "moderator", label: "Moderator", hint: "Reviews questions" },
   { role: "translator", label: "Translator", hint: "Translates questions" },
   { role: "printer", label: "Printer", hint: "Prints booklets" },
-  { role: "controller", label: "Controller", hint: "Moves packets" },
+  { role: "controller", label: "Driver", hint: "Moves crates" },
 ];
 
 const RULES = [
