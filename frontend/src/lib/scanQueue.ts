@@ -12,6 +12,7 @@ export interface QueuedScan extends Omit<ScanInput, "photo"> {
   photoDataUrl?: string;
   photoDropped?: boolean;
   queuedAt: string;
+  id?: string; // removes exactly this item after it is sent (older queues have none)
 }
 
 export function deviceId(): string {
@@ -54,7 +55,12 @@ async function toDataUrl(blob: Blob): Promise<string> {
 
 export async function enqueue(scan: ScanInput): Promise<QueuedScan> {
   const { photo, ...rest } = scan;
-  const item: QueuedScan = { ...rest, queued_offline: true, queuedAt: new Date().toISOString() };
+  const item: QueuedScan = {
+    ...rest,
+    queued_offline: true,
+    queuedAt: new Date().toISOString(),
+    id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+  };
   if (photo) {
     const url = await toDataUrl(photo);
     if (url.length <= MAX_PHOTO_CHARS) item.photoDataUrl = url;
@@ -64,10 +70,16 @@ export async function enqueue(scan: ScanInput): Promise<QueuedScan> {
   return item;
 }
 
-export function dequeue(index: number): void {
+/** Remove one queued scan (by id, or the same item for queues written before ids). */
+export function removeQueued(item: QueuedScan): void {
   const q = readQueue();
-  q.splice(index, 1);
-  writeQueue(q);
+  const i = q.findIndex((x) =>
+    item.id ? x.id === item.id : x.queuedAt === item.queuedAt && x.qr_payload === item.qr_payload,
+  );
+  if (i >= 0) {
+    q.splice(i, 1);
+    writeQueue(q);
+  }
 }
 
 export async function queuedToInput(q: QueuedScan): Promise<ScanInput> {

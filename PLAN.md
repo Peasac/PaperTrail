@@ -365,7 +365,7 @@ Payloads hold IDs and numbers, never question text or names.
 - [x] Command Centre (HQ): `/summary`, Leak Clock, alert list, counts, live 3D custody view
 - [x] Tests: each alert type fires on a crafted scenario
 - [x] `scripts/demo_reset.sh` (also clears the demo witness), `scripts/run_local.ps1` / `.sh` (one-command local run on SQLite), `scripts/scan.py` (real API scan from a laptop)
-- [ ] cloudflared tunnel tested on a real phone (setup done: Vite allows tunnel hosts, `scripts/tunnel.ps1`; needs a real phone on the team laptop)
+- [ ] cloudflared tunnel tested on a real phone (setup done: Vite allows tunnel hosts, `scripts/tunnel.ps1`; step-by-step Android guide in `docs/PHONE_SCANNER.md`; the offline queue and sync were checked in an emulated mobile browser, which found and fixed a bug that sent queued scans more than once; still needs a real phone on the team laptop)
 
 **Running it (section 11)**
 - [x] Local only: `scripts/run_local.ps1` / `.sh`, `scripts/demo_reset.sh`, `scripts/tunnel.ps1`; Docker and server deployment dropped

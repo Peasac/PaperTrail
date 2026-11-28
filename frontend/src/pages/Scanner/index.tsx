@@ -11,7 +11,7 @@ import { useSubmitScan, type ScanOut } from "@/api/seals";
 import { Button } from "@/components/Button";
 import { ErrorState } from "@/components/States";
 import { StatusChip } from "@/components/StatusChip";
-import { dequeue, deviceId, enqueue, queuedToInput, readQueue } from "@/lib/scanQueue";
+import { deviceId, enqueue, queuedToInput, readQueue, removeQueued } from "@/lib/scanQueue";
 import { ROLE_LABELS } from "@/lib/status";
 import { cn } from "@/lib/cn";
 
@@ -186,26 +186,37 @@ export default function ScannerPage() {
     return () => URL.revokeObjectURL(url);
   }, [photo]);
 
+  // one sync at a time: without this, a re-render while syncing started a second pass
+  // that sent the same queued scans again
+  const syncingRef = useRef(false);
+  const send1 = submit.mutateAsync;
   const sync = useCallback(async () => {
+    if (syncingRef.current) return;
     const q = readQueue();
     if (!q.length || !navigator.onLine) return;
+    syncingRef.current = true;
     setSyncing(true);
     let sent = 0;
-    for (let i = q.length - 1; i >= 0; i--) {
-      try {
-        const out = await submit.mutateAsync(await queuedToInput(q[i]!));
-        dequeue(i);
-        sent += 1;
-        setResult(out);
-      } catch (e) {
-        if (!(e instanceof ApiError)) break; // still offline
-        dequeue(i); // rejected by the server: do not retry forever
+    try {
+      for (const item of q) {
+        // oldest first, one by one
+        try {
+          const out = await send1(await queuedToInput(item));
+          removeQueued(item);
+          sent += 1;
+          setResult(out);
+        } catch (e) {
+          if (!(e instanceof ApiError)) break; // still offline
+          removeQueued(item); // rejected by the server: do not retry forever
+        }
       }
+    } finally {
+      syncingRef.current = false;
+      setQueued(readQueue().length);
+      setSyncing(false);
     }
-    setQueued(readQueue().length);
-    setSyncing(false);
     if (sent) setNotice(`${sent} queued scan${sent === 1 ? "" : "s"} sent.`);
-  }, [submit]);
+  }, [send1]);
 
   useEffect(() => {
     if (online) void sync();

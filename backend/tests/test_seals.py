@@ -366,3 +366,18 @@ def test_nonsense_device_time_falls_back_to_receive_time(
     scan = client.get("/api/packets/E-4476", headers=admin).json()["scans"][0]
     assert scan["device_time_trusted"] is False and scan["scanned_at"] == scan["server_time"]
     assert "duplicate_qr" not in [a["kind"] for a in r["alerts_raised"]]
+
+
+def test_concurrent_scans_do_not_lock_up(client: TestClient, chain: Session) -> None:
+    """Four scans at once (a phone syncing its queue). The route must not block the
+    event loop while another request holds the ledger lock (that hung on PostgreSQL)."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    h = login(client, "official", "O-01")
+    c212 = _site(chain, "C212")
+    packets = ["E-4472", "E-4473", "E-4475", "E-4476"]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        futures = [pool.submit(_scan, client, h, p, c212) for p in packets]
+        codes = [f.result(timeout=60).status_code for f in futures]
+    assert codes == [200, 200, 200, 200]
+    assert ledger.verify(chain, use_witness=False).ok

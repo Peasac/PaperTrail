@@ -145,6 +145,14 @@ def cmd_models(download: bool, check: bool) -> int:
         st = engines.status()
         for part in ("matching", "ocr"):
             print(f"{st[part]['label']}  ({st[part]['detail']})")
+        print(
+            "Invisible watermark (TrustMark): "
+            + (
+                "installed, not wired in"
+                if engines._installed("trustmark")
+                else "not installed in this build"
+            )
+        )
     return 0
 
 

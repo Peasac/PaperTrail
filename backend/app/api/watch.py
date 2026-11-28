@@ -95,7 +95,7 @@ def status(
 
 
 @router.post("/tipline", response_model=TipOut)
-async def tipline(
+def tipline(
     request: Request,
     background: BackgroundTasks,
     file: UploadFile = File(...),
@@ -109,7 +109,7 @@ async def tipline(
     if note and len(note) > 1000:
         raise HTTPException(400, "Note is longer than 1,000 characters")
     cap = settings.TIPLINE_MAX_MB * 1024 * 1024
-    data = await file.read(cap + 1)
+    data = file.file.read(cap + 1)
     if len(data) > cap:
         raise HTTPException(413, f"File is larger than {settings.TIPLINE_MAX_MB} MB")
     if kind_of(data) not in ("jpeg", "png", "pdf"):

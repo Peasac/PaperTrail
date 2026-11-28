@@ -26,7 +26,7 @@ def process_in_background(leak_id: uuid.UUID) -> None:
 
 
 @router.post("/leaks", status_code=202)
-async def upload_leak(
+def upload_leak(
     background: BackgroundTasks,
     file: UploadFile | None = File(default=None),
     text: str | None = Form(default=None),
@@ -39,7 +39,7 @@ async def upload_leak(
         raise HTTPException(400, "Send either a file or text")
     data: bytes | str
     if file is not None:
-        data = await file.read(MAX_UPLOAD + 1)
+        data = file.file.read(MAX_UPLOAD + 1)
         if len(data) > MAX_UPLOAD:
             raise HTTPException(413, "File too large")
     else:

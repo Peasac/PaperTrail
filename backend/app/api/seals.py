@@ -99,7 +99,7 @@ def packet_detail(
 
 
 @router.post("/scans", response_model=ScanOut)
-async def create_scan(
+def create_scan(
     qr_payload: str = Form(..., max_length=160),
     lat: float = Form(..., ge=-90, le=90),
     lng: float = Form(..., ge=-180, le=180),
@@ -111,7 +111,9 @@ async def create_scan(
     user: models.User = require_role("official", "controller", "printer"),
     db: Session = Depends(get_db),
 ) -> ScanOut:
-    data = await photo.read() if photo is not None else None
+    # a plain def: FastAPI runs it in the thread pool, so the database work (and the
+    # ledger lock) never blocks the event loop while another request holds it
+    data = photo.file.read() if photo is not None else None
     try:
         scan, raised = service.record_scan(
             db,

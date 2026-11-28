@@ -51,7 +51,7 @@ Headline metric, the **Leak Clock**: minutes from first sighting of a leak to a 
 |---|---|---|
 | 1 | **ExposureGuard** | Per-question encryption, role separation, an exposure budget (no insider sees more than K% of the paper), an exposure graph, rough-sheet control and behaviour signals. |
 | 2 | **Risk Compiler** | Picks the final paper with OR-Tools CP-SAT to minimise the worst insider exposure while meeting syllabus, difficulty and family constraints. |
-| 3 | **PaperDNA** | Gives each insider a unique codeword of expert-approved question variants and option orders, plus decoy questions. Booklets carry hidden IDs (signed QR, question order, optional invisible watermark). |
+| 3 | **PaperDNA** | Gives each insider a unique codeword of expert-approved question variants and option orders, plus decoy questions. Booklets carry hidden IDs (signed QR, set order, and a typography pattern in the option indents that names the booklet even with the QR cut off); an invisible watermark (TrustMark) is planned but not in this build. |
 | 4 | **Witness Ledger** | Append-only, SHA-256 hash-chained, Ed25519-signed event log with Merkle checkpoints sent to an outside witness service. |
 | 5 | **LeakRadar** | Takes a suspected leak (image, PDF, text): OCR, question splitting, multilingual embedding match, variant detection, guessability score, and a verdict of "real", "not our paper" or "inconclusive". |
 | 6 | **Attribution Engine** | Ranks insiders by likelihood ratio with per-layer contributions, coverage and a capped behaviour prior. Returns a **lead** only above a calibrated threshold, otherwise **inconclusive**. |
@@ -69,7 +69,7 @@ Headline metric, the **Leak Clock**: minutes from first sighting of a leak to a 
 
 **Optimisation & data science:** Google OR-Tools (CP-SAT), NetworkX, scikit-learn (IsolationForest), NumPy, pandas.
 
-**Leak forensics:** sentence-transformers (`paraphrase-multilingual-MiniLM-L12-v2`), rapidfuzz, PaddleOCR / pytesseract, OpenCV, imagehash, datasketch (optional), TrustMark (optional).
+**Leak forensics:** a local character n-gram matcher (scikit-learn), or sentence-transformers (`paraphrase-multilingual-MiniLM-L12-v2`) once downloaded with `python -m app.cli models --download`; rapidfuzz; Tesseract (`eng+hin`) or PaddleOCR (optional, English); OpenCV; imagehash; datasketch (optional). TrustMark is not in this build.
 
 **Documents:** PyMuPDF, ReportLab, qrcode.
 
@@ -145,8 +145,10 @@ What the seed produces, from our own runs: the compiled paper's worst insider ex
 - QR seals make tampering visible, not impossible.
 - Variants need expert sign-off for equal difficulty. The moderator queue and the rule (unsigned versions carry no weight) are built; the seeded sign-offs stand in for real subject experts.
 - All results come from synthetic data. Attribution outputs are leads with error bounds, not findings about people.
-- Matching runs on a local n-gram model unless the multilingual embedding model is installed; OCR is Tesseract unless PaddleOCR is. Hindi covers the translators' Chemistry and Biology blocks (Physics is English only in the demo). Handwriting in the demo is rendered, not real.
-- Telegram monitoring needs the team's own API credentials and reads only our test channel.
+- Matching runs on a local n-gram model unless the multilingual embedding model is installed (`python -m app.cli models --check` says which; the screens say it too). The embedding path's thresholds have not been tuned on our bank yet. OCR is Tesseract unless PaddleOCR is. Hindi covers the translators' Chemistry and Biology blocks (Physics is English only in the demo). Handwriting in the demo is rendered, not real.
+- Telegram monitoring needs the team's own API credentials and reads only our own test channel, never public or private groups.
+- The typography booklet ID survives clean scans, screenshots and a cut-off QR in our runs, and about three in four simulated phone photos; it is never trusted unless it clearly beats every other booklet.
+- The phone scanner's offline queue was checked in an emulated mobile browser; the real-phone run over the tunnel is still to do (`docs/PHONE_SCANNER.md`).
 - Staff monitoring must follow the DPDP Act; dashboards are pseudonymised and a name is revealed only with two officials' approval.
 
 ## Documentation
