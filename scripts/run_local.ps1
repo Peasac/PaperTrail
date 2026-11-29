@@ -40,6 +40,13 @@ Set-Content "$root\.env" $envText -NoNewline
 $env:WITNESS_DB = Join-Path $root "witness\data\witness.db"
 $env:WITNESS_URL = "http://localhost:8100"
 
+# stop servers left from an earlier run: they hold dev.db open and block a reset
+foreach ($port in 8000, 8100, 5173) {
+  Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue |
+    ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }
+}
+Start-Sleep -Seconds 1
+
 Push-Location "$root\backend"
 & $py -m app.cli keys --write
 if ($Reset -or -not (Test-Path $db)) {
@@ -68,6 +75,8 @@ Start-Process -FilePath "cmd.exe" -ArgumentList "/c npm run dev" -WorkingDirecto
 Start-Sleep -Seconds 6
 Start-Process "http://localhost:5173"
 Write-Host ""
+$lan = (Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object { $_.IPAddress -match '^(192\.168|10\.|172\.(1[6-9]|2\d|3[01]))' -and $_.PrefixOrigin -ne 'WellKnown' } | Select-Object -First 1).IPAddress
 Write-Host "UI   http://localhost:5173"
+if ($lan) { Write-Host "Phone (same Wi-Fi): http://${lan}:5173   (the scanner camera needs the HTTPS tunnel: scripts\tunnel.ps1)" }
 Write-Host "API  http://localhost:8000/docs"
 Write-Host "Live scan from the command line:  .venv\Scripts\python scripts\scan.py E-4471 --as O-02 --at C212"
