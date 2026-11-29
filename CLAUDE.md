@@ -125,7 +125,7 @@ Design (full system in `docs/DESIGN.md`):
   - `#73A1B2` steel: info / in transit (fill)
   - `#D0D5CE` mist: tile surfaces, neutral chips
   - `#EFE9E1` paper: page background
-- **Fonts:** Michroma for display headings and big numbers, DM Sans for body text, JetBrains Mono for codes, hashes and times.
+- **Fonts:** Instrument Serif for display headings and big numbers (Michroma only for the wordmark), DM Sans for body text, JetBrains Mono for codes, hashes and times.
 
 ### Infrastructure
 

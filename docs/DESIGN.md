@@ -157,13 +157,14 @@ Amber and red differ in **shape** (outline vs solid chip, triangle vs square mar
 
 | Role | Font | Notes |
 |---|---|---|
-| Display (page titles, big numbers, wordmark) | **Michroma** | Wide geometric, uppercase, tracking `0.04em`. One weight. |
+| Display (page titles, big numbers) | **Instrument Serif** | Editorial serif, sentence case, one italic word (`.display em`) in umber. Fluid `display-xl/lg/md` and `stat` sizes. |
+| Wordmark and Scanner label only | **Michroma** | Wide geometric, uppercase (`.brand`). Not used for headings. |
 | Body and UI | **DM Sans** (variable) | 400 / 500 / 700 |
 | Codes, hashes, IDs, times | **JetBrains Mono** (variable) | `T-07`, `E-4471`, `7731`, SHA-256, `12:52 IST` |
 
-All three are self-hosted with `@fontsource` packages, so the demo works offline. (Michroma replaces Fraunces from the first draft to match the editorial-tech reference.)
+All three are self-hosted with `@fontsource` packages, so the demo works offline. (Instrument Serif and Michroma replace Fraunces from the first draft.)
 
-**Numbers:** Michroma's zero reads like a box at small sizes, so use it only for numbers 28 px and up (`StatTile`). Small counts, table figures and percentages use DM Sans with `tabular-nums`.
+**Numbers:** Big numbers use Instrument Serif at 28 px and up (`StatTile`, `text-stat`). Small counts, table figures and percentages use DM Sans with `tabular-nums`.
 
 Scale (desktop / phone): display-xl 56/32, display-lg 40/28, display-md 28/22, body 16/15, small 14/13, micro 12/12. Line height 1.1 for display, 1.5 for body. Hashes are shown shortened (`3fe0…c7a2`) with a copy button (`HashText`), never wrapped mid-word.
 
@@ -174,7 +175,7 @@ Times are stored UTC and **shown in IST** with the suffix: `12:52 IST`.
 ## 5. Navigation and layout shell
 
 - **Top navigation bar** (the format's Navigation strip):
-  - left: `PAPERTRAIL` wordmark (Michroma) + tagline on `xl`
+  - left: `PAPERTRAIL` wordmark (`.brand`) + tagline on `xl`
   - centre: groups following the pipeline: **Setting** (Question Workspace, Exposure Graph) · **Assembly** (Risk Compiler, Phoenix) · **Custody** (SealChain map, Scanner) · **Forensics** (LeakWatch, Forensic Lab, Red Team Lab) · **Ledger** (Ledger Explorer)
   - right: `DemoClock` (IST, mono, shows "+50 min" when fast-forwarded), `RoleBadge` (code + role), "Privacy notice" and "Log out" as words
 - **Phones:** the bar shows the wordmark, the clock and a menu button that opens a full-screen sheet with the same groups.
@@ -184,6 +185,8 @@ Times are stored UTC and **shown in IST** with the suffix: `12:52 IST`.
 ---
 
 ## 6. Motion and 3D
+
+**Isometric style.** Every scene uses an orthographic camera along (1, 0.82, 1), rounded-box props, soft shadows and contact shadows (`scenes/iso/`). Still WebP renders of each scene live in `public/illustrations/` and serve as the reduced-motion fallback and landing art. Motion follows Emil Kowalski's rules: ease `cubic-bezier(0.23,1,0.32,1)`, press scale 0.97, durations under 300 ms, hover effects only under `(hover: hover)`, no scale-from-zero entrances.
 
 ### Stack
 

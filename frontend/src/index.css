@@ -141,9 +141,9 @@
       grid-template-areas: var(--bento-xl, var(--t-xl));
       --t-xl: "title title title title hero hero hero hero hero card card card"
         "title title title title hero hero hero hero hero card card card"
-        "media media media . hero hero hero hero hero text text text"
-        "body body body . hero hero hero hero hero text text text"
-        "body body body . hero hero hero hero hero cta cta cta";
+        "media media media media hero hero hero hero hero text text text"
+        "body body body body hero hero hero hero hero text text text"
+        "body body body body hero hero hero hero hero cta cta cta";
     }
     .bento[data-template="atlas"] {
       grid-template-rows: auto repeat(4, minmax(88px, auto));
