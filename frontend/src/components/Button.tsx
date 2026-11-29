@@ -26,7 +26,7 @@ const SIZES: Record<Size, string> = {
 
 function classes(variant: Variant, size: Size, full?: boolean, className?: string) {
   return cn(
-    "inline-flex items-center justify-center gap-2 rounded-full font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50",
+    "inline-flex items-center justify-center gap-2 rounded-full font-medium transition-[transform,background-color,border-color,color] duration-150 ease-out active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100",
     VARIANTS[variant],
     SIZES[size],
     full && "w-full",

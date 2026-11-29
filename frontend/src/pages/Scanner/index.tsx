@@ -132,7 +132,7 @@ function Result({ out }: { out: ScanOut }) {
   return (
     <div className="flex flex-col gap-2 rounded-tile border border-ink/15 bg-paper-50 p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="display text-lg">{out.packet_id ?? "Unknown seal"}</span>
+        <span className="display text-2xl">{out.packet_id ?? "Unknown seal"}</span>
         {out.sig_valid ? (
           <StatusChip tone="ok" label="Seal signature valid" />
         ) : (
@@ -260,7 +260,7 @@ export default function ScannerPage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 p-4 pb-10">
       <header className="flex items-center justify-between">
-        <span className="display text-[15px]">Scanner</span>
+        <span className="brand text-[14px]">Scanner</span>
         <span className="text-right text-xs text-umber">
           {user ? `${user.code} · ${ROLE_LABELS[user.role]}` : ""}
           <br />
@@ -272,9 +272,7 @@ export default function ScannerPage() {
       </header>
 
       <section className="flex flex-col gap-3 rounded-tile border border-ink/10 bg-paper-50 p-4">
-        <h1 className="text-micro font-medium uppercase tracking-[0.12em] text-umber">
-          1. Read the seal
-        </h1>
+        <h1 className="text-micro font-semibold uppercase text-umber">1. Read the seal</h1>
         <Camera onRead={(t) => setPayload(t)} />
         <label className="flex flex-col gap-1 text-sm">
           <span className="text-umber">or type / paste the code under the QR</span>
@@ -290,9 +288,7 @@ export default function ScannerPage() {
       </section>
 
       <section className="flex flex-col gap-3 rounded-tile border border-ink/10 bg-paper-50 p-4">
-        <h2 className="text-micro font-medium uppercase tracking-[0.12em] text-umber">
-          2. Location and photo
-        </h2>
+        <h2 className="text-micro font-semibold uppercase text-umber">2. Location and photo</h2>
         <p className="text-sm" aria-live="polite">
           {fix ? (
             <>
@@ -343,9 +339,7 @@ export default function ScannerPage() {
 
       {user?.role === "controller" && (
         <section className="flex flex-col gap-3 rounded-tile border border-ink/10 bg-paper-50 p-4">
-          <h2 className="text-micro font-medium uppercase tracking-[0.12em] text-umber">
-            Trip mode
-          </h2>
+          <h2 className="text-micro font-semibold uppercase text-umber">Trip mode</h2>
           <TripMode fix={fix} />
         </section>
       )}

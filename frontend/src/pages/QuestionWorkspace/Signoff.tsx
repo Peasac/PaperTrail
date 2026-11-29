@@ -64,7 +64,7 @@ export function SignoffQueue() {
                 >
                   {q.versions.map((v) => (
                     <div key={v.variant_index} className="rounded-lg bg-paper p-3 text-sm">
-                      <div className="mb-1 text-micro uppercase tracking-[0.12em] text-umber">
+                      <div className="mb-1 text-micro font-semibold uppercase text-umber">
                         Version {v.variant_index + 1}
                       </div>
                       <p>{sup(v.text)}</p>

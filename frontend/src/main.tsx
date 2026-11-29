@@ -4,6 +4,8 @@ import { BrowserRouter } from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MotionConfig } from "framer-motion";
 import "@fontsource/michroma/400.css";
+import "@fontsource/instrument-serif/400.css";
+import "@fontsource/instrument-serif/400-italic.css";
 import "@fontsource-variable/dm-sans";
 import "@fontsource-variable/jetbrains-mono";
 // Hindi versions (translators, LeakRadar): only the Devanagari subset, used as a fallback

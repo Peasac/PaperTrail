@@ -221,9 +221,7 @@ export default function ForensicLabPage() {
       <BentoGrid template="hub">
         <Tile area="title" label="Verdict">
           <TileLabel>Forensic Lab</TileLabel>
-          <h1 className="display text-[1.5rem] md:text-display-md">
-            What leaked, and from which copy
-          </h1>
+          <h1 className="display text-display-lg">What leaked, and from which copy</h1>
           <div className="mt-1">
             <EngineLine />
           </div>

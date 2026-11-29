@@ -19,6 +19,7 @@ import { BentoGrid, Tile, TileLabel, WorkArea } from "@/components/Bento";
 import { Button } from "@/components/Button";
 import { DataTable, type Column } from "@/components/DataTable";
 import { EmptyState, ErrorState, LoadingTile } from "@/components/States";
+import { Scene3D } from "@/components/Scene3D";
 import { StatTile } from "@/components/StatTile";
 import { StatusChip, StatusMark } from "@/components/StatusChip";
 import { formatIST, shortHash } from "@/lib/format";
@@ -46,9 +47,7 @@ function ChainFallback({ d }: { d: HandoffsOut }) {
         return (
           <div key={s.key} className="flex items-center gap-0 md:flex-1">
             <div className="flex-1 rounded-tile border border-ink/15 bg-paper-50 p-4">
-              <p className="text-micro font-medium uppercase tracking-[0.12em] text-umber">
-                {s.label}
-              </p>
+              <p className="text-micro font-semibold uppercase text-umber">{s.label}</p>
               <p className="display mt-1 text-[1.8rem] tabular-nums">{got}</p>
               <p className="text-xs text-umber">
                 {s.key === "setter" ? "blocks written" : "blocks received"}
@@ -143,7 +142,7 @@ export default function HandoffsPage() {
       <BentoGrid template="ledger">
         <Tile area="title" label="Handoff receipts">
           <TileLabel>Handoff receipts</TileLabel>
-          <h1 className="display text-[1.6rem] md:text-display-md">Every handover, both sides</h1>
+          <h1 className="display text-display-lg">Every handover, both sides</h1>
           <p className="mt-2 max-w-prose text-umber">
             A block goes from its setter to its translator and then to an approver. The sender
             records a hash of the sealed block, the receiver confirms the same hash, and both steps
@@ -166,7 +165,21 @@ export default function HandoffsPage() {
         </Tile>
 
         <Tile area="hero" variant="mist" bleed label="Chain of handoffs">
-          {d ? <ChainFallback d={d} /> : <LoadingTile className="h-full" />}
+          {d ? (
+            <Scene3D
+              scene="handoff"
+              props={{
+                total: d.blocks_total,
+                toTranslator: d.received.to_translator ?? 0,
+                toApprover: d.received.to_approver ?? 0,
+                waiting: Object.values(d.awaiting).reduce((a, n) => a + n, 0),
+              }}
+              label={`Setter to translator to approver: ${d.blocks_ready.length} of ${d.blocks_total} blocks received by an approver`}
+              fallback={<ChainFallback d={d} />}
+            />
+          ) : (
+            <LoadingTile className="h-full" />
+          )}
         </Tile>
 
         <Tile area="card" label="Your inbox">

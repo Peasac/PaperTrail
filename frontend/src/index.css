@@ -8,8 +8,22 @@
   html {
     -webkit-tap-highlight-color: transparent;
   }
+  :root {
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  }
   body {
-    @apply bg-paper font-sans text-[15px] text-ink md:text-base;
+    @apply bg-paper font-sans text-base text-ink antialiased;
+    font-feature-settings: "ss01", "cv11";
+    text-rendering: optimizeLegibility;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
   }
   /* Visible focus ring: 2 px steel with an ink offset (DESIGN.md section 10) */
   :focus-visible {
@@ -25,8 +39,56 @@
 }
 
 @layer components {
+  /* display roles: the serif, mixed case; an <em> inside a display line sets the
+     key phrase in italic (one accent per heading) */
   .display {
-    @apply font-display uppercase tracking-[0.04em];
+    @apply font-display font-normal;
+    font-optical-sizing: auto;
+  }
+  .display em {
+    font-style: italic;
+    color: #57473a;
+  }
+  .brand {
+    @apply font-brand uppercase tracking-[0.08em];
+  }
+  /* cut-paper corners (template 1): a tile gives up one corner on a diagonal so its
+     neighbour can reach into it. Rounded corners stay on the other three. */
+  .cut-bl {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 22% 100%, 0 calc(100% - 96px));
+  }
+  .cut-tl {
+    clip-path: polygon(48px 0, 100% 0, 100% 100%, 0 100%, 0 48px);
+  }
+  .cut-tr {
+    clip-path: polygon(0 0, calc(100% - 72px) 0, 100% 72px, 100% 100%, 0 100%);
+  }
+  @media (max-width: 767px) {
+    .cut-bl,
+    .cut-tl,
+    .cut-tr {
+      clip-path: none;
+    }
+  }
+  /* numbers that sit in columns */
+  .nums {
+    font-variant-numeric: tabular-nums;
+  }
+  /* press feedback on anything pressable (Emil: 0.97, 160 ms, ease-out) */
+  .pressable {
+    transition:
+      transform 160ms var(--ease-out),
+      background-color 160ms ease,
+      color 160ms ease,
+      box-shadow 200ms var(--ease-out);
+  }
+  .pressable:active {
+    transform: scale(0.97);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .lift:hover {
+      transform: translateY(-2px);
+    }
   }
 
   /* ---------------------------------------------------------------- bento grid

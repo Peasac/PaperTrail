@@ -185,7 +185,7 @@ export default function RiskCompilerPage() {
       <BentoGrid template="hub">
         <Tile area="title" label="Worst insider exposure">
           <TileLabel>Risk Compiler</TileLabel>
-          <h1 className="display text-[1.6rem] md:text-display-md">Who could leak this paper?</h1>
+          <h1 className="display text-display-lg">Who could leak this paper?</h1>
           <p className="mt-2 max-w-prose text-umber">
             The paper is chosen so that the most any one insider has seen stays as small as it can
             be.
@@ -242,7 +242,7 @@ export default function RiskCompilerPage() {
             fallback={<TowersFallback heights={towers.map((t) => t.pct)} />}
           />
           <div className="absolute left-4 top-4 flex flex-col gap-1">
-            <span className="text-micro uppercase tracking-[0.12em] text-umber">
+            <span className="text-micro font-semibold uppercase text-umber">
               One tower per insider
             </span>
             <div className="flex gap-1" role="group" aria-label="Tower height">

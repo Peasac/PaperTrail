@@ -14,7 +14,7 @@ import { DemoClock, RoleBadge } from "./TopBar";
 function Wordmark() {
   return (
     <span className="flex items-baseline gap-3">
-      <span className="display text-[15px] md:text-base">PaperTrail</span>
+      <span className="brand text-[14px] md:text-[15px]">PaperTrail</span>
       <span className="hidden text-xs text-umber 2xl:inline">Every paper leaves a trail.</span>
     </span>
   );
@@ -136,13 +136,13 @@ function MobileSheet({ onClose, screens }: { onClose: () => void; screens: Scree
       {user && <RoleBadge user={user} className="mt-4" />}
       <nav className="mt-6 flex flex-col gap-5" aria-label="Main">
         {home && (
-          <NavLink to={home.path} onClick={onClose} className="display text-lg">
+          <NavLink to={home.path} onClick={onClose} className="display text-2xl">
             {home.label}
           </NavLink>
         )}
         {groups.map(({ group, items }) => (
           <div key={group}>
-            <div className="mb-2 text-micro uppercase tracking-[0.12em] text-umber">{group}</div>
+            <div className="mb-2 text-micro font-semibold uppercase text-umber">{group}</div>
             <div className="flex flex-col gap-1">
               {items.map((s) => (
                 <NavLink

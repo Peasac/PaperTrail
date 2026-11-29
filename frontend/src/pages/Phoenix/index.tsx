@@ -150,7 +150,7 @@ export default function PhoenixPage() {
       <BentoGrid template="ledger">
         <Tile area="title" label="Phoenix">
           <TileLabel>Phoenix</TileLabel>
-          <h1 className="display text-[1.6rem] md:text-display-md">Rebuild instead of cancel</h1>
+          <h1 className="display text-display-lg">Rebuild instead of cancel</h1>
           <p className="mt-2 max-w-prose text-umber">
             Leaked questions and their whole families leave the paper. The Risk Compiler swaps in
             unexposed ones of the same subject and difficulty, and two officials sign the new

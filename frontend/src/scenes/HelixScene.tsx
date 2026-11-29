@@ -1,16 +1,18 @@
 /**
- * Forensic Lab: a paper sheet with a double helix of question positions rising
- * through it. Matched positions light up: moss for a match to our paper, steel
- * when the version was read, ink for a decoy, mist for generic items. Every count
- * is also listed in text next to the scene.
+ * Forensic Lab: an isometric evidence desk. The leaked page lies under a magnifying
+ * glass; every matched question position stands in front of it as a numbered evidence
+ * marker: moss for a match to our paper, steel when the version was read, ink for a
+ * decoy, mist for generic items. Insider copies wait in trays behind. Every count is
+ * also listed in text next to the scene.
  */
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { ContactShadows, RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
 import { C } from "./materials";
 import type { SceneBaseProps } from "./registry";
-import { useFitCamera } from "./fit";
+import { IsoStage } from "./iso/IsoStage";
+import { Block, BookletStack, Decal, Island, Lamp, Sheet, Tag } from "./iso/props";
+import { labelTexture } from "./iso/textures";
 
 export type Bead = "plain" | "match" | "version" | "decoy" | "generic";
 
@@ -19,102 +21,151 @@ interface Props extends SceneBaseProps {
   phase?: string;
 }
 
-const COLOR: Record<Bead, string> = {
-  plain: C.paper50,
-  match: C.moss,
-  version: C.steel,
-  decoy: C.ink,
-  generic: C.mist,
+const TONE: Record<Bead, { bg: string; fg: string }> = {
+  plain: { bg: C.paper50, fg: C.umber },
+  match: { bg: C.moss, fg: C.paper50 },
+  version: { bg: C.steel, fg: C.ink },
+  decoy: { bg: C.ink, fg: C.paper50 },
+  generic: { bg: C.mist, fg: C.umber },
 };
 
-export default function HelixScene({ still, lowDetail, beads = [], phase }: Props) {
-  const list = useMemo(
-    () => (beads.length ? beads : Array<Bead>(16).fill("plain")).slice(0, lowDetail ? 24 : 40),
-    [beads, lowDetail],
-  );
-  const n = list.length;
-  const height = 3.2;
-  useFitCamera(2.6, height + 0.6, 0.6, 1.1);
-  const group = useRef<THREE.Group>(null);
-  const items = useRef<(THREE.Mesh | null)[]>([]);
-  const start = useRef<{ key: string; t: number | null }>({ key: "", t: null });
-  const key = `${phase}|${list.join(",")}`;
-  if (start.current.key !== key) start.current = { key, t: null };
-
-  useFrame((state) => {
-    const t = state.clock.getElapsedTime();
-    if (start.current.t === null) start.current.t = t;
-    const p = still ? 99 : t - start.current.t;
-    if (group.current && !still) group.current.rotation.y = t * 0.35;
-    items.current.forEach((m, i) => {
-      if (!m) return;
-      const lit = list[i] !== "plain";
-      const k = Math.min(1, Math.max(0, (p - i * 0.05) / 0.5));
-      const s = lit ? 0.6 + 0.4 * k + (still ? 0 : Math.sin(t * 3 + i) * 0.04 * k) : 0.55;
-      m.scale.setScalar(s);
-    });
+/** A folded evidence tent card with its number on both faces. */
+function Marker({
+  n,
+  kind,
+  position,
+  delay,
+  still,
+  phase,
+}: {
+  n: number;
+  kind: Bead;
+  position: [number, number, number];
+  delay: number;
+  still?: boolean;
+  phase?: string;
+}) {
+  const ref = useRef<THREE.Group>(null);
+  const t = useRef(still ? 10 : 0);
+  useEffect(() => {
+    if (!still) t.current = 0;
+  }, [phase, still]);
+  const { bg, fg } = TONE[kind];
+  const face = useMemo(() => labelTexture(String(n), { bg, fg, w: 128 }), [n, bg, fg]);
+  useFrame((_, dt) => {
+    if (!ref.current) return;
+    t.current += still ? 0 : dt;
+    const u = THREE.MathUtils.smoothstep(t.current - delay, 0, 0.35);
+    ref.current.scale.setScalar(0.6 + 0.4 * u);
+    ref.current.position.y = position[1] + (1 - u) * 0.25;
+    ref.current.visible = still || t.current > delay;
   });
-
+  const lean = 0.42;
   return (
-    <>
-      <ambientLight intensity={0.8} />
-      <hemisphereLight args={[C.paper, C.umber, 0.35]} />
-      <directionalLight position={[3, 5, 4]} intensity={1.3} />
-      {/* the sheet the questions came from */}
-      <RoundedBox
-        args={[2.1, 2.8, 0.03]}
-        radius={0.02}
-        position={[0, 0, -0.05]}
-        rotation={[0, 0.25, 0]}
-      >
-        <meshStandardMaterial color={C.paper50} roughness={0.95} transparent opacity={0.72} />
-      </RoundedBox>
-      {Array.from({ length: 9 }, (_, i) => (
-        <mesh key={i} position={[-0.05, 1.05 - i * 0.26, -0.03]} rotation={[0, 0.25, 0]}>
-          <planeGeometry args={[1.5 - (i % 3) * 0.25, 0.05]} />
-          <meshStandardMaterial color={C.umber} transparent opacity={0.28} />
-        </mesh>
+    <group ref={ref} position={position}>
+      {[1, -1].map((s) => (
+        <group key={s} rotation={[s * lean, 0, 0]} position={[0, 0, 0]}>
+          <mesh position={[0, 0.09, s * 0.001]} castShadow>
+            <boxGeometry args={[0.16, 0.19, 0.008]} />
+            <meshStandardMaterial color={bg} roughness={0.8} />
+          </mesh>
+          <mesh position={[0, 0.09, s * 0.006]} rotation={[0, s > 0 ? 0 : Math.PI, 0]}>
+            <planeGeometry args={[0.13, 0.1]} />
+            <meshBasicMaterial map={face} />
+          </mesh>
+        </group>
       ))}
-      <group ref={group}>
-        {list.map((b, i) => {
-          const a = i * 0.62;
-          const y = -height / 2 + (i / Math.max(n - 1, 1)) * height;
-          const side = i % 2 ? 1 : -1;
-          const x = Math.cos(a) * 0.62 * side;
-          const z = Math.sin(a) * 0.62 * side;
+    </group>
+  );
+}
+
+function Magnifier({ still }: { still?: boolean }) {
+  const ref = useRef<THREE.Group>(null);
+  useFrame((s) => {
+    if (!ref.current || still) return;
+    const t = s.clock.getElapsedTime() * 0.4;
+    ref.current.position.set(-0.1 + Math.sin(t) * 0.25, 0.42, -0.15 + Math.cos(t * 1.3) * 0.15);
+  });
+  return (
+    <group ref={ref} position={[-0.1, 0.42, -0.15]} rotation={[0, 0.6, 0]}>
+      <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
+        <torusGeometry args={[0.26, 0.035, 12, 48]} />
+        <meshStandardMaterial color={C.ink} roughness={0.4} metalness={0.3} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[0.24, 40]} />
+        <meshStandardMaterial color={C.steel} transparent opacity={0.28} roughness={0.05} />
+      </mesh>
+      <mesh position={[0.42, 0, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
+        <cylinderGeometry args={[0.04, 0.05, 0.36, 16]} />
+        <meshStandardMaterial color={C.umber} roughness={0.6} />
+      </mesh>
+    </group>
+  );
+}
+
+export default function HelixScene({ still, lowDetail, beads = [], phase }: Props) {
+  const list = beads.slice(0, lowDetail ? 10 : 16);
+  const shown = list.length ? list : (["plain", "plain", "plain"] as Bead[]);
+  const perRow = 8;
+  const counts = {
+    match: list.filter((b) => b !== "plain" && b !== "generic").length,
+    decoy: list.filter((b) => b === "decoy").length,
+  };
+  return (
+    <IsoStage size={[4.2, 3.2, 1.2]} centerY={0.25} shadow={!lowDetail}>
+      <Island w={4.2} d={3.2} lawn={false} />
+      {/* the desk top */}
+      <Block size={[3.6, 0.05, 2.6]} position={[0, 0.0, 0]} color={C.umber} radius={0.03} />
+      <group position={[0, 0.05, 0]}>
+        <Sheet
+          position={[-0.1, 0.012, -0.15]}
+          rotation={[-Math.PI / 2, 0, 0.18]}
+          seed={77}
+          scale={1.5}
+          tint={C.paper}
+        />
+        <Magnifier still={still} />
+        {shown.map((b, i) => {
+          const r = Math.floor(i / perRow);
+          const c = i % perRow;
           return (
-            <group key={i}>
-              <mesh ref={(el) => (items.current[i] = el)} position={[x, y, z]}>
-                {b === "decoy" ? (
-                  <octahedronGeometry args={[0.11]} />
-                ) : (
-                  <sphereGeometry args={[0.09, 16, 12]} />
-                )}
-                <meshStandardMaterial
-                  color={COLOR[b]}
-                  roughness={0.5}
-                  emissive={b === "match" || b === "version" ? COLOR[b] : "#000"}
-                  emissiveIntensity={0.15}
-                />
-              </mesh>
-              {i % 2 === 1 && (
-                <mesh position={[0, y - height / n / 2, 0]} rotation={[0, -a, Math.PI / 2]}>
-                  <cylinderGeometry args={[0.012, 0.012, 1.24, 6]} />
-                  <meshStandardMaterial color={C.umber} transparent opacity={0.35} />
-                </mesh>
-              )}
-            </group>
+            <Marker
+              key={`${phase}-${i}`}
+              n={i + 1}
+              kind={b}
+              position={[(c - (perRow - 1) / 2) * 0.36, 0.0, 0.62 + r * 0.38]}
+              delay={i * 0.07}
+              still={still}
+              phase={phase}
+            />
           );
         })}
+        {/* insider copies in trays behind */}
+        {[-1.25, -0.55, 0.55, 1.25].map((x, i) => (
+          <group key={x} position={[x, 0, -0.95]}>
+            <Block size={[0.54, 0.05, 0.7]} color={C.ink} radius={0.015} />
+            <group position={[0, 0.05, 0]} scale={0.9}>
+              <BookletStack count={3 + (i % 2)} seed={90 + i} />
+            </group>
+          </group>
+        ))}
+        <Decal
+          map={labelTexture("INSIDER COPIES", { bg: C.paper50, fg: C.ink, w: 520 })}
+          size={[0.9, 0.17]}
+          position={[0, 0.006, -0.48]}
+          rotation={[-Math.PI / 2, 0, 0]}
+        />
       </group>
-      <ContactShadows
-        position={[0, -height / 2 - 0.25, 0]}
-        opacity={0.25}
-        scale={6}
-        blur={2.4}
-        far={3}
-        color={C.ink}
-      />
-    </>
+      {list.length > 0 && (
+        <Tag
+          position={[1.3, 1.1, 0.4]}
+          text={`${counts.match} matched${counts.decoy ? ` · ${counts.decoy} decoy` : ""}`}
+          dark={counts.decoy > 0}
+          w={counts.decoy ? 1.2 : 0.9}
+        />
+      )}
+      {!lowDetail && <Lamp position={[1.75, 0.05, -1.15]} />}
+    </IsoStage>
   );
 }

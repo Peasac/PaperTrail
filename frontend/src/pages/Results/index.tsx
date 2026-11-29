@@ -77,7 +77,7 @@ export default function ResultsPage() {
       <BentoGrid template="hub">
         <Tile area="title" label="Results">
           <TileLabel>Results</TileLabel>
-          <h1 className="display text-[1.5rem] md:text-display-md">What holds up, measured</h1>
+          <h1 className="display text-display-lg">What holds up, measured</h1>
           <p className="mt-2 max-w-prose text-umber">
             Every number here comes from our own Red Team runs against this system, failures
             included. Run them again at any time.

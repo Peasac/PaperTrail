@@ -119,7 +119,7 @@ function PacketPanel({ id }: { id: string | null }) {
   return (
     <div className="flex flex-col gap-3 text-sm">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="display text-lg">{d.packet_id}</span>
+        <span className="display text-2xl">{d.packet_id}</span>
         <StatusChip tone={packetTone[d.status] ?? "neutral"} label={d.status_label} />
       </div>
       <p className="text-umber">
@@ -148,7 +148,7 @@ function PacketPanel({ id }: { id: string | null }) {
       </ol>
       {d.scans.length > 0 && (
         <div>
-          <div className="mb-1 text-micro uppercase tracking-[0.12em] text-umber">
+          <div className="mb-1 text-micro font-semibold uppercase text-umber">
             Scans, by when they happened
           </div>
           <ul className="flex flex-col gap-1">
@@ -178,7 +178,7 @@ function PacketPanel({ id }: { id: string | null }) {
       )}
       {d.handlers.length > 0 && (
         <div>
-          <div className="mb-1 text-micro uppercase tracking-[0.12em] text-umber">Handled by</div>
+          <div className="mb-1 text-micro font-semibold uppercase text-umber">Handled by</div>
           <div className="flex flex-wrap gap-1.5">
             {d.handlers.map((h) => (
               <CodeText key={h.user_code}>{h.user_code}</CodeText>
@@ -287,7 +287,7 @@ export default function SealChainMapPage() {
       <BentoGrid template="atlas">
         <Tile area="title" label="Custody map">
           <TileLabel>SealChain</TileLabel>
-          <h1 className="display text-[1.5rem] md:text-display-md">Custody map</h1>
+          <h1 className="display text-display-lg">Custody map</h1>
           <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
             {(
               [

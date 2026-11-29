@@ -8,6 +8,7 @@ import LoginPage from "@/pages/Login";
 import NoticePage from "@/pages/Notice";
 import NotFoundPage from "@/pages/NotFound";
 import TiplinePage from "@/pages/Tipline";
+import ScenePreview from "@/pages/ScenePreview";
 
 function Guard({ screen }: { screen: Screen }) {
   const { user } = useAuth();
@@ -34,6 +35,7 @@ export default function App() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/notice" element={<NoticePage />} />
       <Route path="/tip" element={<TiplinePage />} />
+      {import.meta.env.DEV && <Route path="/__scene/:name" element={<ScenePreview />} />}
       {SCREENS.map((s) => (
         <Route key={s.path} path={s.path} element={<Guard screen={s} />} />
       ))}

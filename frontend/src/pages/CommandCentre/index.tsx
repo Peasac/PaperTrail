@@ -66,7 +66,7 @@ export default function CommandCentrePage() {
         <Tile area="hero" variant="mist" bleed label="Custody chain">
           {custody && custody.sites.length > 0 ? (
             <Scene3D
-              scene="custody"
+              scene="world"
               props={{ sites: custody.sites, items: custody.items }}
               label={`Custody chain: ${list.length} packets, ${attention.length} with an urgent alert`}
               fallback={<CustodyFallback />}
@@ -76,7 +76,7 @@ export default function CommandCentrePage() {
               <CustodyFallback />
             </div>
           )}
-          <div className="absolute left-4 top-4 text-micro uppercase tracking-[0.12em] text-umber">
+          <div className="absolute left-4 top-4 text-micro font-semibold uppercase text-umber">
             Press → warehouse → centres
           </div>
           <div className="absolute bottom-4 left-4 right-4 flex flex-wrap items-center gap-2">

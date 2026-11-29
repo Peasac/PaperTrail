@@ -1,186 +1,176 @@
 /**
- * Red Team Lab: the insider copy (a sheet with text lines, a QR corner and a decoy
- * mark) deforms as the chosen attack is applied: warped and blurred for a photo,
- * crumpled for handwriting, lines shuffled for paraphrase, buried among other sheets
- * for dilution, two sheets interleaved for a mix. What survived is listed in text.
+ * Red Team Lab: the copy under attack on an isometric bench. Above the page float the
+ * three hidden layers as glass plates (signed QR, question versions, decoys); after a
+ * run the ones that survived glow moss and the lost ones go dark and slip off. The tool
+ * of the attack stands beside it: a phone, a keyboard or a pen. Words beside the scene
+ * say what survived.
  */
-import { useMemo, useRef, type MutableRefObject } from "react";
+import { useEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { ContactShadows } from "@react-three/drei";
 import * as THREE from "three";
 import { C } from "./materials";
 import type { SceneBaseProps } from "./registry";
-import { useFitCamera } from "./fit";
+import { IsoStage } from "./iso/IsoStage";
+import { Block, BookletStack, Decal, Island, Lamp, Tag } from "./iso/props";
+import { labelTexture } from "./iso/textures";
 
 interface Props extends SceneBaseProps {
   attack?: string;
-  /** changes on every run so the deformation replays */
+  /** changes on every run so the plates replay */
   phase?: string;
   /** which marks survived (dims the others) */
   survived?: { qr?: boolean; decoy?: boolean; variants?: boolean };
 }
 
-const W = 2.1;
-const H = 2.8;
+const LAYERS: { key: "qr" | "variants" | "decoy"; label: string }[] = [
+  { key: "qr", label: "SIGNED QR" },
+  { key: "variants", label: "VERSIONS" },
+  { key: "decoy", label: "DECOYS" },
+];
 
-function Sheet({
-  attack,
-  prog,
+function Plate({
+  i,
+  label,
+  state,
   still,
-  offset = 0,
-  tint = C.paper50,
+  phase,
 }: {
-  attack: string;
-  prog: MutableRefObject<number>;
+  i: number;
+  label: string;
+  state: "unknown" | "kept" | "lost";
   still?: boolean;
-  offset?: number;
-  tint?: string;
+  phase?: string;
 }) {
-  const geo = useMemo(() => new THREE.PlaneGeometry(W, H, 24, 32), []);
-  const base = useMemo(
-    () => Float32Array.from(geo.attributes.position!.array as ArrayLike<number>),
-    [geo],
-  );
-  useFrame((state) => {
-    const pos = geo.attributes.position as THREE.BufferAttribute;
-    const e = still ? 1 : Math.min(1, prog.current);
-    const t = state.clock.getElapsedTime();
-    for (let i = 0; i < pos.count; i++) {
-      const x = base[i * 3]!;
-      const y = base[i * 3 + 1]!;
-      let z = 0;
-      if (attack === "phone_photo") z = e * (0.12 * Math.sin((x / W) * Math.PI) + 0.08 * (y / H));
-      if (attack === "handwrite")
-        z = e * 0.09 * (Math.sin(x * 7.1 + y * 3.3) + Math.cos(x * 4.7 - y * 6.1)) * 0.6;
-      if (attack === "screenshot") z = 0;
-      if (attack === "mix") z = e * 0.04 * Math.sin(y * 5 + offset);
-      if (!still && attack === "handwrite") z += Math.sin(t + x * 2) * 0.004;
-      pos.setXYZ(i, x, y, z);
-    }
-    pos.needsUpdate = true;
-    geo.computeVertexNormals();
+  const ref = useRef<THREE.Group>(null);
+  const t = useRef(still ? 10 : 0);
+  useEffect(() => {
+    if (!still) t.current = 0;
+  }, [phase, still]);
+  const baseY = 0.3 + i * 0.17;
+  useFrame((s, dt) => {
+    if (!ref.current) return;
+    t.current += still ? 0 : dt;
+    const settle = THREE.MathUtils.smoothstep(t.current - i * 0.2, 0, 0.8);
+    const bob = still ? 0 : Math.sin(s.clock.getElapsedTime() * 1.2 + i) * 0.015;
+    const slip = state === "lost" ? settle : 0;
+    ref.current.position.set(
+      -slip * (0.95 + i * 0.05),
+      baseY + bob - slip * (baseY - 0.07 - i * 0.03),
+      -slip * (0.55 - i * 0.35),
+    );
+    ref.current.rotation.y = slip * 0.25;
   });
+  const color = state === "kept" ? C.moss : state === "lost" ? C.ink : C.steel;
   return (
-    <mesh geometry={geo}>
-      <meshStandardMaterial color={tint} roughness={0.95} side={THREE.DoubleSide} />
-    </mesh>
+    <group ref={ref} position={[0, baseY, 0]}>
+      <mesh castShadow>
+        <boxGeometry args={[0.62, 0.02, 0.8]} />
+        <meshStandardMaterial
+          color={color}
+          transparent
+          opacity={state === "lost" ? 0.55 : 0.4}
+          roughness={0.15}
+        />
+      </mesh>
+      <lineSegments>
+        <edgesGeometry args={[new THREE.BoxGeometry(0.62, 0.02, 0.8)]} />
+        <lineBasicMaterial color={color} />
+      </lineSegments>
+      <Decal
+        map={labelTexture(label, {
+          bg: color === C.steel ? C.paper50 : color,
+          fg: color === C.steel ? C.ink : C.paper50,
+          w: 360,
+        })}
+        size={[0.42, 0.11]}
+        position={[0.05, 0.012, 0.3]}
+        rotation={[-Math.PI / 2, 0, 0]}
+      />
+    </group>
   );
 }
 
-export default function AttackScene({ still, lowDetail, attack = "none", phase, survived }: Props) {
-  useFitCamera(W + 1.4, H + 0.6, 0.4, 1.08);
-  const start = useRef<{ key: string; t: number | null }>({ key: "", t: null });
-  const key = `${attack}|${phase}`;
-  if (start.current.key !== key) start.current = { key, t: null };
-  const group = useRef<THREE.Group>(null);
-  const lines = useRef<(THREE.Mesh | null)[]>([]);
-  const extras = useRef<(THREE.Group | null)[]>([]);
-  const progress = useRef(0);
-  const one = useRef(1);
-  const nLines = 11;
-  const order = useMemo(
-    () =>
-      Array.from({ length: nLines }, (_, i) => i).sort(() =>
-        attack === "paraphrase" ? Math.random() - 0.5 : 0,
-      ),
-    // a new run (phase) reshuffles the lines
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [attack, phase],
-  );
-
-  useFrame((state) => {
-    const t = state.clock.getElapsedTime();
-    if (start.current.t === null) start.current.t = t;
-    const p = still ? 2 : (t - start.current.t) / 1.4;
-    progress.current = p;
-    const e = Math.min(1, p);
-    const ease = e * e * (3 - 2 * e);
-    if (group.current) {
-      const g = group.current;
-      g.rotation.set(0, still ? 0.2 : Math.sin(t * 0.3) * 0.15 + 0.15, 0);
-      if (attack === "phone_photo") g.rotation.set(-0.35 * ease, 0.3 * ease, 0.08 * ease);
-      if (attack === "screenshot") g.scale.setScalar(1 - 0.22 * ease);
-      else g.scale.setScalar(1);
-    }
-    lines.current.forEach((m, i) => {
-      if (!m) return;
-      const mat = m.material as THREE.MeshStandardMaterial;
-      const slot = order[i]!;
-      const y0 = H / 2 - 0.45 - i * 0.2;
-      const y1 = H / 2 - 0.45 - slot * 0.2;
-      m.position.y = y0 + (y1 - y0) * ease;
-      let sx = 1;
-      if (attack === "answer_key") sx = 1 - 0.85 * ease;
-      if (attack === "handwrite" && i % 3 === 2) mat.opacity = 0.35 * (1 - ease) + 0.05;
-      else mat.opacity = 0.55;
-      m.scale.x = sx;
-      m.position.z = attack === "handwrite" ? 0.13 : attack === "phone_photo" ? 0.1 : 0.012;
-    });
-    extras.current.forEach((g, i) => {
-      if (!g) return;
-      const k = Math.min(1, Math.max(0, p - 0.2 - i * 0.05));
-      const ang = (i / Math.max(extras.current.length, 1)) * Math.PI * 2;
-      g.position.set(Math.cos(ang) * 1.9 * k, Math.sin(ang) * 1.3 * k, -0.4 - i * 0.02);
-      g.visible = k > 0;
-    });
-  });
-
-  const marks = survived ?? {};
-  const showExtras = attack === "dilute" ? (lowDetail ? 6 : 10) : 0;
-  return (
-    <>
-      <ambientLight intensity={0.85} />
-      <hemisphereLight args={[C.paper, C.umber, 0.35]} />
-      <directionalLight position={[2, 4, 5]} intensity={1.3} />
-      <group ref={group}>
-        <Sheet attack={attack} prog={progress} still={still} />
-        {Array.from({ length: nLines }, (_, i) => (
-          <mesh
-            key={i}
-            ref={(el) => (lines.current[i] = el)}
-            position={[-0.15 + ((i * 37) % 5) * 0.03, H / 2 - 0.45 - i * 0.2, 0.012]}
-          >
-            <planeGeometry args={[1.5 - ((i * 13) % 4) * 0.12, 0.055]} />
-            <meshStandardMaterial color={C.umber} transparent opacity={0.55} />
-          </mesh>
-        ))}
-        {/* QR corner (booklets) and a decoy mark */}
-        <mesh position={[W / 2 - 0.3, H / 2 - 0.3, 0.013]}>
-          <planeGeometry args={[0.36, 0.36]} />
-          <meshStandardMaterial
-            color={C.ink}
-            transparent
-            opacity={
-              marks.qr === false || attack === "retype" || attack === "handwrite" ? 0.12 : 0.9
-            }
+function Tool({ attack }: { attack: string }) {
+  if (/retype|paraphrase|dilute|mix/.test(attack))
+    return (
+      <group position={[0.95, 0.06, 0.55]} rotation={[0, -0.3, 0]}>
+        <Block size={[0.7, 0.05, 0.26]} color={C.ink} radius={0.02} />
+        {Array.from({ length: 24 }, (_, k) => (
+          <Block
+            key={k}
+            size={[0.045, 0.02, 0.045]}
+            position={[-0.29 + (k % 12) * 0.053, 0.05, -0.05 + Math.floor(k / 12) * 0.08]}
+            color={C.paper50}
+            radius={0.006}
           />
-        </mesh>
-        <mesh position={[-W / 2 + 0.3, -H / 2 + 0.45, 0.013]} rotation={[0, 0, Math.PI / 4]}>
-          <planeGeometry args={[0.18, 0.18]} />
-          <meshStandardMaterial color={marks.decoy === false ? C.mist : C.ink} />
-        </mesh>
-        {attack === "mix" && (
-          <group position={[0.5, -0.25, -0.12]} rotation={[0, 0, -0.08]}>
-            <Sheet attack="mix" prog={one} still={still} offset={2} tint={C.mist} />
-          </group>
-        )}
+        ))}
       </group>
-      {Array.from({ length: showExtras }, (_, i) => (
-        <group key={i} ref={(el) => (extras.current[i] = el)} scale={0.45} visible={false}>
-          <mesh>
-            <planeGeometry args={[W, H]} />
-            <meshStandardMaterial color={i % 2 ? C.mist : C.paper50} side={THREE.DoubleSide} />
-          </mesh>
-        </group>
-      ))}
-      <ContactShadows
-        position={[0, -H / 2 - 0.3, 0]}
-        opacity={0.25}
-        scale={7}
-        blur={2.6}
-        far={3}
-        color={C.ink}
-      />
-    </>
+    );
+  if (/handwrite|hindi|answer/.test(attack))
+    return (
+      <group position={[0.85, 0.12, 0.45]} rotation={[0, -0.7, Math.PI / 2.3]}>
+        <mesh castShadow>
+          <cylinderGeometry args={[0.03, 0.03, 0.7, 16]} />
+          <meshStandardMaterial color={C.steel} />
+        </mesh>
+        <mesh position={[0, -0.39, 0]} castShadow>
+          <coneGeometry args={[0.03, 0.08, 16]} />
+          <meshStandardMaterial color={C.ink} />
+        </mesh>
+      </group>
+    );
+  // phone photo, screenshot: a phone on a little stand
+  return (
+    <group position={[1.05, 0.06, 0.55]}>
+      <Block size={[0.05, 0.6, 0.05]} color={C.ink} radius={0.01} />
+      <group position={[-0.12, 0.66, 0]} rotation={[0, 0, 0.9]}>
+        <Block size={[0.32, 0.03, 0.6]} color={C.ink} radius={0.04} />
+        <mesh position={[0, -0.002, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[0.27, 0.53]} />
+          <meshStandardMaterial color={C.steel} emissive={C.steel} emissiveIntensity={0.25} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
+export default function AttackScene({
+  still,
+  lowDetail,
+  attack = "phone_photo",
+  phase,
+  survived,
+}: Props) {
+  const state = (k: "qr" | "variants" | "decoy") =>
+    survived ? (survived[k] ? "kept" : "lost") : ("unknown" as const);
+  const kept = survived ? LAYERS.filter((l) => survived[l.key]).length : null;
+  return (
+    <IsoStage size={[3.4, 2.6, 1.6]} centerY={0.55} shadow={!lowDetail}>
+      <Island w={3.4} d={2.6} lawn={false} />
+      <Block size={[2.8, 0.05, 2.0]} color={C.mist} radius={0.03} />
+      <group position={[0.0, 0.05, 0]}>
+        <BookletStack count={4} seed={31} />
+        {LAYERS.map((l, i) => (
+          <Plate
+            key={l.key}
+            i={i}
+            label={l.label}
+            state={state(l.key)}
+            still={still}
+            phase={phase}
+          />
+        ))}
+      </group>
+      <Tool attack={attack} />
+      {kept !== null && (
+        <Tag
+          position={[-0.35, 1.75, 0]}
+          text={`${kept} of 3 layers held`}
+          dark={kept === 0}
+          w={1.05}
+        />
+      )}
+      {!lowDetail && <Lamp position={[1.2, 0.05, -0.8]} />}
+    </IsoStage>
   );
 }

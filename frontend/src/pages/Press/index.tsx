@@ -24,6 +24,7 @@ import { BentoGrid, Tile, TileLabel, WorkArea } from "@/components/Bento";
 import { Button } from "@/components/Button";
 import { DataTable, type Column } from "@/components/DataTable";
 import { EmptyState, ErrorState, LoadingTile } from "@/components/States";
+import { Scene3D } from "@/components/Scene3D";
 import { StatTile } from "@/components/StatTile";
 import { StatusChip } from "@/components/StatusChip";
 import { cn } from "@/lib/cn";
@@ -40,6 +41,27 @@ const DEMO: { kind: DemoKind; label: string }[] = [
 function errorText(e: unknown): string | null {
   if (!e) return null;
   return e instanceof ApiError || e instanceof Error ? e.message : "Something went wrong";
+}
+
+/** Still fallback: one slot per planned booklet. */
+function PackGrid({ packed, planned }: { packed: number; planned: number }) {
+  return (
+    <div className="grid h-full grid-cols-6 content-center gap-1.5 p-6 md:grid-cols-10">
+      {Array.from({ length: planned }, (_, i) => (
+        <div
+          key={i}
+          className={cn(
+            "flex min-h-9 items-center justify-center rounded-md border text-[10px]",
+            i < packed
+              ? "border-moss bg-moss text-paper"
+              : "border-dashed border-umber/40 text-umber",
+          )}
+        >
+          {i < packed ? "in" : i + 1}
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export default function PressPage() {
@@ -90,9 +112,7 @@ export default function PressPage() {
       <BentoGrid template="ledger">
         <Tile area="title" label="Press packing">
           <TileLabel>Press packing station</TileLabel>
-          <h1 className="display text-[1.6rem] md:text-display-md">
-            Every booklet in, then the seal
-          </h1>
+          <h1 className="display text-display-lg">Every booklet in, then the seal</h1>
           <p className="mt-2 max-w-prose text-umber">
             Each booklet&apos;s QR is scanned into its envelope. A booklet meant for another
             envelope, one already packed or a forged QR is refused on the spot. The envelope can be
@@ -115,13 +135,28 @@ export default function PressPage() {
           </div>
         </Tile>
 
-        <Tile area="hero" variant="mist" label="Envelope contents">
+        <Tile area="hero" variant="mist" bleed label="Envelope contents">
           {st ? (
-            <div className="flex h-full flex-col gap-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-sm">{st.envelope_id}</span>
+            <>
+              <Scene3D
+                scene="press"
+                props={{
+                  packed: st.packed,
+                  planned: st.planned,
+                  sealed: st.sealed,
+                  refused: !!last && !last.scan.ok,
+                  code: st.envelope_id,
+                }}
+                label={`${st.envelope_id}: ${st.packed} of ${st.planned} booklets packed${st.sealed ? ", sealed" : ""}`}
+                fallback={<PackGrid packed={st.packed} planned={st.planned} />}
+              />
+              <div className="absolute left-4 right-4 top-4 flex flex-wrap items-center gap-2">
+                <span className="rounded-full bg-paper-50/90 px-2.5 py-1 font-mono text-sm">
+                  {st.envelope_id}
+                </span>
                 <StatusChip
                   tone={st.sealed ? "ok" : complete ? "info" : "amber"}
+                  size="md"
                   label={
                     st.sealed
                       ? `Sealed ${formatIST(st.packed_at)}`
@@ -131,29 +166,10 @@ export default function PressPage() {
                   }
                 />
               </div>
-              <div
-                className="grid flex-1 grid-cols-6 gap-1.5 md:grid-cols-10"
-                role="img"
-                aria-label={`${st.packed} of ${st.planned} booklets packed`}
-              >
-                {Array.from({ length: st.planned }, (_, i) => (
-                  <div
-                    key={i}
-                    className={cn(
-                      "flex min-h-9 items-center justify-center rounded-md border text-[10px]",
-                      i < st.packed
-                        ? "border-moss bg-moss text-paper"
-                        : "border-dashed border-umber/40 text-umber",
-                    )}
-                  >
-                    {i < st.packed ? "in" : i + 1}
-                  </div>
-                ))}
-              </div>
               {last && (
                 <p
                   className={cn(
-                    "rounded-lg px-3 py-2 text-sm",
+                    "absolute bottom-4 left-4 right-4 rounded-xl px-3 py-2 text-sm shadow-tile",
                     last.scan.ok ? "bg-paper-50" : "bg-ink text-paper",
                   )}
                   role="status"
@@ -162,7 +178,7 @@ export default function PressPage() {
                   {last.message}
                 </p>
               )}
-            </div>
+            </>
           ) : current ? (
             <LoadingTile className="h-full" />
           ) : (

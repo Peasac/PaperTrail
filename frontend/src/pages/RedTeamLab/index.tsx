@@ -130,7 +130,7 @@ export default function RedTeamLabPage() {
       <BentoGrid template="atlas">
         <Tile area="title" label="Red Team Lab">
           <TileLabel>Red Team Lab</TileLabel>
-          <h1 className="display text-[1.5rem] md:text-display-md">Attack our own paper</h1>
+          <h1 className="display text-display-lg">Attack our own paper</h1>
           <p className="mt-2 text-sm text-umber">
             Like a crash test: transform a copy the way a leaker would, then see what still points
             back to it.

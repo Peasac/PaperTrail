@@ -1,116 +1,150 @@
 /**
- * Ledger Explorer: a chain of blocks. On a failed verify the bad block cracks
- * and every later link dims (the seq number is always shown in text too).
+ * Ledger Explorer: the hash chain as engraved blocks on an isometric quay, linked by
+ * steel chain links, ending at the outside witness. Blocks from the first bad one on
+ * turn ink, crack and drop out of line. The verify result is also written beside it.
  */
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { ContactShadows, RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
 import { C } from "./materials";
 import type { SceneBaseProps } from "./registry";
-import { useFitCamera } from "./fit";
+import { IsoStage } from "./iso/IsoStage";
+import { Block, Decal, Island, Lamp, Tag, Tree } from "./iso/props";
+import { hashTexture, labelTexture } from "./iso/textures";
 
 interface Props extends SceneBaseProps {
   count?: number;
   /** index (0-based, within the shown blocks) of the first bad block, or null */
   badIndex?: number | null;
+  /** seq of the first shown block, for the engraving */
+  from?: number;
 }
 
-export default function ChainScene({ still, lowDetail, count = 7, badIndex = null }: Props) {
-  const n = Math.max(1, Math.min(count, lowDetail ? 5 : 7));
-  const group = useRef<THREE.Group>(null);
-  const blocks = useRef<(THREE.Group | null)[]>([]);
-  const spacing = 1.2;
-  useFitCamera(n * spacing + 0.4, 2.2, 1.5);
+const STEP = 0.78;
 
-  useFrame((state) => {
-    if (still) return;
-    const t = state.clock.getElapsedTime();
-    if (group.current) group.current.rotation.y = Math.sin(t * 0.25) * 0.25 - 0.15;
-    blocks.current.forEach((b, i) => {
-      if (b) b.position.y = Math.sin(t * 1.1 + i * 0.6) * 0.05;
-    });
+function LedgerBlock({
+  i,
+  seq,
+  bad,
+  first,
+  still,
+}: {
+  i: number;
+  seq: number;
+  bad: boolean;
+  first: boolean;
+  still?: boolean;
+}) {
+  const ref = useRef<THREE.Group>(null);
+  useFrame((s) => {
+    if (!ref.current) return;
+    const t = s.clock.getElapsedTime();
+    ref.current.position.y = still ? 0.04 : 0.04 + (bad ? 0 : Math.sin(t * 1.4 + i * 0.6) * 0.012);
+    if (bad && first) ref.current.rotation.z = still ? 0.12 : 0.12 + Math.sin(t * 3) * 0.02;
   });
-
-  const x0 = -((n - 1) * spacing) / 2;
+  const tex = hashTexture(seq, bad);
   return (
-    <>
-      <ambientLight intensity={0.8} />
-      <hemisphereLight args={[C.paper, C.umber, 0.35]} />
-      <directionalLight position={[3, 6, 4]} intensity={1.4} />
-      <group ref={group} rotation={[0.25, -0.15, 0]}>
+    <group ref={ref} position={[0, 0.04, 0]} rotation={[0, 0, bad ? 0.06 : 0]}>
+      <Block size={[0.5, 0.5, 0.5]} color={bad ? C.ink : C.paper50} radius={0.05} />
+      <Decal map={tex} size={[0.44, 0.44]} position={[0, 0.25, 0.252]} />
+      <Decal
+        map={tex}
+        size={[0.44, 0.44]}
+        position={[0.252, 0.25, 0]}
+        rotation={[0, Math.PI / 2, 0]}
+      />
+      <Decal
+        map={tex}
+        size={[0.44, 0.44]}
+        position={[0, 0.502, 0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+      />
+    </group>
+  );
+}
+
+function Link({ broken }: { broken: boolean }) {
+  return (
+    <group position={[STEP / 2, 0.29, 0]}>
+      {[-0.07, 0.07].map((x, k) => (
+        <mesh
+          key={x}
+          position={[x, broken && k ? -0.12 : 0, 0]}
+          rotation={[0, k ? Math.PI / 2 : 0, broken && k ? 0.8 : 0]}
+          castShadow
+        >
+          <torusGeometry args={[0.07, 0.018, 8, 24]} />
+          <meshStandardMaterial
+            color={broken ? C.umber : C.steel}
+            roughness={0.35}
+            metalness={0.4}
+          />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+function Witness({ position }: { position: [number, number, number] }) {
+  return (
+    <group position={position}>
+      <Block size={[0.62, 0.9, 0.62]} color={C.mist} radius={0.05} />
+      <Block size={[0.7, 0.06, 0.7]} position={[0, 0.9, 0]} color={C.ink} radius={0.02} />
+      <Block size={[0.04, 0.4, 0.04]} position={[0, 0.96, 0]} color={C.ink} radius={0.01} />
+      <mesh position={[0, 1.4, 0]}>
+        <sphereGeometry args={[0.06, 16, 16]} />
+        <meshStandardMaterial color={C.moss} emissive={C.moss} emissiveIntensity={0.4} />
+      </mesh>
+      <Decal
+        map={labelTexture("WITNESS", { bg: C.ink, fg: C.paper50, w: 340 })}
+        size={[0.5, 0.14]}
+        position={[0, 0.6, 0.312]}
+      />
+      <Block size={[0.22, 0.32, 0.03]} position={[0, 0, 0.31]} color={C.umber} radius={0.01} />
+    </group>
+  );
+}
+
+export default function ChainScene({
+  still,
+  lowDetail,
+  count = 7,
+  badIndex = null,
+  from = 1,
+}: Props) {
+  const n = Math.max(1, Math.min(count, lowDetail ? 5 : 7));
+  const len = n * STEP + 1.2;
+  return (
+    <IsoStage size={[len + 0.6, 2.4, 1.5]} centerY={0.3} shadow={!lowDetail}>
+      <Island w={len + 0.6} d={2.4} />
+      <group position={[-len / 2 + 0.55, 0.03, 0.15]}>
         {Array.from({ length: n }, (_, i) => {
-          const bad = badIndex !== null && i === badIndex;
-          const after = badIndex !== null && i > badIndex;
-          const x = x0 + i * spacing;
-          const z = -Math.abs(i - (n - 1) / 2) * 0.12;
+          const bad = badIndex !== null && i >= badIndex;
           return (
-            <group key={i} position={[x, 0, z]}>
-              <group ref={(el) => (blocks.current[i] = el)}>
-                {bad ? (
-                  <>
-                    {/* cracked block: two halves pushed apart */}
-                    <RoundedBox
-                      args={[0.38, 0.78, 0.78]}
-                      radius={0.06}
-                      position={[-0.24, 0.04, 0]}
-                      rotation={[0, 0, 0.12]}
-                    >
-                      <meshStandardMaterial color={C.ink} roughness={0.6} />
-                    </RoundedBox>
-                    <RoundedBox
-                      args={[0.38, 0.78, 0.78]}
-                      radius={0.06}
-                      position={[0.24, -0.04, 0]}
-                      rotation={[0, 0, -0.1]}
-                    >
-                      <meshStandardMaterial color={C.ink} roughness={0.6} />
-                    </RoundedBox>
-                  </>
-                ) : (
-                  <RoundedBox args={[0.8, 0.8, 0.8]} radius={0.08} smoothness={3}>
-                    <meshStandardMaterial
-                      color={after ? C.mist : C.paper50}
-                      roughness={0.85}
-                      transparent={after}
-                      opacity={after ? 0.45 : 1}
-                    />
-                  </RoundedBox>
-                )}
-                {/* hash stripe on the front face */}
-                {!bad && (
-                  <mesh position={[0, -0.18, 0.405]}>
-                    <planeGeometry args={[0.5, 0.06]} />
-                    <meshStandardMaterial
-                      color={after ? C.mist : C.umber}
-                      transparent
-                      opacity={after ? 0.4 : 1}
-                    />
-                  </mesh>
-                )}
-              </group>
-              {i < n - 1 && (
-                <mesh position={[spacing / 2, 0, -0.06]} rotation={[0, Math.PI / 2, 0]}>
-                  <torusGeometry args={[0.16, 0.035, 10, 32]} />
-                  <meshStandardMaterial
-                    color={badIndex !== null && i >= badIndex ? C.mist : C.umber}
-                    transparent
-                    opacity={badIndex !== null && i >= badIndex ? 0.5 : 1}
-                  />
-                </mesh>
-              )}
+            <group
+              key={i}
+              position={[i * STEP, bad ? -0.02 : 0, bad ? 0.12 * (i - (badIndex ?? 0) + 1) : 0]}
+            >
+              <LedgerBlock i={i} seq={from + i} bad={bad} first={i === badIndex} still={still} />
+              {i < n - 1 && <Link broken={badIndex !== null && i === badIndex - 1} />}
             </group>
           );
         })}
       </group>
-      <ContactShadows
-        position={[0, -0.75, 0]}
-        opacity={0.3}
-        scale={14}
-        blur={2.6}
-        far={3}
-        color={C.ink}
+      <Witness position={[len / 2 - 0.15, 0.03, -0.45]} />
+      <Tag
+        position={[0, 1.4, 0]}
+        text={badIndex === null ? "Chain verified" : `Broken at #${from + badIndex}`}
+        dark={badIndex !== null}
+        w={badIndex === null ? 0.95 : 1.0}
       />
-    </>
+      {!lowDetail && (
+        <>
+          <Tree position={[-len / 2 + 0.3, 0, -0.75]} />
+          <Tree position={[len / 2 - 0.9, 0, 0.85]} scale={0.8} />
+          <Lamp position={[0.4, 0.03, -0.8]} />
+        </>
+      )}
+    </IsoStage>
   );
 }

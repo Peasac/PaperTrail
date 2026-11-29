@@ -233,7 +233,7 @@ export default function LedgerExplorerPage() {
         <Tile area="hero" variant="mist" bleed label="Hash chain">
           <Scene3D
             scene="chain"
-            props={{ count: win.count, badIndex: win.badIndex }}
+            props={{ count: win.count, badIndex: win.badIndex, from: win.from }}
             label={
               v?.ok === false
                 ? `Hash chain broken at seq ${v.first_bad_seq}`

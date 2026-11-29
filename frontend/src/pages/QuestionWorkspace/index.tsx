@@ -119,7 +119,7 @@ function InsiderWorkspace() {
       <BentoGrid template="ledger">
         <Tile area="title" label="Your block">
           <TileLabel>Question workspace</TileLabel>
-          <h1 className="display text-[1.5rem] md:text-display-md">
+          <h1 className="display text-display-lg">
             {user ? `${ROLE_LABELS[user.role]} ${user.code}` : "Workspace"}
           </h1>
           {data ? (
@@ -164,7 +164,7 @@ function InsiderWorkspace() {
                 transition={{ duration: 0.25 }}
                 className="relative flex h-full flex-col p-5 md:p-7"
               >
-                <div className="flex items-center gap-2 text-micro uppercase tracking-[0.12em] text-umber">
+                <div className="flex items-center gap-2 text-micro font-semibold uppercase text-umber">
                   <span>{q.code}</span>
                   <span>·</span>
                   <span>{q.block_id}</span>
@@ -185,7 +185,7 @@ function InsiderWorkspace() {
                 </ol>
                 {q.text_hi && (
                   <div lang="hi" className="mt-5 rounded-xl border border-ink/10 bg-mist/40 p-4">
-                    <div className="text-micro uppercase tracking-[0.12em] text-umber">
+                    <div className="text-micro font-semibold uppercase text-umber">
                       Your Hindi version
                     </div>
                     <p className="mt-2 max-w-prose text-lg leading-relaxed">{sup(q.text_hi)}</p>
@@ -374,9 +374,7 @@ function CopyCompare() {
       <BentoGrid template="ledger">
         <Tile area="title" label="Insider copies">
           <TileLabel>PaperDNA</TileLabel>
-          <h1 className="display text-[1.5rem] md:text-display-md">
-            Same questions, different DNA
-          </h1>
+          <h1 className="display text-display-lg">Same questions, different DNA</h1>
           <p className="mt-2 text-umber">
             Two insiders who share a block read the same questions. Their versions and option order
             differ, so a leaked copy points back to its holder.

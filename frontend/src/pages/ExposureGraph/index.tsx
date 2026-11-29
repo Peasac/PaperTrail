@@ -207,7 +207,7 @@ export default function ExposureGraphPage() {
       <BentoGrid template="atlas">
         <Tile area="title" label="Exposure Graph">
           <TileLabel>Exposure Graph</TileLabel>
-          <h1 className="display text-[1.5rem] md:text-display-md">Who has seen what</h1>
+          <h1 className="display text-display-lg">Who has seen what</h1>
           <p className="mt-2 text-sm text-umber">
             Tap a person to light up every question, session, device and room they touched.
           </p>

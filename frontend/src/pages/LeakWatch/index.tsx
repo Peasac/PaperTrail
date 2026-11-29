@@ -98,7 +98,7 @@ export default function LeakWatchPage() {
       <BentoGrid template="ledger">
         <Tile area="title" label="LeakWatch">
           <TileLabel>LeakWatch</TileLabel>
-          <h1 className="display text-[1.5rem] md:text-display-md">Watching for the paper</h1>
+          <h1 className="display text-display-lg">Watching for the paper</h1>
           <p className="mt-2 max-w-prose text-umber">
             Our own test channel, a public feed and the tipline. Every item is read, matched and
             dated by when it appeared.

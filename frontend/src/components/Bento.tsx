@@ -103,12 +103,7 @@ export function Tile({
 /** Small uppercase label at the top of a tile. */
 export function TileLabel({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <h2
-      className={cn(
-        "mb-3 text-micro font-medium uppercase tracking-[0.12em] text-umber",
-        className,
-      )}
-    >
+    <h2 className={cn("mb-3 text-micro font-semibold uppercase text-umber", className)}>
       {children}
     </h2>
   );
@@ -135,7 +130,7 @@ export function WorkArea({
       )}
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="display text-display-md max-md:text-[1.25rem]">{title}</h2>
+        <h2 className="display text-display-md">{title}</h2>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
       {children}

@@ -76,7 +76,7 @@ export function DataTable<T>({
         <table className="w-full border-collapse text-left text-sm">
           <caption className="sr-only">{caption}</caption>
           <thead>
-            <tr className="border-b border-ink/15 text-micro uppercase tracking-[0.12em] text-umber">
+            <tr className="border-b border-ink/15 text-micro font-semibold uppercase text-umber">
               {columns.map((c) => (
                 <th key={c.key} scope="col" className={cn("px-3 py-2 font-medium", c.className)}>
                   {c.header}
